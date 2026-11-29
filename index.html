@@ -571,7 +571,9 @@ async function ensureSupabaseLoaded(){
     await renderScenarioCards();
     $('generateSmartSchedules')?.addEventListener('click',async()=>{
       const day=$('smartWaitlistForm').elements.preferred_date.value;
-      const settings=settingsRes.data||{opening_time:'09:00',closing_time:'21:00',slot_interval_minutes:15};
+      const latestSettings=await sb.from('sanad_schedule_settings').select('*').eq('id',true).maybeSingle();
+      if(latestSettings.error){alert('تعذر تحميل ساعات العمل: '+latestSettings.error.message);return;}
+      const settings=latestSettings.data||{opening_time:'09:00',closing_time:'21:00',slot_interval_minutes:15};
       const [waitRes,apptRes,roomRes]=await Promise.all([
         sb.from('sanad_schedule_waitlist').select('id,patient_id,department_id,preferred_date,duration_minutes,preferred_start,preferred_end,priority,appointment_type,package_id,session_price,patients(full_name)').eq('preferred_date',day).eq('status','waiting').order('priority',{ascending:false}).order('created_at'),
         sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status').gte('appointment_at',cairoDayBounds(day).start).lt('appointment_at',cairoDayBounds(addDays(day,1)).start).not('status','in','(cancelled,no_show)'),
