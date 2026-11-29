@@ -435,7 +435,6 @@ async function ensureSupabaseLoaded(){
     setPage('التشغيل المتقدم',`
       <div class="notice success">تم تجهيز قاعدة البيانات الأساسية للوحدات التشغيلية الجديدة مع تفعيل RLS. هذه لوحة إعدادات أولية؛ لن يتم اعتماد أي جدول أو صرف مرتبات تلقائيًا.</div>
       <div class="dept-grid">
-        <div class="dept"><h4>1. الجدولة الذكية</h4><p>تم تجهيز حفظ السيناريوهات الثلاثة وعناصر كل سيناريو وسجل المقارنة والاعتماد والتراجع. محرك اقتراح المواعيد وربطه بجدول الانتظار والطباعة يحتاج استكمال.</p></div>
         <div class="dept"><h4>1. الجدولة الذكية — 3 سيناريوهات</h4>
           <p>أضف الحالات لقائمة الانتظار وحدد يوم العمل وساعات المركز. النظام ينشئ 3 اقتراحات: أقل فراغ، توزيع أفضل للدكاترة، وأفضل التزام بالمواعيد المفضلة. لا يُضاف شيء للجدول الفعلي إلا بعد الاعتماد.</p>
           <form id="smartHoursForm" class="form-grid">
@@ -541,6 +540,7 @@ async function ensureSupabaseLoaded(){
       e.preventDefault();const f=new FormData(e.currentTarget);
       const patient=(patientsForWaitlist.data||[]).find(p=>p.id===f.get('patient_id'));
       const dept=f.get('department_id');
+      if(!patient){alert('اختر مريضًا صحيحًا من القائمة.');return;}
       if(patient&&dept==='adult_male_pt'&&patient.sex!=='male'){alert('القسم مخصص للمرضى الذكور.');return;}
       if(patient&&dept==='adult_female_pt'&&patient.sex!=='female'){alert('القسم مخصص للمرضى الإناث.');return;}
       const linked=await sb.from('patient_departments').select('department_id').eq('patient_id',patient.id).eq('department_id',dept).maybeSingle();
@@ -619,7 +619,7 @@ async function ensureSupabaseLoaded(){
           const item={patient_id:w.patient_id,department_id:w.department_id,therapist_id:best.doctor.id,room_id:best.room?.id||null,appointment_at:best.start.toISOString(),duration_minutes:Number(w.duration_minutes),appointment_type:w.appointment_type||'therapy',package_id:w.package_id,session_price:w.session_price,waitlist_id:w.id};
           items.push(item);schedule.push({...item,appointment_end_at:best.end.toISOString(),status:'scheduled'});
         }
-        return {items,metrics:{requested:waiting.length,assigned:items.length,unassigned:waiting.length-items.length,gap_minutes:Math.round(schedule.reduce((sum,x)=>sum,0)*0+state.therapists.reduce((sum,t)=>sum+gapTotal(schedule.filter(x=>x.therapist_id===t.id)),0)),doctor_distribution:state.therapists.map(t=>({doctor:t.full_name,count:items.filter(x=>x.therapist_id===t.id).length})).filter(x=>x.count>0)}};
+        return {items,metrics:{requested:waiting.length,assigned:items.length,unassigned:waiting.length-items.length,gap_minutes:Math.round(state.therapists.reduce((sum,t)=>sum+gapTotal(schedule.filter(x=>x.therapist_id===t.id)),0)),doctor_distribution:state.therapists.map(t=>({doctor:t.full_name,count:items.filter(x=>x.therapist_id===t.id).length})).filter(x=>x.count>0)}};
       };
       const strategies=[['minimum_gaps','أقل فراغ','تقليل الفجوات بين مواعيد كل دكتور'],['doctor_distribution','أفضل توزيع للدكاترة','توزيع الحالات بشكل متوازن بين الأطباء'],['best_times','أفضل مواعيد','مراعاة الأوقات المفضلة للمرضى']];
       for(const [strategy,title,description] of strategies){
