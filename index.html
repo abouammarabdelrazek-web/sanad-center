@@ -419,14 +419,22 @@ async function ensureSupabaseLoaded(){
   });
 
   function cairoDateString(date=new Date()){
-    return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+    const part=Object.fromEntries(parts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+    return part.year+'-'+part.month+'-'+part.day;
   }
   function cairoDayBounds(dateString=cairoDateString()){
-    const probe=new Date(`${dateString}T12:00:00Z`);
+    const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(dateString||''));
+    if(!match)throw new Error('صيغة التاريخ غير صحيحة؛ استخدم YYYY-MM-DD.');
+    const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+    const probe=new Date(Date.UTC(year,month-1,day,12));
+    if(probe.getUTCFullYear()!==year||probe.getUTCMonth()!==month-1||probe.getUTCDate()!==day)throw new Error('التاريخ المحدد غير صالح.');
     const zonePart=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',timeZoneName:'longOffset'}).formatToParts(probe).find(x=>x.type==='timeZoneName')?.value||'GMT+02:00';
-    const offset=zonePart.replace('GMT','')||'+00:00';
-    const start=new Date(`${dateString}T00:00:00${offset}`);
-    const end=new Date(`${dateString}T00:00:00${offset}`);
+    const offset=zonePart.replace(/^GMT/,'')||'+00:00';
+    const localMidnight=String(dateString)+'T00:00:00'+offset;
+    const start=new Date(localMidnight);
+    const end=new Date(localMidnight);
+    if(Number.isNaN(start.getTime())||Number.isNaN(end.getTime()))throw new Error('تعذر تحويل التاريخ إلى توقيت القاهرة.');
     end.setUTCDate(end.getUTCDate()+1);
     return {start:start.toISOString(),end:end.toISOString()};
   }
