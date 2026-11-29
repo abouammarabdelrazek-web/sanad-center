@@ -353,7 +353,12 @@ async function ensureSupabaseLoaded(){
     ['audit','▤','سجل العمليات',['admin']],
     ['backup','⬇','النسخ الاحتياطي',['admin']],
     ['departments','▤','الأقسام',['admin','secretary','receptionist','technical_manager','therapist']],
-    ['staffAccess','♧','ملفات الموظفين والأطباء',['admin']]
+    ['staffAccess','♧','ملفات الموظفين والأطباء',['admin']],
+    ['alerts','🔔','التنبيهات',['admin','secretary','receptionist','technical_manager']],
+    ['doctors','⚕','الأطباء',['admin','secretary','receptionist','technical_manager']],
+    ['deptFinance','ج.م','مالية الأقسام',['admin','accountant']],
+    ['exportPage','⬇','تصدير Excel',['admin','accountant']],
+    ['guide','?','دليل الاستخدام',['admin','secretary','receptionist','accountant','technical_manager','therapist']]
   ];
   function esc(v){return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   /* OPS-06: رسائل أخطاء عربية بدل نص Postgres الخام */
@@ -1088,6 +1093,11 @@ async function ensureSupabaseLoaded(){
       else if(page==='backup') await backupPage();
       else if(page==='therapistWork') await therapistWorkPage();
       else if(page==='staffAccess') await staffAccessPage();
+      else if(page==='alerts') await alertsPage();
+      else if(page==='doctors') await doctorsPage();
+      else if(page==='deptFinance') await departmentFinancePage();
+      else if(page==='exportPage') await exportPage();
+      else if(page==='guide') guidePage();
       else overviewPage();
     } catch (err) {
       setPage('حدث خطأ', `<div class="notice error">تعذر فتح القسم: ${esc(err?.message || 'خطأ غير معروف')}</div><button class="btn secondary" id="retrySectionBtn" type="button">إعادة المحاولة</button>`);
@@ -1703,6 +1713,95 @@ async function ensureSupabaseLoaded(){
     win.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:0;padding:14px;color:#111}h2{text-align:center;margin:0 0 4px}p{text-align:center;margin:0 0 10px;color:#444;font-size:12px}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto}@page{size:A4 landscape;margin:8mm}${WG_CSS}</style></head><body>${sections||'<p>لا توجد مواعيد في هذا الأسبوع.</p>'}<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>`);
     win.document.close();
   }
+  /* ---------- صفحات جديدة: التنبيهات، الأطباء، مالية الأقسام، التصدير، دليل الاستخدام ---------- */
+  async function alertsPage(){
+    setPage('التنبيهات','<div class="empty">جارٍ تحميل التنبيهات…</div>');
+    const today=cairoDayBounds();
+    let apptQ=sb.from('sanad_calendar_appointments').select('id,patient_id,therapist_id,department_id,appointment_at,status,patients(full_name)').in('status',['cancelled','no_show']).gte('appointment_at',today.start).lt('appointment_at',today.end).order('appointment_at',{ascending:true}).limit(200);
+    if(state.profile.role==='technical_manager'&&state.managerDepartments.length)apptQ=apptQ.in('department_id',state.managerDepartments);
+    const [notes,appts,pk]=await Promise.all([
+      sb.from('sanad_operational_notifications').select('id,title,notification_type,status,created_at').eq('status','open').order('created_at',{ascending:false}).limit(200),
+      apptQ,
+      sb.from('sanad_package_summary').select('package_id,package_name,patient_name,total_sessions,remaining_sessions').gt('remaining_sessions',0).lte('remaining_sessions',2).order('remaining_sessions',{ascending:true}).limit(200)
+    ]);
+    const section=(title,count,body)=>`<section class="panel" style="margin:0 0 14px"><div class="panel-head"><h3>${esc(title)}</h3><span class="badge">${count}</span></div><div class="panel-body">${body}</div></section>`;
+    const tbl=(heads,rows)=>rows.length?`<div class="table-wrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<div class="empty">لا توجد عناصر.</div>';
+    const err=r=>r.error?`<div class="notice error">تعذر التحميل: ${esc(dbMsg(r.error))}</div>`:'';
+    const nRows=(notes.data||[]).map(n=>`<tr><td>${esc(n.title||n.notification_type||'—')}</td><td>${dateTime(n.created_at)}</td></tr>`);
+    const aRows=(appts.data||[]).map(a=>`<tr><td>${esc(a.patients?.full_name||'—')}</td><td>${esc(staffName(a.therapist_id))}</td><td>${esc(cairoTime(a.appointment_at))}</td><td><span class="badge cancelled">${esc(statusName(a.status))}</span></td></tr>`);
+    const pRows=(pk.data||[]).map(k=>`<tr><td>${esc(k.patient_name||'—')}</td><td>${esc(k.package_name||'—')}</td><td><strong>${Number(k.remaining_sessions||0)}</strong> من ${Number(k.total_sessions||0)}</td></tr>`);
+    $('sectionBody').innerHTML=err(notes)+section('تنبيهات مفتوحة',nRows.length,tbl(['التنبيه','التاريخ'],nRows))+err(appts)+section('اعتذارات وغياب اليوم',aRows.length,tbl(['المريض','الدكتور','الوقت','الحالة'],aRows))+err(pk)+section('باقات قاربت على الانتهاء (جلستان أو أقل)',pRows.length,tbl(['المريض','الباقة','المتبقي'],pRows));
+  }
+  async function doctorsPage(){
+    setPage('الأطباء','<div class="empty">جارٍ تحميل الأطباء…</div>');
+    if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(e){console.warn(e);}}
+    const day=cairoDateString(),ws=weekStartOf(day);
+    const wb={start:cairoDayBounds(ws).start,end:cairoDayBounds(addDays(ws,7)).start};
+    const res=await sb.from('sanad_calendar_appointments').select('therapist_id,appointment_at,status').gte('appointment_at',wb.start).lt('appointment_at',wb.end).limit(3000);
+    const week={},todayN={};
+    (res.data||[]).forEach(a=>{if(['cancelled','no_show'].includes(a.status))return;week[a.therapist_id]=(week[a.therapist_id]||0)+1;if(cairoLocalInput(a.appointment_at).slice(0,10)===day)todayN[a.therapist_id]=(todayN[a.therapist_id]||0)+1;});
+    const docs=state.therapists.slice();
+    const canOpen=isRole('admin','secretary','receptionist','technical_manager');
+    const rows=docs.map(d=>`<tr><td><strong>${esc(d.full_name)}</strong>${d.job_title?`<div class="muted small">${esc(d.job_title)}</div>`:''}</td><td>${esc((d.department_ids||[]).map(deptName).join('، ')||'—')}</td><td>${todayN[d.id]||0}</td><td>${week[d.id]||0}</td><td>${canOpen?`<button class="btn secondary" data-doctor-grid="${esc(d.id)}" type="button">جدول الأسبوع</button>`:''}</td></tr>`);
+    $('sectionBody').innerHTML=(res.error?`<div class="notice error">تعذر تحميل عدد المواعيد: ${esc(dbMsg(res.error))}</div>`:'')+(rows.length?`<div class="table-wrap"><table><thead><tr><th>الطبيب</th><th>الأقسام</th><th>مواعيد اليوم</th><th>مواعيد الأسبوع</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<div class="empty">لا توجد قائمة أطباء متاحة لحسابك.</div>');
+    attachTableSearch('sectionBody','ابحث باسم الطبيب أو القسم…');
+    $('sectionBody').querySelectorAll('[data-doctor-grid]').forEach(b=>b.addEventListener('click',()=>{state.scheduleDoctorPref=b.dataset.doctorGrid;state.calendarView='week';state.calendarDate=day;showPage('appointments');}));
+  }
+  async function departmentFinancePage(){
+    if(!isRole('admin','accountant')){setPage('مالية الأقسام','<div class="notice error">هذه الصفحة للمدير الإداري والمحاسب.</div>');return;}
+    const ym=state.deptFinanceMonth||cairoDateString().slice(0,7);
+    setPage('مالية الأقسام',`<div class="field" style="max-width:260px;margin-bottom:12px"><label for="deptFinMonth">الشهر</label><input id="deptFinMonth" type="month" value="${esc(ym)}"></div><div id="deptFinBody"><div class="empty">جارٍ التحميل…</div></div>`);
+    $('deptFinMonth').addEventListener('change',e=>{if(e.target.value){state.deptFinanceMonth=e.target.value;departmentFinancePage();}});
+    const [y,m]=ym.split('-').map(Number);
+    const from=cairoDayBounds(`${ym}-01`).start,to=cairoDayBounds(m===12?`${y+1}-01-01`:`${y}-${String(m+1).padStart(2,'0')}-01`).start;
+    let totals=null;
+    const parts=await Promise.all(state.departments.map(d=>serverFinanceTotals(from,to,d.id)));
+    if(parts.every(Boolean)){totals=Object.fromEntries(state.departments.map((d,i)=>[d.id,parts[i]]));}
+    let other={income:0,expense:0};
+    if(!totals){
+      const r=await sb.from('financial_entries').select('entry_type,amount,department_id').gte('entry_date',from).lt('entry_date',to).limit(10000);
+      if(r.error){$('deptFinBody').innerHTML=`<div class="notice error">تعذر التحميل: ${esc(dbMsg(r.error))}</div>`;return;}
+      totals={};state.departments.forEach(d=>{totals[d.id]={income:0,expense:0};});
+      (r.data||[]).forEach(x=>{const t=totals[x.department_id]||other;t[x.entry_type==='income'?'income':'expense']+=Number(x.amount||0);});
+    }
+    const all=await serverFinanceTotals(from,to);
+    if(all&&parts.every(Boolean)){other={income:all.income-parts.reduce((s,p)=>s+p.income,0),expense:all.expense-parts.reduce((s,p)=>s+p.expense,0)};}
+    const row=(name,t)=>`<tr><td>${esc(name)}</td><td>${money(t.income)}</td><td>${money(t.expense)}</td><td><strong>${money(t.income-t.expense)}</strong></td></tr>`;
+    const lines=state.departments.map(d=>row(d.name,totals[d.id]||{income:0,expense:0}));
+    if(other.income||other.expense)lines.push(row('عام / غير مرتبط بقسم',other));
+    const sum=Object.values(totals).concat([other]).reduce((s,t)=>({income:s.income+t.income,expense:s.expense+t.expense}),{income:0,expense:0});
+    lines.push(`<tr style="font-weight:700;background:#F4F7FA"><td>الإجمالي</td><td>${money(sum.income)}</td><td>${money(sum.expense)}</td><td>${money(sum.income-sum.expense)}</td></tr>`);
+    $('deptFinBody').innerHTML=`<div class="table-wrap"><table><thead><tr><th>القسم</th><th>الإيرادات</th><th>المصروفات</th><th>الصافي</th></tr></thead><tbody>${lines.join('')}</tbody></table></div>`;
+  }
+  async function exportPage(){
+    if(!isRole('admin','accountant')){setPage('تصدير Excel','<div class="notice error">التصدير للمدير الإداري والمحاسب فقط.</div>');return;}
+    const today=cairoDateString(),first=today.slice(0,8)+'01';
+    const admin=isAdmin();
+    setPage('تصدير Excel',`<p class="muted">الملفات تُحفظ بصيغة CSV وتفتح مباشرة في Excel بالعربي. اختر الفترة ثم اضغط التصدير.</p><div class="chart-filters"><div class="field"><label for="expFrom">من تاريخ</label><input id="expFrom" type="date" value="${first}"></div><div class="field"><label for="expTo">إلى تاريخ</label><input id="expTo" type="date" value="${today}"></div></div><div class="toolbar" style="flex-wrap:wrap;gap:10px;margin-top:12px"><button class="btn" id="expPatients" type="button">المرضى</button>${admin?'<button class="btn" id="expAppts" type="button">المواعيد (حسب الفترة)</button>':''}<button class="btn" id="expFin" type="button">الحركات المالية (حسب الفترة)</button><button class="btn" id="expPk" type="button">الباقات</button></div><div id="expMsg" class="muted small" style="margin-top:12px"></div>`);
+    const msg=t=>{$('expMsg').textContent=t;};
+    const range=()=>{const f=$('expFrom').value,t=$('expTo').value;if(!f||!t||f>t){msg('اختر فترة صحيحة.');return null;}return {from:cairoDayBounds(f).start,to:cairoDayBounds(addDays(t,1)).start,f,t};};
+    const run=async(btn,fn)=>{btn.disabled=true;msg('جارٍ التجهيز…');try{await fn();}catch(e){msg('تعذر التصدير: '+dbMsg(e));}finally{btn.disabled=false;}};
+    $('expPatients').addEventListener('click',e=>run(e.target,async()=>{const r=await sb.from('patients').select('file_number,full_name,phone,sex,department_id,is_active,created_at').order('created_at',{ascending:false}).limit(20000);if(r.error)throw r.error;const rows=[['كود المريض','الاسم','الهاتف','النوع','القسم','الحالة']].concat((r.data||[]).map(p=>[p.file_number,p.full_name,p.phone,({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'',deptName(p.department_id),p.is_active===false?'غير نشط':'نشط']));downloadCsv(`sanad-patients-${today}.csv`,rows);msg(`تم تصدير ${rows.length-1} مريض.`);}));
+    $('expAppts')?.addEventListener('click',e=>run(e.target,async()=>{const g=range();if(!g)return;if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(_){}}const r=await sb.from('sanad_calendar_appointments').select('appointment_at,duration_minutes,status,therapist_id,department_id,appointment_type,patients(full_name)').gte('appointment_at',g.from).lt('appointment_at',g.to).order('appointment_at',{ascending:true}).limit(20000);if(r.error)throw r.error;const rows=[['التاريخ','الوقت','المريض','الدكتور','القسم','المدة','النوع','الحالة']].concat((r.data||[]).map(a=>{const l=cairoLocalInput(a.appointment_at);return [l.slice(0,10),l.slice(11,16),a.patients?.full_name||'',staffName(a.therapist_id),deptName(a.department_id),a.duration_minutes||'',a.appointment_type==='assessment'?'كشف':'جلسة',statusName(a.status)];}));downloadCsv(`sanad-appointments-${g.f}-${g.t}.csv`,rows);msg(`تم تصدير ${rows.length-1} موعد.`);}));
+    $('expFin').addEventListener('click',e=>run(e.target,async()=>{const g=range();if(!g)return;const r=await sb.from('financial_entries').select('entry_date,entry_type,amount,category,description,payment_method,department_id').gte('entry_date',g.from).lt('entry_date',g.to).order('entry_date',{ascending:true}).limit(20000);if(r.error)throw r.error;const rows=[['التاريخ','النوع','المبلغ','البند','الوصف','طريقة الدفع','القسم']].concat((r.data||[]).map(x=>[String(x.entry_date||'').slice(0,10),x.entry_type==='income'?'إيراد':'مصروف',x.amount,x.category||'',x.description||'',x.payment_method||'',x.department_id?deptName(x.department_id):'']));downloadCsv(`sanad-finances-${g.f}-${g.t}.csv`,rows);msg(`تم تصدير ${rows.length-1} حركة.`);}));
+    $('expPk').addEventListener('click',e=>run(e.target,async()=>{const r=await sb.from('sanad_package_summary').select('*').limit(20000);if(r.error)throw r.error;const data=r.data||[];const keys=data.length?Object.keys(data[0]):[];const rows=[keys].concat(data.map(x=>keys.map(k=>x[k])));downloadCsv(`sanad-packages-${today}.csv`,rows);msg(`تم تصدير ${data.length} باقة.`);}));
+  }
+  function guidePage(){
+    const role=state.profile?.role;
+    const item=(t,d)=>`<details style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px;background:#fff"><summary style="font-weight:700;cursor:pointer">${esc(t)}</summary><div class="muted" style="margin-top:8px;line-height:1.9">${d}</div></details>`;
+    const sec=[
+      ['إضافة مريض وحجز موعد','من «المرضى» اضغط «إضافة مريض». ثم من «المواعيد والجلسات» اضغط «إضافة موعد»، واختر المريض والدكتور والوقت. يمنع النظام التعارض مع موعد آخر.',['admin','secretary','receptionist']],
+      ['قراءة جدول الدكتور','«المواعيد والجلسات» تعرض لكل دكتور جدول أسبوع: الأيام أعمدة والساعات صفوف. زر «يوم» يعرض اليوم كجدول بأزرار الإجراءات. اضغط على الموعد لتعديله.',['admin','secretary','receptionist','technical_manager']],
+      ['إتمام جلسة أو تسجيل غياب أو إلغاء','من عرض «يوم» استخدم الأزرار بجانب الموعد: إتمام الجلسة، لم يحضر، إلغاء، تعديل. تصحيح جلسة مكتملة للمدير والسكرتارية فقط.',['admin','secretary','receptionist']],
+      ['الباقات والتحصيل','من «الباقات والتحصيل» أنشئ باقة وسجّل الدفعات. إلغاء دفعة أو تسوية باقة للمدير الإداري فقط، وتحتاج سببًا مكتوبًا.',['admin','secretary','receptionist']],
+      ['التقارير المالية ومالية الأقسام','«التقارير المالية» تعرض الإيراد والمصروف والرسوم البيانية. «مالية الأقسام» تعرض صافي كل قسم في شهر تختاره.',['admin','accountant']],
+      ['التصدير إلى Excel','من «تصدير Excel» اختر الفترة واضغط الزر المناسب. الملف يفتح في Excel بالعربي.',['admin','accountant']],
+      ['التنبيهات','تعرض التنبيهات المفتوحة، واعتذارات وغياب اليوم، والباقات التي قاربت على الانتهاء.',['admin','secretary','receptionist','technical_manager']],
+      ['سجل العمليات والنسخ الاحتياطي','سجل العمليات يعرض آخر التغييرات مع زر «تحميل المزيد». النسخ الاحتياطي لتنزيل نسخة من البيانات.',['admin']],
+      ['تسجيل الخروج','زر «تسجيل الخروج» في آخر القائمة الجانبية. على الموبايل افتح القائمة بزر ☰ في أعلى اليمين.',['admin','secretary','receptionist','accountant','technical_manager','therapist']]
+    ].filter(x=>x[2].includes(role));
+    setPage('دليل الاستخدام',`<p class="muted">شرح مختصر للأقسام المتاحة لحسابك.</p>${sec.map(x=>item(x[0],esc(x[1]))).join('')||'<div class="empty">لا يوجد شرح لهذا الدور بعد.</div>'}`);
+  }
   async function appointmentsPage(){
     if(!isRole('admin','secretary','receptionist','technical_manager')){setPage('المواعيد والجلسات','<div class="notice error">غير مصرح لك بفتح جداول المواعيد.</div>');return;}
     if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(e){console.warn('تعذر تحميل المعالجين',e);}}
@@ -1769,6 +1868,7 @@ async function ensureSupabaseLoaded(){
     $('scheduleSummary').textContent=`${periodLabel} — ${rows.length-cancelledCount-noShowCount} موعد${cancelledCount?` · ${cancelledCount} ملغي`:''}${noShowCount?` · ${noShowCount} لم يحضر`:''}`;
     const doctorOptions=[...new Map(rows.map(a=>[a.therapist_id,{id:a.therapist_id,name:staffName(a.therapist_id)}])).values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));
     $('scheduleDoctorFilter').innerHTML='<option value="all">كل الدكاترة</option>'+doctorOptions.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join('');
+    if(state.scheduleDoctorPref){if(doctorOptions.some(d=>d.id===state.scheduleDoctorPref))$('scheduleDoctorFilter').value=state.scheduleDoctorPref;state.scheduleDoctorPref=null;}
     function renderDailyDoctorSchedules(){
       const selected=$('scheduleDoctorFilter').value;
       const visible=selected==='all'?rows:rows.filter(a=>a.therapist_id===selected);
