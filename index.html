@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0B3554">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مركز سند">
@@ -3176,7 +3176,7 @@ async function ensureSupabaseLoaded(){
       const root=location.origin+location.pathname.replace(/[^/]*$/,'');
       const i192=root+'icon-maskable-192.png';
       const base=location.origin+location.pathname;
-      const manifest={name:'مركز سند للعلاج الطبيعي والتأهيل',short_name:'مركز سند',lang:'ar',dir:'rtl',start_url:base,scope:base.replace(/[^/]*$/,''),display:'standalone',background_color:'#f3f7f6',theme_color:'#0f766e',icons:[{src:root+'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:root+'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:root+'icon-maskable-192.png',sizes:'192x192',type:'image/png',purpose:'maskable'},{src:root+'icon-maskable-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]};
+      const manifest={name:'مركز سند للعلاج الطبيعي والتأهيل',short_name:'مركز سند',lang:'ar',dir:'rtl',start_url:base,scope:base.replace(/[^/]*$/,''),display:'standalone',background_color:'#F4F7FA',theme_color:'#FFFFFF',icons:[{src:root+'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:root+'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:root+'icon-maskable-192.png',sizes:'192x192',type:'image/png',purpose:'maskable'},{src:root+'icon-maskable-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]};
       const link=document.createElement('link');link.rel='manifest';link.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));document.head.appendChild(link);
       const apple=document.createElement('link');apple.rel='apple-touch-icon';apple.href=i192;document.head.appendChild(apple);
       const fav=document.createElement('link');fav.rel='icon';fav.type='image/png';fav.href=root+'icon-192.png';document.head.appendChild(fav);
