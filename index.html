@@ -2525,6 +2525,9 @@ async function ensureSupabaseLoaded(){
       const link=document.createElement('link');link.rel='manifest';link.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));document.head.appendChild(link);
       const apple=document.createElement('link');apple.rel='apple-touch-icon';apple.href=i192;document.head.appendChild(apple);
       const fav=document.createElement('link');fav.rel='icon';fav.type='image/png';fav.href=i192;document.head.appendChild(fav);
+      if('serviceWorker' in navigator&&location.protocol==='https:'){
+        navigator.serviceWorker.register(new URL('sw.js',location.href)).catch(e=>console.warn('Offline shell registration failed:',e));
+      }
     }catch(e){console.warn('PWA setup skipped',e);}
   }
   $('forgotPasswordBtn').addEventListener('click',async()=>{
