@@ -1226,6 +1226,7 @@ async function ensureSupabaseLoaded(){
     });
   }
   async function patientReceiptPage(receiptId,backPatientId=null){
+    const info=(l,v)=>`<div class="info-item"><small>${l}</small><div>${v}</div></div>`;
     if(!isRole('admin','secretary','accountant')){setPage('إيصال التحصيل','<div class="notice error">غير مصرح لك بعرض إيصالات التحصيل.</div>');return;}
     setPage('إيصال التحصيل','<div class="empty">جارٍ تحميل الإيصال…</div>');
     const receiptResult=await sb.from('patient_account_receipts').select('id,patient_id,calendar_appointment_id,amount,payment_method,payment_date,notes,created_at').eq('id',receiptId).maybeSingle();
