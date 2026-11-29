@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="مركز سند">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>مركز سند | الإدارة</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <style>
 :root{--green:#0f766e;--green2:#115e59;--ink:#152b2a;--muted:#64748b;--line:#dce7e5;--bg:#f3f7f6;--white:#fff;--red:#b91c1c;--amber:#a16207;--shadow:0 12px 32px rgba(15,70,65,.08)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink)}button,input,select,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.shell{min-height:100vh}.topbar{background:var(--white);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}.brand{display:flex;align-items:center;gap:11px}.logo{width:44px;height:44px;border-radius:14px;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:900;font-size:20px}.brand h1{font-size:17px;margin:0}.brand p{margin:3px 0 0;font-size:12px;color:var(--muted)}.top-actions{display:flex;align-items:center;gap:10px}.pill{padding:7px 11px;border-radius:999px;background:#e8f5f2;color:var(--green2);font-size:12px;font-weight:700}.btn{border:0;border-radius:10px;padding:11px 15px;background:var(--green);color:white;font-weight:700}.btn:hover{background:var(--green2)}.btn.secondary{background:#e7f1ef;color:var(--green2)}.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}.btn.danger{background:#fee2e2;color:#991b1b}.btn:disabled{opacity:.5;cursor:not-allowed}.login-wrap{min-height:calc(100vh - 74px);display:grid;place-items:center;padding:22px}.login-card{width:min(100%,430px);background:white;border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:var(--shadow)}.login-card .logo{margin:0 auto 12px;width:58px;height:58px;font-size:24px}.login-card h2{text-align:center;margin:0 0 6px;font-size:24px}.login-card .intro{text-align:center;color:var(--muted);font-size:14px;margin:0 0 24px}.field{display:grid;gap:7px;margin-bottom:14px}.field label{font-size:13px;font-weight:700}.field input,.field select,.field textarea{width:100%;padding:12px;border:1px solid #cbd8d6;border-radius:10px;background:#fff;outline:none;min-width:0}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #0f766e1c}.field textarea{min-height:90px;resize:vertical}.notice{padding:11px 13px;border-radius:10px;font-size:13px;margin:12px 0}.notice.error{background:#fff1f2;color:#9f1239}.notice.success{background:#ecfdf5;color:#065f46}.main{max-width:1200px;margin:0 auto;padding:22px}.welcome{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}.welcome h2{margin:0 0 5px;font-size:25px}.welcome p{margin:0;color:var(--muted);font-size:14px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:22px}.stat{background:white;border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 4px 16px #153e3910}.stat .label{font-size:13px;color:var(--muted)}.stat .value{font-size:25px;font-weight:850;margin-top:9px;overflow-wrap:anywhere}.stat .sub{font-size:11px;color:var(--muted);margin-top:4px}.layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;align-items:start}.sidebar,.panel{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}.sidebar{padding:10px;position:sticky;top:88px}.navbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:right;border:0;background:transparent;color:#3e5553;padding:12px;border-radius:10px;margin:2px 0}.navbtn.active,.navbtn:hover{background:#e9f5f2;color:var(--green2);font-weight:750}.navicon{width:23px;text-align:center}.panel-head{padding:17px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.panel-head h3{font-size:17px;margin:0}.panel-body{padding:18px}.dept-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dept{padding:16px;border:1px solid var(--line);border-radius:13px;background:#fff}.dept h4{margin:0 0 8px;font-size:14px}.dept p{margin:0;font-size:12px;color:var(--muted)}.table-wrap{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.accountant-table-wrap{border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:13px;min-width:520px}th,td{text-align:right;padding:12px 10px;border-bottom:1px solid #e9efee;white-space:nowrap} .accountant-data-table{width:max-content;min-width:100%;table-layout:auto}.accountant-data-table th,.accountant-data-table td{white-space:nowrap;word-break:normal;overflow-wrap:normal;max-width:none}th{background:#f7faf9;color:#536764;font-weight:750}tr:last-child td{border-bottom:0}.empty{text-align:center;padding:30px 12px;color:var(--muted);font-size:14px}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar input,.toolbar select{padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.span-2{grid-column:1/-1}.badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:11px;background:#e7f1ef;color:#115e59}.badge.pending{background:#fef3c7;color:#92400e}.badge.cancelled{background:#fee2e2;color:#991b1b}.badge.danger{background:#fee2e2;color:#991b1b}.loading{opacity:.65;pointer-events:none}.footnote{font-size:12px;color:var(--muted);line-height:1.7;margin-top:20px}.mobile-menu{display:none}.manager-card{border:1px solid var(--line);border-radius:14px;padding:15px;margin:12px 0}.manager-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.check-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.check-item{display:flex;align-items:center;gap:8px;background:#f7faf9;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:13px}.check-item input{width:17px;height:17px;accent-color:var(--green)}.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0 22px}.chart-card{border:1px solid var(--line);border-radius:14px;padding:15px;background:#fff;min-width:0}.chart-card h4{margin:0 0 6px}.chart-sub{font-size:12px;color:var(--muted);margin-bottom:12px}.bars{height:190px;display:flex;align-items:flex-end;gap:5px;padding:10px 2px 0;border-bottom:1px solid var(--line);overflow-x:auto}.bar-col{min-width:18px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px}.bar{width:min(100%,30px);min-height:2px;border-radius:5px 5px 0 0;background:var(--green);position:relative}.bar.expense{background:#d97706}.bar-label{font-size:10px;color:var(--muted);white-space:nowrap}.bar-value{font-size:10px;color:var(--ink);white-space:nowrap}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:10px 0}.legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--green);margin-left:5px}.legend .exp:before{background:#d97706}.chart-filters{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:12px 0}.chart-filters .field{margin:0;min-width:130px}.chart-filters label{font-size:12px}.chart-filters input,.chart-filters select{padding:9px;border:1px solid var(--line);border-radius:9px;max-width:100%}.analysis-note{border:1px solid #b7e3d9;background:#f0fdfa;padding:12px;border-radius:10px;font-size:13px;line-height:1.8;margin:12px 0}.schedule-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.schedule-filters select,.schedule-filters input{padding:9px;border:1px solid var(--line);border-radius:9px;min-width:135px}@media(max-width:650px){.chart-grid{grid-template-columns:1fr}.bars{height:160px}.bar-label{font-size:9px}}
@@ -246,8 +246,8 @@ document.addEventListener('submit',function(e){
 async function ensureSupabaseLoaded(){
   if(window.supabase && typeof window.supabase.createClient==='function') return;
   const sources=[
-    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
-    'https://unpkg.com/@supabase/supabase-js@2'
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js',
+    'https://unpkg.com/@supabase/supabase-js@2.119.2/dist/umd/supabase.js'
   ];
   let lastError=null;
   for(const src of sources){
@@ -255,6 +255,8 @@ async function ensureSupabaseLoaded(){
       await new Promise((resolve,reject)=>{
         const script=document.createElement('script');
         script.src=src;
+        script.integrity='sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ';
+        script.crossOrigin='anonymous';
         script.async=true;
         const timer=setTimeout(()=>reject(new Error('انتهت مهلة تحميل مكتبة الاتصال من '+src)),8000);
         script.onload=()=>{clearTimeout(timer);resolve();};
@@ -308,12 +310,24 @@ async function ensureSupabaseLoaded(){
     ['staffAccess','♧','ملفات الموظفين والأطباء',['admin']]
   ];
   function esc(v){return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-  function money(v){return new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(v||0))+' ج.م';}
+  /* OPS-06: رسائل أخطاء عربية بدل نص Postgres الخام */
+  function dbMsg(e){
+    if(!e)return '';
+    const raw=String(e.message||e||''),code=String(e.code||'');
+    if(/[\u0600-\u06FF]/.test(raw))return raw;
+    const map={'23505':'القيمة موجودة بالفعل (تكرار).','23503':'السجل مرتبط ببيانات أخرى ولا يمكن تنفيذ العملية.','23502':'يوجد حقل مطلوب فارغ.','23514':'البيانات لا تحقق شروط النظام.','23P01':'يوجد تعارض في الموعد مع موعد آخر.','42501':'ليست لديك صلاحية لتنفيذ هذا الإجراء.','P0001':'تم رفض العملية من قواعد النظام.','PGRST116':'السجل المطلوب غير موجود.','PGRST301':'انتهت الجلسة، سجّل الدخول من جديد.','22P02':'قيمة غير صحيحة في أحد الحقول.','40001':'تعارض مؤقت، أعد المحاولة.'};
+    if(map[code])return map[code];
+    if(/Failed to fetch|NetworkError|network/i.test(raw))return 'تعذر الاتصال بالإنترنت، تحقق من الاتصال وأعد المحاولة.';
+    if(/JWT|expired/i.test(raw))return 'انتهت الجلسة، سجّل الدخول من جديد.';
+    if(/permission denied|row-level security/i.test(raw))return 'ليست لديك صلاحية لتنفيذ هذا الإجراء.';
+    return 'حدث خطأ غير متوقع'+(code?' ('+code+')':'')+'. أعد المحاولة، ولو استمر أبلغ المدير.';
+  }
+  function money(v){return new Intl.NumberFormat('ar-EG-u-nu-latn',{maximumFractionDigits:2}).format(Number(v||0))+' ج.م';}
   function downloadCsv(filename,rows){
-    const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+    const csv='\uFEFF'+rows.map(r=>r.map(v=>{let t=String(v??'');if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');
     const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function dateTime(v){if(!v)return '—';const d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'});}
+  function dateTime(v){if(!v)return '—';const d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('ar-EG-u-nu-latn',{dateStyle:'short',timeStyle:'short'});}
   function msg(el,text,type='error'){el.innerHTML=text?`<div class="notice ${type}">${esc(text)}</div>`:'';}
   // بحث موحد داخل العناصر المعروضة فقط؛ لا ينفذ استعلامات إضافية ولا يتجاوز RLS.
   function attachTableSearch(hostId, placeholder='ابحث بالاسم أو الهاتف أو رقم الملف…'){
@@ -341,7 +355,18 @@ async function ensureSupabaseLoaded(){
       wrap.style.cssText='position:fixed;inset:0;background:rgba(15,30,29,.55);z-index:50;display:grid;place-items:center;padding:16px';
       wrap.innerHTML=`<div role="dialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:440px;width:100%;padding:20px;box-shadow:var(--shadow)"><h3 style="margin:0 0 10px;color:#991b1b">${esc(title)}</h3>${lines.map(l=>`<p style="margin:6px 0;font-size:13px;line-height:1.8">${esc(l)}</p>`).join('')}<p style="margin:8px 0;font-size:13px;font-weight:700">هذا الإجراء لا يمكن التراجع عنه.</p>${word?`<div class="field" style="margin-top:10px"><label>اكتب «${esc(word)}» للتأكيد</label><input id="confirmDeleteInput" autocomplete="off"></div>`:''}<div class="toolbar" style="margin-top:12px"><button class="btn danger" id="confirmDeleteYes" type="button" ${word?'disabled':''}>حذف نهائي</button><button class="btn ghost" id="confirmDeleteNo" type="button">إلغاء</button></div></div>`;
       document.body.appendChild(wrap);
-      const done=v=>{wrap.remove();resolve(v);};
+      const dlg=wrap.querySelector('[role="dialog"]');const lastFocus=document.activeElement;
+      dlg.setAttribute('aria-labelledby','confirmDeleteTitle');dlg.querySelector('h3')?.setAttribute('id','confirmDeleteTitle');
+      const trap=e=>{
+        if(e.key==='Escape'){e.preventDefault();done(false);return;}
+        if(e.key!=='Tab')return;
+        const f=[...dlg.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled);
+        if(!f.length)return;const first=f[0],last=f[f.length-1];
+        if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+        else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+      };
+      document.addEventListener('keydown',trap);
+      const done=v=>{document.removeEventListener('keydown',trap);wrap.remove();try{lastFocus?.focus();}catch(_){}resolve(v);};
       const yes=wrap.querySelector('#confirmDeleteYes'),input=wrap.querySelector('#confirmDeleteInput');
       input?.addEventListener('input',()=>{yes.disabled=input.value.trim()!==word;});
       yes.addEventListener('click',()=>done(true));
@@ -355,7 +380,7 @@ async function ensureSupabaseLoaded(){
     const {data,error}=await sb.from(table).delete().eq(column,id).select(column);
     if(error){
       const fk=error.code==='23503'||/foreign key|violates/i.test(error.message||'');
-      return {ok:false,message:fk?'لا يمكن الحذف لأن السجل مرتبط ببيانات أخرى (مواعيد أو باقات أو مدفوعات). احذف السجلات المرتبطة أولًا، أو اكتفِ بتغيير حالة الملف إلى غير نشط.':'تعذر الحذف: '+error.message};
+      return {ok:false,message:fk?'لا يمكن الحذف لأن السجل مرتبط ببيانات أخرى (مواعيد أو باقات أو مدفوعات). احذف السجلات المرتبطة أولًا، أو اكتفِ بتغيير حالة الملف إلى غير نشط.':'تعذر الحذف: '+dbMsg(error)};
     }
     if(!data||!data.length)return {ok:false,message:'لم يتم حذف أي سجل. غالبًا لا توجد صلاحية DELETE لهذا الحساب في سياسات RLS على جدول '+table+'، أو أن السجل محذوف بالفعل.'};
     return {ok:true};
@@ -367,7 +392,7 @@ async function ensureSupabaseLoaded(){
     ]);
     if(!isAdmin()){alert('حذف ملف مريض متاح للمدير الإداري فقط. للإيقاف استخدم «غير نشط».');return false;}
     const done=await sb.from('sanad_calendar_appointments').select('id',{count:'exact',head:true}).eq('patient_id',id).eq('status','completed');
-    if(done.error||done.count){alert(done.error?('تعذر التحقق من جلسات المريض: '+done.error.message):'لا يمكن حذف مريض لديه جلسات مكتملة. غيّر حالة الملف إلى «غير نشط».');return false;}
+    if(done.error||done.count){alert(done.error?('تعذر التحقق من جلسات المريض: '+dbMsg(done.error)):'لا يمكن حذف مريض لديه جلسات مكتملة. غيّر حالة الملف إلى «غير نشط».');return false;}
     const lines=[`سيتم حذف ملف المريض «${name||'—'}» من كل الأقسام.`];
     if(!a.error&&a.count)lines.push(`لدى المريض ${a.count} موعد/جلسة مسجلة.`);
     if(!k.error&&k.count){alert('لا يمكن حذف مريض لديه باقات. غيّر حالة الملف إلى «غير نشط».');return false;}
@@ -380,7 +405,7 @@ async function ensureSupabaseLoaded(){
   async function deleteAppointment(id){
     const {data:a,error}=await sb.from('sanad_calendar_appointments').select('id,status,appointment_at,package_id,patients(full_name)').eq('id',id).maybeSingle();
     if(error||!a){alert('تعذر تحميل الموعد: '+(error?.message||'غير موجود'));return false;}
-    const when=new Date(a.appointment_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'medium',timeStyle:'short'});
+    const when=new Date(a.appointment_at).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'medium',timeStyle:'short'});
     if(a.status==='completed'){alert('لا يمكن حذف جلسة مكتملة. استخدم «عكس الجلسة» (للمدير) حتى يبقى أثرها في الحسابات.');return false;}
     const completed=false;
     const lines=[`سيتم حذف موعد المريض «${a.patients?.full_name||'—'}» بتاريخ ${when} (${statusName(a.status)}).`];
@@ -443,9 +468,10 @@ async function ensureSupabaseLoaded(){
       if(!m)return 0;
       return (m[1]==='-'?-1:1)*(Number(m[2])*60+Number(m[3]));
     };
-    const startMs=dayUtc-offsetAt(dayUtc+12*60*60*1000)*60000;
-    const nextUtc=dayUtc+86400000;
-    const endMs=nextUtc-offsetAt(nextUtc+12*60*60*1000)*60000;
+    const nd=new Date(dayUtc+86400000);
+    const nextDay=nd.getUTCFullYear()+'-'+String(nd.getUTCMonth()+1).padStart(2,'0')+'-'+String(nd.getUTCDate()).padStart(2,'0');
+    const startMs=cairoInstant(String(dateString),'00:00').getTime();
+    const endMs=cairoInstant(nextDay,'00:00').getTime();
     return {start:new Date(startMs).toISOString(),end:new Date(endMs).toISOString()};
   }
   /* DATA-03: كل أوقات المواعيد تُفسَّر بتوقيت القاهرة لا بتوقيت الجهاز */
@@ -460,8 +486,9 @@ async function ensureSupabaseLoaded(){
     if(!d||!t)return new Date(NaN);
     const y=Number(d[1]),mo=Number(d[2]),dd=Number(d[3]),h=Number(t[1]),mi=Number(t[2]);
     const guess=Date.UTC(y,mo-1,dd,h,mi);
-    let ms=guess-cairoOffsetMinutes(guess)*60000;
-    ms=guess-cairoOffsetMinutes(ms)*60000;
+    /* جرّب الإزاحتين الممكنتين (+2/+3) واختر الأقدم الصحيح؛ لو الوقت داخل فجوة التوقيت الصيفي استخدم +2 */
+    const ok=[180,120].map(o=>guess-o*60000).filter(c=>cairoOffsetMinutes(c)*60000===guess-c);
+    const ms=ok.length?Math.min(...ok):guess-120*60000;
     const back=new Date(guess);
     if(back.getUTCFullYear()!==y||back.getUTCMonth()!==mo-1||back.getUTCDate()!==dd||h>23||mi>59)return new Date(NaN);
     return new Date(ms);
@@ -476,13 +503,13 @@ async function ensureSupabaseLoaded(){
   function cairoInstantFromInput(v){const x=String(v||'');return cairoInstant(x.slice(0,10),x.slice(11,16));}
   async function getProfile(user){
     const {data,error}=await sb.from('staff_profiles').select('user_id,full_name,role,department_id,is_active').eq('user_id',user.id).maybeSingle();
-    if(error) throw new Error('تم تسجيل الدخول لكن تعذر قراءة ملف الموظف: '+error.message);
+    if(error) throw new Error('تم تسجيل الدخول لكن تعذر قراءة ملف الموظف: '+dbMsg(error));
     if(!data) throw new Error('الحساب موجود، لكن لم يتم ربطه بملف موظف في staff_profiles.');
     if(!data.is_active) throw new Error('هذا الحساب موقوف. تواصل مع مدير المركز.');
     state.managerDepartments=[];
     if(['technical_manager','therapist'].includes(data.role)){
       const access=await sb.from('staff_department_access').select('department_id').eq('user_id',user.id);
-      if(access.error) throw new Error('تعذر تحميل الأقسام المخصصة للحساب: '+access.error.message);
+      if(access.error) throw new Error('تعذر تحميل الأقسام المخصصة للحساب: '+dbMsg(access.error));
       state.managerDepartments=(access.data||[]).map(x=>x.department_id);
       if(!state.managerDepartments.length && data.department_id) state.managerDepartments.push(data.department_id);
       if(!state.managerDepartments.length) throw new Error('لم يتم تخصيص أي قسم لهذا الحساب. اطلب من المدير ربط حسابك بالأقسام.');
@@ -505,13 +532,13 @@ async function ensureSupabaseLoaded(){
   }
   async function refreshCalendarTherapists(){
     const {data,error}=await sb.rpc('sanad_list_schedule_therapists');
-    if(error) throw new Error('تعذر تحميل قائمة الأطباء المسموح بها للجدولة: '+error.message);
+    if(error) throw new Error('تعذر تحميل قائمة الأطباء المسموح بها للجدولة: '+dbMsg(error));
     state.therapists=mapScheduleTherapists(data||[]);
     return state.therapists;
   }
   async function loadDepartments(){
     const {data,error}=await sb.from('departments').select('id,name,default_duration_minutes,therapist_work_calculation').order('name');
-    if(error) throw new Error('تعذر تحميل الأقسام: '+error.message);
+    if(error) throw new Error('تعذر تحميل الأقسام: '+dbMsg(error));
     state.departments=(data&&data.length)?data:deptFallback.map(([id,name])=>({id,name,default_duration_minutes:null,therapist_work_calculation:null}));
     if(isRole('accountant')){state.staff=[];state.therapists=[];return;}
     const [staff,therapistResult]=await Promise.all([
@@ -528,7 +555,9 @@ async function ensureSupabaseLoaded(){
     $('rolePill').textContent=roleNames[state.profile.role]||state.profile.role;
     $('welcomeTitle').textContent='أهلًا، '+(state.profile.full_name||'فريق مركز سند');
     $('welcomeSub').textContent=state.profile.role==='secretary'||state.profile.role==='receptionist'?'مساحة عمل السكرتارية — المهام اليومية فقط.':state.profile.role==='technical_manager'?'مساحة عمل المدير الفني — الأقسام المسندة فقط.':state.profile.role==='therapist'?'مساحة عمل المعالج — القسم أو الأقسام المسندة فقط.':state.profile.role==='accountant'?'مساحة عمل المحاسب — مشاهدة جميع بيانات النظام والتقارير.': 'لديك صلاحية إدارة المركز بالكامل.';
-    renderNav(); await showPage('overview');
+    renderNav();
+    const hashPage=(/[#&]page=([a-zA-Z0-9_-]+)/.exec(location.hash)||[])[1];
+    await showPage(hashPage||'overview');
   }
   function renderNav(){
     $('sidebar').innerHTML=visibleMenu().map(([id,icon,originalLabel])=>{
@@ -682,7 +711,7 @@ async function ensureSupabaseLoaded(){
     $('smartHoursForm')?.addEventListener('submit',async e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
       const {error}=await sb.from('sanad_schedule_settings').upsert({id:true,opening_time:f.get('opening_time'),closing_time:f.get('closing_time'),slot_interval_minutes:Number(f.get('slot_interval_minutes')),updated_by:state.user.id,updated_at:new Date().toISOString()},{onConflict:'id'});
-      alert(error?'تعذر حفظ ساعات العمل: '+error.message:'تم حفظ ساعات العمل.');
+      alert(error?'تعذر حفظ ساعات العمل: '+dbMsg(error):'تم حفظ ساعات العمل.');
     });
     $('smartWaitlistForm')?.addEventListener('submit',async e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
@@ -692,30 +721,30 @@ async function ensureSupabaseLoaded(){
       if(patient&&dept==='adult_male_pt'&&patient.sex!=='male'){alert('القسم مخصص للمرضى الذكور.');return;}
       if(patient&&dept==='adult_female_pt'&&patient.sex!=='female'){alert('القسم مخصص للمرضى الإناث.');return;}
       const linked=await sb.from('patient_departments').select('department_id').eq('patient_id',patient.id).eq('department_id',dept).maybeSingle();
-      if(linked.error){alert('تعذر التحقق من ارتباط المريض بالقسم: '+linked.error.message);return;}
+      if(linked.error){alert('تعذر التحقق من ارتباط المريض بالقسم: '+dbMsg(linked.error));return;}
       if(!linked.data&&patient.department_id!==dept){alert('اربط المريض بالقسم من ملفه قبل إضافته لقائمة الانتظار.');return;}
       const payload={patient_id:f.get('patient_id'),department_id:dept,preferred_date:f.get('preferred_date'),duration_minutes:Number(f.get('duration_minutes')),appointment_type:'therapy',session_price:Number(f.get('session_price')),preferred_start:f.get('preferred_start')||null,preferred_end:f.get('preferred_end')||null,priority:Number(f.get('priority')),created_by:state.user.id};
       if(!payload.session_price||payload.session_price<=0){alert('أدخل سعر الجلسة الفردية.');return;}
       const {error}=await sb.from('sanad_schedule_waitlist').insert(payload);
-      if(error){alert('تعذر إضافة الحالة: '+error.message);return;}
+      if(error){alert('تعذر إضافة الحالة: '+dbMsg(error));return;}
       const pending=await sb.from('sanad_schedule_waitlist').select('id',{count:'exact',head:true}).eq('preferred_date',payload.preferred_date).eq('status','waiting');
       $('smartWaitlistSummary').textContent='تمت إضافة الحالة. عدد الحالات المنتظرة لهذا اليوم: '+(pending.count??'—');
       e.currentTarget.reset();
     });
     const renderScenarioCards=async()=>{
       const scenarios=await sb.from('sanad_schedule_scenarios').select('id,title,strategy,status,metrics,created_at').order('created_at',{ascending:false}).limit(9);
-      $('smartScenarioResults').innerHTML=scenarios.error?'تعذر تحميل السيناريوهات: '+esc(scenarios.error.message):(scenarios.data||[]).map(s=>`<div class="manager-card"><b>${esc(s.title)}</b><div class="small">${esc(s.strategy)} — ${esc(s.status)}</div><div class="small">الحالات المطلوبة: ${Number(s.metrics?.requested||0)} | الموزعة: ${Number(s.metrics?.assigned||0)} | غير الموزعة: ${Number(s.metrics?.unassigned||0)} | إجمالي الفراغات: ${Number(s.metrics?.gap_minutes||0)} دقيقة</div><div class="small">${(s.metrics?.doctor_distribution||[]).map(d=>esc(d.doctor)+': '+d.count).join(' — ')}</div><div class="toolbar">${s.status==='compared'||s.status==='draft'?'<button type="button" class="btn" data-approve-scenario="'+s.id+'">اعتماد الجدول</button>':''}${s.status!=='reverted'?'<button type="button" class="btn secondary" data-revert-scenario="'+s.id+'">تراجع</button>':''}</div></div>`).join('')||'لا توجد سيناريوهات محفوظة بعد.';
+      $('smartScenarioResults').innerHTML=scenarios.error?'تعذر تحميل السيناريوهات: '+esc(dbMsg(scenarios.error)):(scenarios.data||[]).map(s=>`<div class="manager-card"><b>${esc(s.title)}</b><div class="small">${esc(s.strategy)} — ${esc(s.status)}</div><div class="small">الحالات المطلوبة: ${Number(s.metrics?.requested||0)} | الموزعة: ${Number(s.metrics?.assigned||0)} | غير الموزعة: ${Number(s.metrics?.unassigned||0)} | إجمالي الفراغات: ${Number(s.metrics?.gap_minutes||0)} دقيقة</div><div class="small">${(s.metrics?.doctor_distribution||[]).map(d=>esc(d.doctor)+': '+d.count).join(' — ')}</div><div class="toolbar">${s.status==='compared'||s.status==='draft'?'<button type="button" class="btn" data-approve-scenario="'+s.id+'">اعتماد الجدول</button>':''}${s.status!=='reverted'?'<button type="button" class="btn secondary" data-revert-scenario="'+s.id+'">تراجع</button>':''}</div></div>`).join('')||'لا توجد سيناريوهات محفوظة بعد.';
       $('smartScenarioResults').querySelectorAll('[data-approve-scenario]').forEach(b=>b.addEventListener('click',async()=>{
         if(!confirm('سيتم إنشاء المواعيد الفعلية من السيناريو المحدد. هل تريد الاعتماد؟'))return;
         const {data,error}=await sb.rpc('sanad_approve_schedule_scenario',{p_scenario_id:b.dataset.approveScenario});
-        if(error){alert('تعذر اعتماد الجدول: '+error.message);return;}
+        if(error){alert('تعذر اعتماد الجدول: '+dbMsg(error));return;}
         alert('تم اعتماد الجدول وإنشاء '+(data||[]).length+' موعد.');
         renderScenarioCards();
       }));
       $('smartScenarioResults').querySelectorAll('[data-revert-scenario]').forEach(b=>b.addEventListener('click',async()=>{
         const reason=prompt('سبب التراجع عن السيناريو:');if(reason===null||!reason.trim())return;
         const {error}=await sb.rpc('sanad_revert_schedule_scenario',{p_scenario_id:b.dataset.revertScenario,p_reason:reason.trim()});
-        if(error){alert('تعذر التراجع: '+error.message);return;}
+        if(error){alert('تعذر التراجع: '+dbMsg(error));return;}
         renderScenarioCards();
       }));
     };
@@ -723,7 +752,7 @@ async function ensureSupabaseLoaded(){
     $('generateSmartSchedules')?.addEventListener('click',async()=>{
       const day=$('smartWaitlistForm').elements.preferred_date.value;
       const latestSettings=await sb.from('sanad_schedule_settings').select('*').eq('id',true).maybeSingle();
-      if(latestSettings.error){alert('تعذر تحميل ساعات العمل: '+latestSettings.error.message);return;}
+      if(latestSettings.error){alert('تعذر تحميل ساعات العمل: '+dbMsg(latestSettings.error));return;}
       const settings=latestSettings.data||{opening_time:'09:00',closing_time:'21:00',slot_interval_minutes:15};
       const [waitRes,apptRes,roomRes]=await Promise.all([
         sb.from('sanad_schedule_waitlist').select('id,patient_id,department_id,preferred_date,duration_minutes,preferred_start,preferred_end,priority,appointment_type,package_id,session_price,patients(full_name)').eq('preferred_date',day).eq('status','waiting').order('priority',{ascending:false}).order('created_at'),
@@ -773,11 +802,11 @@ async function ensureSupabaseLoaded(){
       for(const [strategy,title,description] of strategies){
         const plan=makePlan(strategy);
         const scenario=await sb.from('sanad_schedule_scenarios').insert({scenario_date:day,title,strategy,status:'compared',metrics:{...plan.metrics,description},created_by:state.user.id}).select('id').single();
-        if(scenario.error){alert('تعذر حفظ سيناريو '+title+': '+scenario.error.message);return;}
+        if(scenario.error){alert('تعذر حفظ سيناريو '+title+': '+dbMsg(scenario.error));return;}
         if(plan.items.length){
           const items=plan.items.map(x=>({...x,scenario_id:scenario.data.id}));
           const saved=await sb.from('sanad_schedule_scenario_items').insert(items);
-          if(saved.error){alert('تعذر حفظ تفاصيل السيناريو: '+saved.error.message);return;}
+          if(saved.error){alert('تعذر حفظ تفاصيل السيناريو: '+dbMsg(saved.error));return;}
         }
         await sb.from('sanad_schedule_audit').insert({scenario_id:scenario.data.id,action:'compared',details:plan.metrics,actor_id:state.user.id});
       }
@@ -787,14 +816,14 @@ async function ensureSupabaseLoaded(){
     $('roomForm')?.addEventListener('submit',async e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
       const {error}=await sb.from('sanad_rooms').insert({name:String(f.get('name')).trim(),department_id:f.get('department_id')||null});
-      if(error){alert('تعذر إضافة الغرفة: '+error.message);return;}
+      if(error){alert('تعذر إضافة الغرفة: '+dbMsg(error));return;}
       advancedOperationsPage();
     });
     const rooms=await sb.from('sanad_rooms').select('id,name,department_id,is_active').order('name');
-    $('roomsList').innerHTML=rooms.error?'تعذر تحميل الغرف: '+esc(rooms.error.message):(rooms.data||[]).map(r=>`<div class="manager-card"><b>${esc(r.name)}</b> — ${esc(state.departments.find(d=>d.id===r.department_id)?.name||'مشتركة')} <span class="small">${r.is_active?'نشطة':'متوقفة'}</span> <button type="button" class="btn secondary" data-room-toggle="${r.id}" data-active="${r.is_active}">${r.is_active?'إيقاف':'تفعيل'}</button></div>`).join('')||'لم تتم إضافة غرف بعد.';
+    $('roomsList').innerHTML=rooms.error?'تعذر تحميل الغرف: '+esc(dbMsg(rooms.error)):(rooms.data||[]).map(r=>`<div class="manager-card"><b>${esc(r.name)}</b> — ${esc(state.departments.find(d=>d.id===r.department_id)?.name||'مشتركة')} <span class="small">${r.is_active?'نشطة':'متوقفة'}</span> <button type="button" class="btn secondary" data-room-toggle="${r.id}" data-active="${r.is_active}">${r.is_active?'إيقاف':'تفعيل'}</button></div>`).join('')||'لم تتم إضافة غرف بعد.';
     $('roomsList').querySelectorAll('[data-room-toggle]').forEach(b=>b.addEventListener('click',async()=>{
       const {error}=await sb.from('sanad_rooms').update({is_active:b.dataset.active!=='true'}).eq('id',b.dataset.roomToggle);
-      if(error){alert('تعذر تحديث الغرفة: '+error.message);return;}
+      if(error){alert('تعذر تحديث الغرفة: '+dbMsg(error));return;}
       advancedOperationsPage();
     }));
     const policy=await sb.from('sanad_cancellation_policy').select('*').eq('id',true).maybeSingle();
@@ -808,20 +837,20 @@ async function ensureSupabaseLoaded(){
       e.preventDefault();const f=new FormData(e.currentTarget);
       const payload={id:true,same_day_counted:f.get('same_day_counted')==='true',days_before_free:Number(f.get('days_before_free')),previous_day_cutoff:f.get('previous_day_cutoff'),updated_by:state.user.id,updated_at:new Date().toISOString()};
       const {error}=await sb.from('sanad_cancellation_policy').upsert(payload,{onConflict:'id'});
-      alert(error?'تعذر حفظ السياسة: '+error.message:'تم حفظ سياسة الاعتذار.');
+      alert(error?'تعذر حفظ السياسة: '+dbMsg(error):'تم حفظ سياسة الاعتذار.');
     });
     $('dailyRateForm')?.addEventListener('submit',async e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
       const payload={therapist_id:f.get('therapist_id'),department_id:f.get('department_id'),daily_rate:Number(f.get('daily_rate')),effective_from:f.get('effective_from'),reason:f.get('reason').trim(),created_by:state.user.id};
       const {error}=await sb.from('sanad_therapist_daily_rates').upsert(payload,{onConflict:'therapist_id,department_id,effective_from'});
-      alert(error?'تعذر حفظ سعر اليوم: '+error.message:'تم حفظ سعر اليوم وسبب التعديل.');
+      alert(error?'تعذر حفظ سعر اليوم: '+dbMsg(error):'تم حفظ سعر اليوم وسبب التعديل.');
       if(!error)e.currentTarget.reset();
     });
     const payrollForm=$('payrollBuildForm');
     payrollForm?.addEventListener('submit',async e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
       const {data,error}=await sb.rpc('sanad_build_therapist_payroll_day',{p_therapist_id:f.get('therapist_id'),p_department_id:f.get('department_id'),p_work_date:f.get('work_date')});
-      if(error){alert('تعذر إنشاء مسودة المرتب: '+error.message);return;}
+      if(error){alert('تعذر إنشاء مسودة المرتب: '+dbMsg(error));return;}
       alert('تم إنشاء مسودة المرتب. راجع التفاصيل ثم اعتمدها.');
       advancedOperationsPage();
     });
@@ -832,10 +861,10 @@ async function ensureSupabaseLoaded(){
     $('payrollAdjustmentForm')?.addEventListener('submit',async e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
       const {error}=await sb.from('sanad_payroll_adjustments').insert({payroll_day_id:f.get('payroll_day_id'),amount:Number(f.get('amount')),reason:String(f.get('reason')).trim(),created_by:state.user.id});
-      if(error){alert('تعذر حفظ تعديل المرتب: '+error.message);return;}
+      if(error){alert('تعذر حفظ تعديل المرتب: '+dbMsg(error));return;}
       alert('تم تسجيل التعديل مع السبب والمنفذ.');advancedOperationsPage();
     });
-    $('payrollDaysList').innerHTML=payroll.error?'تعذر تحميل المرتبات: '+esc(payroll.error.message):(payroll.data||[]).map(p=>{
+    $('payrollDaysList').innerHTML=payroll.error?'تعذر تحميل المرتبات: '+esc(dbMsg(payroll.error)):(payroll.data||[]).map(p=>{
       const therapist=state.therapists.find(t=>t.id===p.therapist_id)?.full_name||p.therapist_id;
       const department=state.departments.find(d=>d.id===p.department_id)?.name||p.department_id;
       const adjustments=(adjustmentRes.data||[]).filter(a=>a.payroll_day_id===p.id);const adjustmentTotal=adjustments.reduce((sum,a)=>sum+Number(a.amount||0),0);return `<div class="manager-card"><b>${esc(therapist)}</b> — ${esc(department)}<div>${esc(p.work_date)} | ${p.approved_appointments} جلسة/موعد مكتمل | ${(p.approved_minutes/60).toFixed(2)} ساعة | <b>${money(p.amount)}</b></div><div class="small">${p.status==='approved'?'معتمد':p.status==='reversed'?'معكوس':'مسودة'} | تعديلات: ${money(adjustmentTotal)}</div>${adjustments.map(a=>'<div class="small">تعديل '+money(a.amount)+' — '+esc(a.reason)+'</div>').join('')}${p.status==='draft'?'<button type="button" class="btn" data-approve-payroll="'+p.id+'">اعتماد اليوم</button>':''}</div>`;
@@ -843,7 +872,7 @@ async function ensureSupabaseLoaded(){
     $('payrollDaysList').querySelectorAll('[data-approve-payroll]').forEach(b=>b.addEventListener('click',async()=>{
       if(!confirm('تأكيد اعتماد يوم المرتب؟ بعد الاعتماد لن يمكن تعديله كمسودة.'))return;
       const {error}=await sb.rpc('sanad_approve_therapist_payroll_day',{p_payroll_day_id:b.dataset.approvePayroll});
-      if(error){alert('تعذر اعتماد اليوم: '+error.message);return;}
+      if(error){alert('تعذر اعتماد اليوم: '+dbMsg(error));return;}
       advancedOperationsPage();
     }));
     const rules=await sb.from('sanad_department_expense_rules').select('rule_name,department_id,percentage').order('rule_name').order('department_id');
@@ -856,21 +885,21 @@ async function ensureSupabaseLoaded(){
       e.preventDefault();const f=new FormData(e.currentTarget);
       if(!confirm('سيتم اعتماد توزيع المصروف على الأقسام وفق النسب المحددة. هل تريد المتابعة؟'))return;
       const {data,error}=await sb.rpc('sanad_allocate_expense_by_rule',{p_expense_entry_id:f.get('expense_entry_id'),p_rule_name:f.get('rule_name')});
-      if(error){alert('تعذر توزيع المصروف: '+error.message);return;}
+      if(error){alert('تعذر توزيع المصروف: '+dbMsg(error));return;}
       alert('تم توزيع المصروف واعتماده بنجاح.');
       advancedOperationsPage();
     });
-    $('expenseRulesSummary').innerHTML=rules.error?'تعذر تحميل النسب: '+esc(rules.error.message):ruleRows.length?Object.entries(ruleRows.reduce((acc,x)=>{(acc[x.rule_name]??=[]).push(x);return acc;},{})).map(([name,items])=>{const total=items.reduce((s,x)=>s+Number(x.percentage),0);return `<div class="manager-card"><b>${esc(name)}</b><div>المجموع: <b>${total.toFixed(2)}%</b> — ${total===100?'مكتمل ويمكن اعتماده':'يجب أن يساوي 100%'}</div><div>${items.map(x=>esc(state.departments.find(d=>d.id===x.department_id)?.name||x.department_id)+': '+Number(x.percentage).toFixed(2)+'%').join(' • ')}</div></div>`;}).join(''):'لا توجد نسب محفوظة بعد.';
+    $('expenseRulesSummary').innerHTML=rules.error?'تعذر تحميل النسب: '+esc(dbMsg(rules.error)):ruleRows.length?Object.entries(ruleRows.reduce((acc,x)=>{(acc[x.rule_name]??=[]).push(x);return acc;},{})).map(([name,items])=>{const total=items.reduce((s,x)=>s+Number(x.percentage),0);return `<div class="manager-card"><b>${esc(name)}</b><div>المجموع: <b>${total.toFixed(2)}%</b> — ${total===100?'مكتمل ويمكن اعتماده':'يجب أن يساوي 100%'}</div><div>${items.map(x=>esc(state.departments.find(d=>d.id===x.department_id)?.name||x.department_id)+': '+Number(x.percentage).toFixed(2)+'%').join(' • ')}</div></div>`;}).join(''):'لا توجد نسب محفوظة بعد.';
     $('expenseRuleForm')?.addEventListener('submit',async e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
       const payload={rule_name:f.get('rule_name').trim(),department_id:f.get('department_id'),percentage:Number(f.get('percentage')),created_by:state.user.id};
       const {error}=await sb.from('sanad_department_expense_rules').insert(payload);
-      if(error){alert('تعذر إضافة النسبة: '+error.message);return;}
+      if(error){alert('تعذر إضافة النسبة: '+dbMsg(error));return;}
       advancedOperationsPage();
     });
     const templates=await sb.from('sanad_whatsapp_templates').select('id,title,body,template_key,is_active').order('template_key');
-    $('whatsappTemplatesList').innerHTML=templates.error?'تعذر تحميل القوالب: '+esc(templates.error.message):(templates.data||[]).map(t=>`<div class="manager-card"><b>${esc(t.title)}</b><p class="small">${esc(t.body)}</p><button class="btn secondary" type="button" data-edit-wa="${t.id}">تعديل القالب</button></div>`).join('')||'لا توجد قوالب.';
-    $('whatsappTemplatesList').querySelectorAll('[data-edit-wa]').forEach(b=>b.addEventListener('click',async()=>{const t=templates.data.find(x=>x.id===b.dataset.editWa);const title=prompt('اسم القالب',t.title);if(title===null)return;const body=prompt('نص القالب. المتغيرات: {patient_name} {date} {time} {balance} {phone}',t.body);if(body===null)return;const {error}=await sb.from('sanad_whatsapp_templates').update({title,body,updated_by:state.user.id,updated_at:new Date().toISOString()}).eq('id',t.id);alert(error?'تعذر التعديل: '+error.message:'تم تحديث القالب.');if(!error)advancedOperationsPage();}));
+    $('whatsappTemplatesList').innerHTML=templates.error?'تعذر تحميل القوالب: '+esc(dbMsg(templates.error)):(templates.data||[]).map(t=>`<div class="manager-card"><b>${esc(t.title)}</b><p class="small">${esc(t.body)}</p><button class="btn secondary" type="button" data-edit-wa="${t.id}">تعديل القالب</button></div>`).join('')||'لا توجد قوالب.';
+    $('whatsappTemplatesList').querySelectorAll('[data-edit-wa]').forEach(b=>b.addEventListener('click',async()=>{const t=templates.data.find(x=>x.id===b.dataset.editWa);const title=prompt('اسم القالب',t.title);if(title===null)return;const body=prompt('نص القالب. المتغيرات: {patient_name} {date} {time} {balance} {phone}',t.body);if(body===null)return;const {error}=await sb.from('sanad_whatsapp_templates').update({title,body,updated_by:state.user.id,updated_at:new Date().toISOString()}).eq('id',t.id);alert(error?'تعذر التعديل: '+dbMsg(error):'تم تحديث القالب.');if(!error)advancedOperationsPage();}));
     const waTemplateSelect=$('bulkWhatsappTemplate');
     const waTemplates=templates.data||[];
     waTemplateSelect.innerHTML='<option value="">اختر القالب</option>'+waTemplates.filter(t=>t.is_active).map(t=>'<option value="'+t.id+'">'+esc(t.title)+'</option>').join('');
@@ -878,7 +907,7 @@ async function ensureSupabaseLoaded(){
     const alertPatientIds=[...new Set((openAlerts.data||[]).map(x=>x.patient_id))];
     const alertPatients=alertPatientIds.length?await sb.from('patients').select('id,full_name,file_number,phone,guardian_phone').in('id',alertPatientIds).order('full_name'): {data:[],error:null};
     const waPatients=alertPatients.data||[];
-    $('bulkWhatsappPatients').innerHTML=alertPatients.error?'تعذر تحميل المرضى: '+esc(alertPatients.error.message):waPatients.map(p=>`<label class="check-item"><input type="checkbox" name="wa_patient" value="${p.id}"><span>${esc(p.full_name)} — ملف ${esc(p.file_number)}<br><small>${esc(p.phone||p.guardian_phone||'لا يوجد رقم')}</small></span></label>`).join('')||'لا يوجد مرضى لديهم تنبيهات مفتوحة.';
+    $('bulkWhatsappPatients').innerHTML=alertPatients.error?'تعذر تحميل المرضى: '+esc(dbMsg(alertPatients.error)):waPatients.map(p=>`<label class="check-item"><input type="checkbox" name="wa_patient" value="${p.id}"><span>${esc(p.full_name)} — ملف ${esc(p.file_number)}<br><small>${esc(p.phone||p.guardian_phone||'لا يوجد رقم')}</small></span></label>`).join('')||'لا يوجد مرضى لديهم تنبيهات مفتوحة.';
     $('bulkWhatsappForm')?.addEventListener('submit',async e=>{
       e.preventDefault();const template=waTemplates.find(t=>t.id===waTemplateSelect.value);
       const ids=[...e.currentTarget.querySelectorAll('input[name="wa_patient"]:checked')].map(x=>x.value);
@@ -898,13 +927,14 @@ async function ensureSupabaseLoaded(){
       $('bulkWhatsappLinks').innerHTML=links.map((x,i)=>`<div class="manager-card"><b>${esc(x.patient.full_name)}</b><p class="small">${esc(x.message)}</p><a class="btn secondary" target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(x.normalized)}?text=${encodeURIComponent(x.message)}">فتح واتساب وإرسال</a></div>`).join('')||'<div class="notice">المرضى المحددون ليس لديهم رقم هاتف صالح.</div>';
     });
     const notifications=await sb.from('sanad_operational_notifications').select('id,title,notification_type,status,created_at').eq('status','open').order('created_at',{ascending:false}).limit(20);
-    $('operationsNotifications').innerHTML=notifications.error?'تعذر تحميل التنبيهات: '+esc(notifications.error.message):(notifications.data||[]).map(n=>`<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line)">• ${esc(n.title)} — ${esc(n.notification_type)}</div>`).join('')||'لا توجد تنبيهات مفتوحة حاليًا.';
+    $('operationsNotifications').innerHTML=notifications.error?'تعذر تحميل التنبيهات: '+esc(dbMsg(notifications.error)):(notifications.data||[]).map(n=>`<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line)">• ${esc(n.title)} — ${esc(n.notification_type)}</div>`).join('')||'لا توجد تنبيهات مفتوحة حاليًا.';
     $('openOpsAudit')?.addEventListener('click',()=>showPage('audit'));
   }
 
   async function showPage(page){
     if(!visibleMenu().some(x=>x[0]===page)) page='overview';
     state.page=page;
+    try{history.replaceState(null,'','#page='+encodeURIComponent(page));}catch(_){}
     renderNav();
     // Render the selected section immediately; a slow statistics request must not
     // make the navigation appear unresponsive on mobile connections.
@@ -940,7 +970,7 @@ async function ensureSupabaseLoaded(){
       statsHost.style.display='none';
     }else{
       statsHost.style.display='';
-      fetchStats().catch(err => console.error('Stats loading failed:', err));
+      fetchStats().catch(err => console.error('Stats loading failed:', err?.code||err?.name||'error'));
     }
   }
 
@@ -948,7 +978,7 @@ async function ensureSupabaseLoaded(){
     const today=cairoDateString();
     const bounds=cairoDayBounds(today);
     setPage('لوحة تحكم مركز سند',`
-      <div class="sanad-hero"><div><span class="sanad-eyebrow">SANAD • MANAGEMENT CENTER</span><h2>أهلاً بك في مركز سند</h2><p>نظرة تشغيلية ومالية على أداء المركز اليوم</p></div><div class="sanad-hero-date">📅 ${new Date().toLocaleDateString('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
+      <div class="sanad-hero"><div><span class="sanad-eyebrow">SANAD • MANAGEMENT CENTER</span><h2>أهلاً بك في مركز سند</h2><p>نظرة تشغيلية ومالية على أداء المركز اليوم</p></div><div class="sanad-hero-date">📅 ${new Date().toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
       <div class="sanad-kpis" id="sanadKpis"><div class="sanad-kpi skeleton">جارٍ تحميل المؤشرات…</div></div>
       <div class="sanad-dashboard-grid">
         <section class="sanad-widget sanad-schedule-widget"><div class="sanad-widget-head"><div><span class="sanad-eyebrow">TODAY</span><h3>جدول اليوم</h3></div><button class="btn secondary" type="button" data-shortcut="appointments">فتح الجدول ←</button></div><div id="sanadTodaySchedule" class="sanad-today-list"><div class="empty">جارٍ تحميل المواعيد…</div></div></section>
@@ -974,12 +1004,12 @@ async function ensureSupabaseLoaded(){
       ['اعتذارات / غياب',appointmentsRes.error?'—':cancelled,'×','rose']
     ];
     $('sanadKpis').innerHTML=kpis.map(x=>'<div class="sanad-kpi '+x[3]+'"><span class="sanad-kpi-icon">'+x[2]+'</span><div><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div></div>').join('');
-    $('sanadTodaySchedule').innerHTML=appointmentsRes.error?'<div class="notice error">تعذر تحميل جدول اليوم: '+esc(appointmentsRes.error.message)+'</div>':appointments.length?appointments.slice(0,9).map(a=>{
+    $('sanadTodaySchedule').innerHTML=appointmentsRes.error?'<div class="notice error">تعذر تحميل جدول اليوم: '+esc(dbMsg(appointmentsRes.error))+'</div>':appointments.length?appointments.slice(0,9).map(a=>{
       const dept=state.departments.find(d=>d.id===a.department_id)?.name||'قسم غير محدد';
       return '<div class="sanad-appointment-row"><time>'+cairoTime(new Date(a.appointment_at))+'</time><div><b>'+esc(a.patients?.full_name||'مريض')+'</b><small>'+esc(dept)+' • '+esc(staffName(a.therapist_id))+'</small></div><span class="badge '+(a.status==='completed'?'':'pending')+'">'+esc(statusName(a.status))+'</span></div>';
     }).join(''):'<div class="empty">لا توجد مواعيد مسجلة لهذا اليوم.</div>';
     $('sanadDeptTiles').innerHTML=state.departments.map((d,i)=>'<button type="button" class="sanad-dept-tile dept-tone-'+(i%6)+'" data-department="'+esc(d.id)+'"><span>'+['✦','◈','◎','✚','♫','◉'][i%6]+'</span><b>'+esc(d.name)+'</b><small>فتح مساحة القسم ←</small></button>').join('')||'<div class="empty">لا توجد أقسام متاحة.</div>';
-    $('sanadFinanceSummary').innerHTML=financeRes.error?'<div class="notice error">تعذر تحميل ملخص المالية: '+esc(financeRes.error.message)+'</div>':'<div class="sanad-money-line"><span>الإيرادات</span><b class="positive">'+money(income)+'</b></div><div class="sanad-money-line"><span>المصروفات</span><b class="negative">'+money(expenses)+'</b></div><div class="sanad-money-total"><span>صافي الحركة اليوم</span><strong>'+money(income-expenses)+'</strong></div><small class="muted">وفق القيود المالية المسجلة بتاريخ اليوم</small>';
+    $('sanadFinanceSummary').innerHTML=financeRes.error?'<div class="notice error">تعذر تحميل ملخص المالية: '+esc(dbMsg(financeRes.error))+'</div>':'<div class="sanad-money-line"><span>الإيرادات</span><b class="positive">'+money(income)+'</b></div><div class="sanad-money-line"><span>المصروفات</span><b class="negative">'+money(expenses)+'</b></div><div class="sanad-money-total"><span>صافي الحركة اليوم</span><strong>'+money(income-expenses)+'</strong></div><small class="muted">وفق القيود المالية المسجلة بتاريخ اليوم</small>';
     $('sectionBody').querySelectorAll('[data-department]').forEach(b=>b.addEventListener('click',()=>{state.selectedDepartment=b.dataset.department;showPage('departments');}));
     $('sectionBody').querySelectorAll('[data-shortcut]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.shortcut)));
   }
@@ -1038,7 +1068,7 @@ async function ensureSupabaseLoaded(){
       let rows=primaryRes.data||[];
       if(patientIds.length){
         const result=await sb.from('patients').select('id,file_number,full_name,phone,sex,department_id,is_active,created_at').in('id',patientIds).order('created_at',{ascending:false}).limit(500);
-        if(result.error)throw new Error(result.error.message);
+        if(result.error)throw new Error(dbMsg(result.error));
         rows=result.data||[];
       }
       const doctors=state.therapists.filter(x=>x.department_ids.includes(selected.id));
@@ -1049,13 +1079,13 @@ async function ensureSupabaseLoaded(){
         .select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status,appointment_type,patients(full_name),sanad_rooms(name)')
         .eq('department_id',selected.id).gte('appointment_at',start).lt('appointment_at',end)
         .neq('status','cancelled').order('appointment_at',{ascending:true}).limit(2000);
-      if(scheduleRes.error)throw new Error(scheduleRes.error.message);
+      if(scheduleRes.error)throw new Error(dbMsg(scheduleRes.error));
       const schedules=scheduleRes.data||[];
       const doctorHtml=doctors.length?doctors.map(doc=>{
         const doctorRows=schedules.filter(a=>a.therapist_id===doc.id);
         const table=doctorRows.length?`<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>من – إلى</th><th>المريض</th><th>المدة</th><th>النوع</th><th>الحالة</th></tr></thead><tbody>${doctorRows.map(a=>{
           const startAt=new Date(a.appointment_at),endAt=a.appointment_end_at?new Date(a.appointment_end_at):new Date(startAt.getTime()+Number(a.duration_minutes||45)*60000);
-          const dayLabel=startAt.toLocaleDateString('ar-EG',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'});
+          const dayLabel=startAt.toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'});
           return `<tr><td>${dayLabel}</td><td>${cairoTime(startAt)} – ${cairoTime(endAt)}</td><td>${esc(a.patients?.full_name||'—')}</td><td>${Number(a.duration_minutes||0)} دقيقة</td><td>${a.appointment_type==='assessment'?'كشف':'جلسة'}</td><td><span class="badge ${a.status==='completed'?'done':a.status==='no_show'?'cancelled':''}">${esc(statusName(a.status))}</span></td></tr>`;
         }).join('')}</tbody></table></div>`:'<div class="empty">لا توجد مواعيد قادمة مسجلة لهذا الطبيب خلال الـ 30 يومًا القادمة.</div>';
         return `<section class="card" style="margin:12px 0;padding:14px"><h4 style="margin:0 0 10px">د. ${esc(doc.full_name)}${doc.job_title?' — '+esc(doc.job_title):''}</h4>${table}</section>`;
@@ -1066,7 +1096,7 @@ async function ensureSupabaseLoaded(){
       attachTableSearch('departmentPatientsHost','ابحث داخل مرضى هذا القسم…');
       $('sectionBody').querySelectorAll('[data-open-patient]').forEach(b=>b.addEventListener('click',()=>patientFilePage(b.dataset.openPatient)));
     }catch(error){
-      $('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل بيانات القسم: ${esc(error.message||error)}</div>`;
+      $('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل بيانات القسم: ${esc(dbMsg(error)||error)}</div>`;
     }
     $('sectionActions').innerHTML=`<button class="btn secondary" id="backDepartments" type="button">رجوع للأقسام</button>${isRole('admin','secretary')?'<button class="btn" id="addDeptPatient" type="button">+ إضافة مريض للقسم</button>':''}`;
     $('backDepartments')?.addEventListener('click',()=>{state.selectedDepartment=null;departmentsPage();});
@@ -1083,7 +1113,7 @@ async function ensureSupabaseLoaded(){
     ]);
     if(staffRes.error||accessRes.error||employeeRes.error||employeeDeptRes.error){setPage('ملفات الموظفين والأطباء',`<div class="notice error">تعذر تحميل بيانات الموظفين: ${esc(staffRes.error?.message||accessRes.error?.message||employeeRes.error?.message||employeeDeptRes.error?.message)}</div>`);return;}
     const staff=staffRes.data||[],links=accessRes.data||[],employees=employeeRes.data||[],employeeLinks=employeeDeptRes.data||[];state.employees=employees;
-    const roleOptions=[['secretary','سكرتارية'],['accountant','محاسب'],['technical_manager','مدير قسم'],['admin','مدير إداري']];
+    const roleOptions=[['secretary','سكرتارية'],['accountant','محاسب'],['technical_manager','مدير قسم'],['therapist','دكتور / معالج'],['admin','مدير إداري']];
     const roleLabel=roleNames;
     const profileRows=staff.length?`<div class="table-wrap"><table><thead><tr><th>الموظف</th><th>الدور</th><th>القسم الأساسي</th><th>الحالة</th><th>معرف الحساب</th><th>إجراء</th></tr></thead><tbody>${staff.map(x=>`<tr><td>${esc(x.full_name||'—')}</td><td>${esc(roleLabel[x.role]||x.role)}</td><td>${esc(deptName(x.department_id))}</td><td><span class="badge ${x.is_active===false?'cancelled':''}">${x.is_active===false?'موقوف':'نشط'}</span></td><td><small>${esc(x.user_id)}</small></td><td><button class="btn ${x.is_active===false?'secondary':'danger'}" data-toggle-staff="${esc(x.user_id)}" data-active="${x.is_active===false?'false':'true'}" type="button">${x.is_active===false?'تفعيل':'إيقاف'}</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد ملفات موظفين مرتبطة حتى الآن.</div>';
     const managers=staff.filter(x=>x.role==='technical_manager');
@@ -1102,11 +1132,11 @@ async function ensureSupabaseLoaded(){
       const id=String(f.get('id')||'').trim();const payload={full_name:fullName,job_title:jobTitle,primary_department_id:primary,is_active:f.get('is_active')==='on',notes:String(f.get('notes')||'').trim()||null};if(!id)payload.created_by=state.user.id;const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;
       const saved=await sb.rpc('sanad_save_employee_with_departments',{p_employee_id:id||null,p_full_name:fullName,p_job_title:jobTitle,p_phone:phone,p_primary_department_id:primary,p_department_ids:selected,p_is_active:f.get('is_active')==='on',p_notes:String(f.get('notes')||'').trim()||null});
       btn.disabled=false;
-      if(saved.error){msg($('employeeMessage'),'تعذر حفظ ملف الموظف وأقسامه: '+saved.error.message);return;}
+      if(saved.error){msg($('employeeMessage'),'تعذر حفظ ملف الموظف وأقسامه: '+dbMsg(saved.error));return;}
       msg($('employeeMessage'),'تم حفظ ملف الموظف وجميع أقسامه في عملية واحدة.','success');await staffAccessPage();
     });
     $('sectionBody').querySelectorAll('[data-edit-employee]').forEach(btn=>btn.addEventListener('click',()=>{const x=employees.find(y=>y.id===btn.dataset.editEmployee);if(!x)return;const f=$('employeeForm');f.elements.id.value=x.id;f.elements.full_name.value=x.full_name||'';f.elements.job_title.value=x.job_title||'';f.elements.phone.value=x.phone||'';f.elements.primary_department_id.value=x.primary_department_id||'';f.elements.notes.value=x.notes||'';f.elements.is_active.checked=x.is_active!==false;const selected=new Set(employeeLinks.filter(l=>l.employee_id===x.id).map(l=>l.department_id));if(x.primary_department_id)selected.add(x.primary_department_id);f.querySelectorAll('input[name=department_id]').forEach(c=>c.checked=selected.has(c.value));f.scrollIntoView({behavior:'smooth',block:'start'});}));
-    $('sectionBody').querySelectorAll('[data-toggle-employee]').forEach(btn=>btn.addEventListener('click',async()=>{const next=btn.dataset.active!=='false'?false:true;btn.disabled=true;const {error}=await sb.from('sanad_employees').update({is_active:next}).eq('id',btn.dataset.toggleEmployee);if(error){btn.disabled=false;alert('تعذر تحديث حالة الموظف: '+error.message);return;}await staffAccessPage();}));
+    $('sectionBody').querySelectorAll('[data-toggle-employee]').forEach(btn=>btn.addEventListener('click',async()=>{const next=btn.dataset.active!=='false'?false:true;btn.disabled=true;const {error}=await sb.from('sanad_employees').update({is_active:next}).eq('id',btn.dataset.toggleEmployee);if(error){btn.disabled=false;alert('تعذر تحديث حالة الموظف: '+dbMsg(error));return;}await staffAccessPage();}));
     $('createStaffUserForm')?.addEventListener('submit',async e=>{
       e.preventDefault();
       const form=e.currentTarget,fd=new FormData(form);
@@ -1118,12 +1148,12 @@ async function ensureSupabaseLoaded(){
       if(password.length<8){msg($('staffUserMessage'),'كلمة المرور يجب ألا تقل عن 8 أحرف.');return;}
       if(password!==String(fd.get('password_confirm')||'')){msg($('staffUserMessage'),'تأكيد كلمة المرور غير مطابق.');return;}
       if(!fullName||!email){msg($('staffUserMessage'),'أدخل البريد الإلكتروني واسم الموظف.');return;}
-      if(role==='technical_manager'&&!departmentIds.length){msg($('staffUserMessage'),'اختر قسمًا واحدًا على الأقل لمدير القسم أو المعالج.');return;}
+      if(['technical_manager','therapist'].includes(role)&&!departmentIds.length){msg($('staffUserMessage'),'اختر قسمًا واحدًا على الأقل لمدير القسم أو المعالج.');return;}
       const button=form.querySelector('button[type=submit]');button.disabled=true;
       const {data,error}=await sb.functions.invoke('sanad-create-staff-user',{body:{email,password,full_name:fullName,role,department_ids:departmentIds}});
       button.disabled=false;
       if(error){
-        let message=error.message||'تعذر إنشاء الحساب.';
+        let message=dbMsg(error)||'تعذر إنشاء الحساب.';
         try{const body=await error.context?.json();if(body?.error)message=body.error;}catch(_){}
         msg($('staffUserMessage'),'تعذر إنشاء حساب الدخول: '+message);return;
       }
@@ -1134,7 +1164,7 @@ async function ensureSupabaseLoaded(){
     $('sectionBody').querySelectorAll('[data-toggle-staff]').forEach(btn=>btn.addEventListener('click',async()=>{
       const next=btn.dataset.active!=='false'?false:true;btn.disabled=true;
       const {error}=await sb.from('staff_profiles').update({is_active:next}).eq('user_id',btn.dataset.toggleStaff);
-      if(error){btn.disabled=false;alert('تعذر تحديث حالة الحساب: '+error.message);return;}await staffAccessPage();
+      if(error){btn.disabled=false;alert('تعذر تحديث حالة الحساب: '+dbMsg(error));return;}await staffAccessPage();
     }));
     $('sectionBody').querySelectorAll('[data-manager-form]').forEach(form=>form.addEventListener('submit',async e=>{
       e.preventDefault();const target=e.currentTarget,userId=target.dataset.managerForm;const selected=[...target.querySelectorAll('input[name=department_id]:checked')].map(x=>x.value);const output=target.querySelector('[data-manager-message]');
@@ -1142,7 +1172,7 @@ async function ensureSupabaseLoaded(){
       const button=target.querySelector('button[type=submit]');button.disabled=true;output.innerHTML='';
       const result=await sb.rpc('sanad_set_staff_department_access',{p_user_id:userId,p_department_ids:selected});
       button.disabled=false;
-      if(result.error){msg(output,'تعذر حفظ صلاحيات الأقسام: '+result.error.message);return;}
+      if(result.error){msg(output,'تعذر حفظ صلاحيات الأقسام: '+dbMsg(result.error));return;}
       msg(output,'تم حفظ جميع الأقسام والقسم الأساسي في عملية واحدة.','success');
     }));
     attachTableSearch('sectionBody','ابحث باسم الموظف أو المسمى الوظيفي أو القسم…');
@@ -1156,7 +1186,7 @@ async function ensureSupabaseLoaded(){
       const links=await sb.from('patient_departments').select('patient_id').in('department_id',state.managerDepartments);
       if(links.error){error=links.error;} else {const ids=[...new Set((links.data||[]).map(x=>x.patient_id))];if(ids.length){const r=await sb.from('patients').select('id,file_number,full_name,phone,sex,department_id,is_active,created_at').in('id',ids).order('created_at',{ascending:false}).limit(500);data=r.data;error=r.error;}else data=[];}
     } else {const r=await sb.from('patients').select('id,file_number,full_name,phone,sex,department_id,is_active,created_at').order('created_at',{ascending:false}).limit(500);data=r.data;error=r.error;}
-    if(error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل المرضى: ${esc(error.message)}</div><p class="muted small">قد تكون سياسة RLS أو أسماء الأعمدة بحاجة إلى مراجعة.</p>`;return;}
+    if(error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل المرضى: ${esc(dbMsg(error))}</div><p class="muted small">قد تكون سياسة RLS أو أسماء الأعمدة بحاجة إلى مراجعة.</p>`;return;}
     state.patients=data||[];
     $('sectionBody').innerHTML=state.patients.length?`<div class="table-wrap"><table><thead><tr><th>كود المريض</th><th>اسم المريض</th><th>الهاتف</th><th>النوع</th><th>القسم الأساسي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${state.patients.map(p=>`<tr><td>${esc(p.file_number??'—')}</td><td>${esc(p.full_name)}</td><td>${esc(p.phone||'—')}</td><td>${esc(({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'—')}</td><td>${esc(deptName(p.department_id))}</td><td><span class="badge">${p.is_active===false?'غير نشط':'نشط'}</span></td><td><div class="toolbar"><button class="btn secondary" data-open-patient="${esc(p.id)}" type="button">فتح الملف</button>${isRole('admin','secretary')?`<button class="btn ghost" data-edit-patient="${esc(p.id)}" type="button">تعديل</button>`:''}${isAdmin()?`<button class="btn danger" data-delete="patient" data-id="${esc(p.id)}" data-name="${esc(p.full_name)}" type="button">حذف</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد ملفات مرضى حتى الآن. يمكنك إضافة أول مريض.</div>';
     attachTableSearch('sectionBody','ابحث عن المريض بالاسم أو الهاتف أو الكود…');
@@ -1190,7 +1220,7 @@ async function ensureSupabaseLoaded(){
       if(!confirm('تأكيد مهم: هل تم استلام المبلغ الجديد فعليًا من المريض؟ سيتم عكس الحركة القديمة وتسجيل الحركة الجديدة مع الاحتفاظ بكليهما في السجل.'))return;
       const btn=e.currentTarget.querySelector('button[type="submit"]');btn.disabled=true;
       const result=await sb.rpc('sanad_correct_patient_payment',{p_allocation_id:allocationId,p_new_amount:amount,p_payment_method:method,p_reason:reason});
-      if(result.error){btn.disabled=false;msg($('correctPaymentMessage'),'تعذر تصحيح التحصيل: '+result.error.message);return;}
+      if(result.error){btn.disabled=false;msg($('correctPaymentMessage'),'تعذر تصحيح التحصيل: '+dbMsg(result.error));return;}
       alert('تم تصحيح التحصيل بنجاح. تم الاحتفاظ بالحركة القديمة وتسجيل التحصيل الجديد.');
       await patientFilePage(patientId);
     });
@@ -1208,7 +1238,7 @@ async function ensureSupabaseLoaded(){
     if(patientResult.error||!patientResult.data||allocResult.error){setPage('إيصال التحصيل',`<div class="notice error">تعذر تحميل بيانات الإيصال: ${esc(patientResult.error?.message||allocResult.error?.message||'تعذر قراءة بيانات المريض')}</div>`);return;}
     const patient=patientResult.data,allocations=allocResult.data||[];
     const method={cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'};
-    const fmt=v=>v?new Date(v).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'full',timeStyle:'short'}):'—';
+    const fmt=v=>v?new Date(v).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'full',timeStyle:'short'}):'—';
     const receiptNo='SANAD-'+receipt.id.slice(-8).toUpperCase();
     const body=`<div class="manager-card" id="receiptCard"><div style="text-align:center"><h2 style="margin:0">مركز سند للعلاج الطبيعي والتأهيل</h2><h3 style="margin:8px 0">إيصال تحصيل</h3><div class="muted small">رقم الإيصال: ${esc(receiptNo)}</div></div><hr><div class="info-grid">${info('اسم المريض',esc(patient.full_name))}${info('رقم الملف',esc(patient.file_number??'—'))}${info('رقم الهاتف',esc(patient.phone||'—'))}${info('تاريخ ووقت التحصيل',esc(fmt(receipt.payment_date)))}${info('طريقة الدفع',esc(method[receipt.payment_method]||receipt.payment_method))}${info('مبلغ التحصيل',money(receipt.amount))}</div>${receipt.notes?`<p><strong>ملاحظات:</strong> ${esc(receipt.notes)}</p>`:''}${allocations.length?`<h4>توزيع مبلغ التحصيل</h4><div class="table-wrap"><table><thead><tr><th>معرف المديونية</th><th>المبلغ المخصص</th></tr></thead><tbody>${allocations.map(x=>`<tr><td>${esc(x.charge_id)}</td><td>${money(x.amount)}</td></tr>`).join('')}</tbody><tfoot><tr><th>الإجمالي المخصص</th><th>${money(allocations.reduce((n,x)=>n+Number(x.amount||0),0))}</th></tr></tfoot></table></div>`:''}<p style="margin-top:24px;text-align:center">تم استلام المبلغ الموضح أعلاه لصالح مركز سند.</p><div style="display:flex;justify-content:space-between;margin-top:34px"><span>توقيع المستلم: ................</span><span>ختم المركز: ................</span></div></div>`;
     setPage('إيصال التحصيل',body,`<button class="btn" id="printReceiptBtn" type="button">طباعة الإيصال / حفظ PDF</button><button class="btn secondary" id="backReceiptBtn" type="button">العودة لملف المريض</button>`);
@@ -1219,7 +1249,7 @@ async function ensureSupabaseLoaded(){
     document.getElementById('printRoot')?.remove();
     const root=document.createElement('div');root.id='printRoot';
     const method={cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'};
-    const fmt=v=>v?new Date(v).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'full',timeStyle:'short'}):'—';
+    const fmt=v=>v?new Date(v).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'full',timeStyle:'short'}):'—';
     root.innerHTML=`<div style="max-width:760px;margin:auto"><h2 style="text-align:center;margin:0">مركز سند للعلاج الطبيعي والتأهيل</h2><h3 style="text-align:center;margin:8px 0">إيصال تحصيل مديونية</h3><p style="text-align:center">رقم الإيصال: <strong>${esc(receiptNo)}</strong></p><hr><p>اسم المريض: <strong>${esc(patient.full_name)}</strong></p><p>رقم الملف: ${esc(patient.file_number??'—')} — الهاتف: ${esc(patient.phone||'—')}</p><p>تاريخ ووقت التحصيل: ${esc(fmt(receipt.payment_date))}</p><p>طريقة الدفع: ${esc(method[receipt.payment_method]||receipt.payment_method)}</p><h2 style="text-align:center;margin:28px 0">المبلغ المستلم: ${money(receipt.amount)}</h2>${receipt.notes?`<p>ملاحظات: ${esc(receipt.notes)}</p>`:''}<p style="margin-top:36px">توقيع المستلم: ............................ <span style="float:left">ختم المركز: ............................</span></p></div>`;
     document.body.appendChild(root);
     const cleanup=()=>root.remove();
@@ -1231,7 +1261,7 @@ async function ensureSupabaseLoaded(){
     document.getElementById('printRoot')?.remove();
     const root=document.createElement('div');root.id='printRoot';
     const period=range.from||range.to?`الفترة: ${range.from||'البداية'} إلى ${range.to||'اليوم'}`:'الفترة: كل الحركات';
-    root.innerHTML=`<h2 style="margin:0 0 4px">مركز سند للعلاج الطبيعي والتأهيل</h2><h3 style="margin:0 0 10px">كشف حساب مريض</h3><p style="margin:2px 0">المريض: <strong>${esc(patient.full_name)}</strong> — الكود: ${esc(patient.file_number??'—')} — الهاتف: ${esc(patient.phone||'—')}</p><p style="margin:2px 0 10px">${esc(period)} — تاريخ الطباعة: ${esc(new Date().toLocaleDateString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'medium'}))}</p>${statementTableHtml(rows,fmtDay)}<p style="margin-top:10px"><strong>إجمالي المستحق:</strong> ${money(totals.totalCharge)} — <strong>إجمالي المدفوع:</strong> ${money(totals.totalPaid)} — <strong>${totals.balance>0?'المتبقي على المريض':'الرصيد'}:</strong> ${money(Math.abs(totals.balance))}</p>`;
+    root.innerHTML=`<h2 style="margin:0 0 4px">مركز سند للعلاج الطبيعي والتأهيل</h2><h3 style="margin:0 0 10px">كشف حساب مريض</h3><p style="margin:2px 0">المريض: <strong>${esc(patient.full_name)}</strong> — الكود: ${esc(patient.file_number??'—')} — الهاتف: ${esc(patient.phone||'—')}</p><p style="margin:2px 0 10px">${esc(period)} — تاريخ الطباعة: ${esc(new Date().toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'medium'}))}</p>${statementTableHtml(rows,fmtDay)}<p style="margin-top:10px"><strong>إجمالي المستحق:</strong> ${money(totals.totalCharge)} — <strong>إجمالي المدفوع:</strong> ${money(totals.totalPaid)} — <strong>${totals.balance>0?'المتبقي على المريض':'الرصيد'}:</strong> ${money(Math.abs(totals.balance))}</p>`;
     document.body.appendChild(root);
     const cleanup=()=>root.remove();
     window.addEventListener('afterprint',cleanup,{once:true});
@@ -1245,7 +1275,7 @@ async function ensureSupabaseLoaded(){
     if(reason.trim().length<3){alert('سبب الحذف يجب ألا يقل عن 3 أحرف.');return;}
     if(!confirm('الحذف هنا محاسبي: سيتم تسجيل قيد عكسي وإلغاء الدفعة من إجمالي المدفوع، مع الاحتفاظ بسجلها. لا يمكن الحذف بعد استخدام جلسات من الباقة. هل تريد المتابعة؟'))return;
     const result=await sb.rpc('sanad_void_package_payment',{p_payment_id:paymentId,p_reason:reason.trim()});
-    if(result.error){alert('تعذر حذف دفعة الباقة: '+result.error.message);return;}
+    if(result.error){alert('تعذر حذف دفعة الباقة: '+dbMsg(result.error));return;}
     alert('تم حذف الدفعة وتسجيل القيد العكسي بنجاح.');
     if(after)await after();
   }
@@ -1282,7 +1312,7 @@ async function ensureSupabaseLoaded(){
     const deptIds=[...new Set([...(lRes.data||[]).map(x=>x.department_id),p.department_id].filter(Boolean))];
     const appts=aRes.data||[],pkgs=kRes.data||[],pays=payRes.data||[],medicalRecord=clinicalEnabled?medicalRes.data:null,clinicalSessions=clinicalEnabled?(sessionsRes.data||[]):[];
     const method={cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'};
-    const fmt=v=>v?new Date(v).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'short',timeStyle:'short'}):'—';
+    const fmt=v=>v?new Date(v).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'short',timeStyle:'short'}):'—';
     const completed=appts.filter(a=>a.status==='completed').length;
     const upcoming=appts.filter(a=>!['cancelled','completed','no_show'].includes(a.status)&&new Date(a.appointment_at).getTime()>=Date.now()).length;
     const sessionCollections=appts.filter(a=>a.status==='completed'&&Number(a.collected_amount||0)>0);
@@ -1292,7 +1322,7 @@ async function ensureSupabaseLoaded(){
     const legacyPaidSessions=sessionCollections.filter(a=>!ledgerAppointmentIdsForTotals.has(a.id)).reduce((n,x)=>n+Number(x.collected_amount||0),0);
     const paidSessions=activeLedgerReceipts+legacyPaidSessions;
     const pkgName=id=>pkgs.find(x=>x.package_id===id)?.package_name||'باقة';
-    const errs=[aRes,kRes,payRes,medicalRes,sessionsRes,accountChargesRes,accountReceiptsRes,accountAllocationsRes].filter(x=>x.error).map(x=>x.error.message);
+    const errs=[aRes,kRes,payRes,medicalRes,sessionsRes,accountChargesRes,accountReceiptsRes,accountAllocationsRes].filter(x=>x.error).map(x=>dbMsg(x.error));
     const info=(l,v)=>`<div class="info-item"><small>${l}</small><div>${v}</div></div>`;
     const sexLabel=({male:'ذكر',female:'أنثى'})[p.sex]||'—';
     const apptTable=appts.length?`<div class="table-wrap"><table><thead><tr><th>التاريخ والوقت</th><th>القسم</th><th>المعالج</th><th>النوع</th><th>الحالة</th>${showMoney?'<th>سعر الجلسة</th><th>المحصل</th>':''}</tr></thead><tbody>${appts.map(a=>`<tr><td>${fmt(a.appointment_at)}</td><td>${esc(deptName(a.department_id))}</td><td>${esc(staffName(a.therapist_id))}</td><td>${a.appointment_type==='assessment'?'كشف':'جلسة'}${a.package_id?' (باقة)':''}</td><td><span class="badge ${['cancelled','no_show'].includes(a.status)?'cancelled':''}">${esc(statusName(a.status))}</span></td>${showMoney?`<td>${a.session_price!=null?money(a.session_price):'—'}</td><td>${a.status==='completed'&&a.collected_amount!=null?money(a.collected_amount):'—'}</td>`:''}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد مواعيد مسجلة لهذا المريض.</div>';
@@ -1350,7 +1380,7 @@ async function ensureSupabaseLoaded(){
     wire();
     if(showMoney){
       const all=buildStatementRows(stmtRows);
-      const fmtDay=v=>v?new Date(v).toLocaleDateString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'short'}):'—';
+      const fmtDay=v=>v?new Date(v).toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'short'}):'—';
       const live=all.filter(x=>!x.voided);
       const totalCharge=live.reduce((n,x)=>n+x.charge,0),totalPaid=live.reduce((n,x)=>n+x.paid,0),balance=totalCharge-totalPaid;
       const balanceLabel=balance>0?'المتبقي على المريض':balance<0?'رصيد دائن للمريض':'الرصيد';
@@ -1365,8 +1395,8 @@ async function ensureSupabaseLoaded(){
       $('sectionBody').querySelectorAll('[data-file-void-entry]').forEach(b=>b.addEventListener('click',()=>voidFinancialEntry(b.dataset.fileVoidEntry,()=>patientFilePage(patientId))));
     }
     if(clinicalEnabled){
-      $('clinicalRecordForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const payload={patient_id:patientId,updated_by:state.user.id};for(const [key] of clinicalFields)payload[key]=String(f.get(key)||'').trim()||null;const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const result=await sb.from('patient_medical_records').upsert(payload,{onConflict:'patient_id'});btn.disabled=false;if(result.error){msg($('clinicalRecordMessage'),'تعذر حفظ التقييم: '+result.error.message);return;}msg($('clinicalRecordMessage'),'تم حفظ التقييم والسجل الطبي.','success');});
-      $('sectionBody').querySelectorAll('form[data-clinical-session]').forEach(form=>form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form),id=form.dataset.clinicalSession,button=form.querySelector('button[type=submit]'),output=form.querySelector('[data-session-message]');button.disabled=true;const result=await sb.rpc('sanad_update_therapy_session_notes',{p_session_id:id,p_treatment_provided:String(f.get('treatment_provided')||'').trim()||null,p_patient_response:String(f.get('patient_response')||'').trim()||null,p_home_program:String(f.get('home_program')||'').trim()||null});button.disabled=false;if(result.error){output.textContent='تعذر الحفظ: '+result.error.message;return;}output.textContent='تم الحفظ';}));
+      $('clinicalRecordForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const payload={patient_id:patientId,updated_by:state.user.id};for(const [key] of clinicalFields)payload[key]=String(f.get(key)||'').trim()||null;const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const result=await sb.from('patient_medical_records').upsert(payload,{onConflict:'patient_id'});btn.disabled=false;if(result.error){msg($('clinicalRecordMessage'),'تعذر حفظ التقييم: '+dbMsg(result.error));return;}msg($('clinicalRecordMessage'),'تم حفظ التقييم والسجل الطبي.','success');});
+      $('sectionBody').querySelectorAll('form[data-clinical-session]').forEach(form=>form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form),id=form.dataset.clinicalSession,button=form.querySelector('button[type=submit]'),output=form.querySelector('[data-session-message]');button.disabled=true;const result=await sb.rpc('sanad_update_therapy_session_notes',{p_session_id:id,p_treatment_provided:String(f.get('treatment_provided')||'').trim()||null,p_patient_response:String(f.get('patient_response')||'').trim()||null,p_home_program:String(f.get('home_program')||'').trim()||null});button.disabled=false;if(result.error){output.textContent='تعذر الحفظ: '+dbMsg(result.error);return;}output.textContent='تم الحفظ';}));
     }
   }
   async function patientForm(defaultDepartmentId=null,editId=null){
@@ -1399,13 +1429,13 @@ async function ensureSupabaseLoaded(){
       const btn=form.querySelector('button[type=submit]');btn.disabled=true;
       let patientId=editId;
       const saved=editId?await sb.from('patients').update(payload).eq('id',editId):await sb.from('patients').insert(payload).select('id').single();
-      if(saved.error){btn.disabled=false;msg($('patientMessage'),'لم يتم حفظ بيانات المريض: '+saved.error.message);return;}
+      if(saved.error){btn.disabled=false;msg($('patientMessage'),'لم يتم حفظ بيانات المريض: '+dbMsg(saved.error));return;}
       if(!editId)patientId=saved.data.id;
       const links=await sb.from('patient_departments').upsert(selected.map(department_id=>({patient_id:patientId,department_id})),{onConflict:'patient_id,department_id'});
-      if(links.error){btn.disabled=false;msg($('patientMessage'),'تم حفظ بيانات المريض، لكن تعذر ربط الأقسام: '+links.error.message);return;}
+      if(links.error){btn.disabled=false;msg($('patientMessage'),'تم حفظ بيانات المريض، لكن تعذر ربط الأقسام: '+dbMsg(links.error));return;}
       if(editId){
         const settingsPayload=selected.map(department_id=>({patient_id:patientId,department_id,duration_minutes:f.get('duration_'+department_id)?Number(f.get('duration_'+department_id)):null,session_price:f.get('price_'+department_id)!==''?Number(f.get('price_'+department_id)):null}));
-        if(settingsPayload.length){const sr=await sb.from('patient_department_settings').upsert(settingsPayload,{onConflict:'patient_id,department_id'});if(sr.error){btn.disabled=false;msg($('patientMessage'),'تم تحديث بيانات المريض والأقسام، لكن تعذر حفظ السعر/المدة: '+sr.error.message);return;}}
+        if(settingsPayload.length){const sr=await sb.from('patient_department_settings').upsert(settingsPayload,{onConflict:'patient_id,department_id'});if(sr.error){btn.disabled=false;msg($('patientMessage'),'تم تحديث بيانات المريض والأقسام، لكن تعذر حفظ السعر/المدة: '+dbMsg(sr.error));return;}}
       }
       btn.disabled=false;msg($('patientMessage'),editId?'تم تحديث ملف المريض وإعدادات أقسامه.':'تم حفظ المريض وربطه بالأقسام المحددة.','success');setTimeout(()=>patientsPage(),900);
     });
@@ -1420,7 +1450,7 @@ async function ensureSupabaseLoaded(){
   function cairoTime(v){
     const d=v instanceof Date?v:new Date(v);
     if(Number.isNaN(d.getTime()))return 'وقت غير محدد';
-    return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'});
+    return d.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'});
   }
   async function appointmentsPage(){
     if(!isRole('admin','secretary','receptionist','technical_manager')){setPage('المواعيد والجلسات','<div class="notice error">غير مصرح لك بفتح جداول المواعيد.</div>');return;}
@@ -1429,7 +1459,7 @@ async function ensureSupabaseLoaded(){
     state.calendarDate=day;
     const monthStart=day.slice(0,7)+'-01';
     const canManage=isRole('admin','secretary','receptionist');
-    const label=new Date(day+'T12:00:00Z').toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});
+    const label=new Date(day+'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});
     const isToday=day===cairoDateString();
     const addBtn='<button class="btn" id="addApptBtn" type="button">+ إضافة موعد</button>';
     setPage('المواعيد والجلسات',`<div class="calendar-simple-toolbar"><div class="calendar-date-nav"><button class="btn secondary" id="prevScheduleDay" type="button">▶ السابق</button><button class="btn ${isToday?'':'ghost'}" id="todaySchedule" type="button">اليوم</button><button class="btn secondary" id="nextScheduleDay" type="button">التالي ◀</button></div><div class="toolbar"><button class="btn secondary" id="printDailySign" type="button">طباعة كشف اليوم والتوقيع</button><button class="btn secondary" id="printRoomGrid" type="button">طباعة جريد الغرف</button><button class="btn secondary" id="printWeeklyDoctor" type="button">طباعة أسبوع الدكتور</button></div><label class="calendar-date-label">التاريخ <input id="scheduleAnchorDate" type="date" value="${day}"></label></div><div id="calendarArchiveNote"></div><div class="calendar-summary" id="scheduleSummary">${esc(label)} — جارٍ التحميل…</div><div class="field" style="max-width:360px;margin:12px 0"><label for="scheduleDoctorFilter">عرض جدول الدكتور</label><select id="scheduleDoctorFilter"><option value="all">كل الدكاترة</option></select></div><div class="calendar-appointments" id="calendarList"></div>`,canManage?addBtn:'');
@@ -1461,7 +1491,7 @@ async function ensureSupabaseLoaded(){
       const start=cairoDayBounds(day).start,end=cairoDayBounds(addDays(day,7)).start;
       let query=sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,appointment_at,appointment_end_at,duration_minutes,status,appointment_type,patients(full_name)').eq('therapist_id',doctorId).gte('appointment_at',start).lt('appointment_at',end).order('appointment_at',{ascending:true}).limit(500);
       const {data,error}=await query;
-      if(error){win.close();alert('تعذر تحميل جدول الأسبوع: '+error.message);return;}
+      if(error){win.close();alert('تعذر تحميل جدول الأسبوع: '+dbMsg(error));return;}
       printDocument(win,'جدول الدكتور الأسبوعي',`من ${day} إلى ${addDays(day,6)} — ${staffName(doctorId)}`,data||[]);
     });
     const bounds=cairoDayBounds(day);
@@ -1470,7 +1500,7 @@ async function ensureSupabaseLoaded(){
     const [apptRes,reviewRes]=await Promise.all([q,sb.from('sanad_monthly_schedule_reviews').select('month_start,status,reviewed_at').eq('month_start',monthStart).maybeSingle()]);
     // لو المستخدم انتقل ليوم آخر أو صفحة أخرى أثناء التحميل، لا نرسم نتيجة قديمة
     if(!list.isConnected)return;
-    if(apptRes.error){$('scheduleSummary').textContent=label;list.innerHTML=`<div class="notice error">تعذر تحميل المواعيد: ${esc(apptRes.error.message)}</div>`;return;}
+    if(apptRes.error){$('scheduleSummary').textContent=label;list.innerHTML=`<div class="notice error">تعذر تحميل المواعيد: ${esc(dbMsg(apptRes.error))}</div>`;return;}
     const rows=apptRes.data||[];
     const archived=reviewRes.data?.status==='reviewed';
     const editable=canManage&&!archived;
@@ -1577,14 +1607,14 @@ async function ensureSupabaseLoaded(){
       for(const a of prepared){
         const payload={patient_id:a.patientId,department_id:a.departmentId,therapist_id:doctorId,appointment_at:a.start.toISOString(),duration_minutes:a.duration,appointment_end_at:a.end.toISOString(),status:'scheduled',appointment_type:a.type,session_price:null,created_by:state.user.id};
         const result=await sb.from('sanad_calendar_appointments').insert(payload).select('id').single();
-        if(result.error)failed.push({row:a.rowNo,patient:a.patientName,error:result.error.message});else saved.push({id:result.data.id,...a});
+        if(result.error)failed.push({row:a.rowNo,patient:a.patientName,error:dbMsg(result.error)});else saved.push({id:result.data.id,...a});
       }
       btn.disabled=false;
       const rawPhone=String(doctor.phone||'').replace(/\\D/g,'');
       let waNumber=rawPhone.startsWith('00')?rawPhone.slice(2):rawPhone;
       if(waNumber.startsWith('0'))waNumber='20'+waNumber.slice(1);
       else if(waNumber.length===10&&waNumber.startsWith('1'))waNumber='20'+waNumber;
-      const waText=[`جدول العمل — مركز سند`,`د. ${doctor.full_name}`,`التاريخ: ${new Date(day+'T12:00:00').toLocaleDateString('ar-EG')}`,...saved.map(x=>`${cairoTime(x.start)} – ${cairoTime(x.end)} | ${x.patientName} | ${deptName(x.departmentId)} | ${x.duration} دقيقة | ${x.type==='assessment'?'كشف':'جلسة'}`)].join('\\n');
+      const waText=[`جدول العمل — مركز سند`,`د. ${doctor.full_name}`,`التاريخ: ${new Date(day+'T12:00:00').toLocaleDateString('ar-EG-u-nu-latn')}`,...saved.map(x=>`${cairoTime(x.start)} – ${cairoTime(x.end)} | ${x.patientName} | ${deptName(x.departmentId)} | ${x.duration} دقيقة | ${x.type==='assessment'?'كشف':'جلسة'}`)].join('\\n');
       const waUrl=waNumber.length>=10?`https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}`:'';
       const whatsappAction=saved.length?(waUrl?'<button class="btn" id="sendDoctorScheduleWhatsApp" type="button">فتح واتساب وإرسال الجدول</button>':'<span class="muted small">لم يُسجل رقم واتساب لهذا المعالج؛ أضفه من ملف الموظف لإرسال الجدول.</span>'):'';
       const resultHtml=`<div class="notice ${failed.length?'error':'success'}">تم حفظ ${saved.length} من ${prepared.length} موعد${failed.length?`, وفشل ${failed.length}`:''}.</div>${failed.length?`<div class="table-wrap"><table><thead><tr><th>السطر</th><th>المريض</th><th>سبب عدم الحفظ</th></tr></thead><tbody>${failed.map(x=>`<tr><td>${x.row}</td><td>${esc(x.patient)}</td><td>${esc(x.error)}</td></tr>`).join('')}</tbody></table></div>`:''}<div class="toolbar" style="margin-top:10px">${whatsappAction}<button class="btn secondary" id="viewSavedSchedule" type="button">عرض الكليندر</button><button class="btn ghost" id="newSheet" type="button">جدول جديد</button></div>`;
@@ -1600,7 +1630,7 @@ async function ensureSupabaseLoaded(){
     if(reason===null)return;
     if(!confirm('تأكيد إلغاء الموعد؟ سيتم تطبيق سياسة الاعتذار تلقائيًا وتسجيل هل يُحسب الاعتذار أم لا.'))return;
     const {data,error}=await sb.rpc('sanad_cancel_appointment_with_policy',{p_appointment_id:id,p_reason:reason.trim()||null});
-    if(error){alert('تعذر إلغاء الموعد: '+error.message);return;}
+    if(error){alert('تعذر إلغاء الموعد: '+dbMsg(error));return;}
     alert(data?.counted===true?'تم إلغاء الموعد. الاعتذار محسوب طبقًا لسياسة المركز.':'تم إلغاء الموعد. الاعتذار غير محسوب طبقًا لسياسة المركز.');
     await appointmentsPage();
   }
@@ -1611,10 +1641,10 @@ async function ensureSupabaseLoaded(){
     let existing=null;
     if(editId){const {data,error}=await sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,appointment_at,duration_minutes,status,notes,appointment_type,package_id,session_price,assessment_price').eq('id',editId).maybeSingle();if(error||!data){setPage('تعديل الموعد',`<div class="notice error">تعذر تحميل الموعد: ${esc(error?.message||'الموعد غير موجود')}</div>`);return;}existing=data;}
     const pRes=await sb.from('patients').select('id,full_name,department_id,sex').eq('is_active',true).order('full_name').limit(1000);
-    if(pRes.error){setPage('إضافة موعد',`<div class="notice error">تعذر تحميل قائمة المرضى: ${esc(pRes.error.message)}</div>`);return;}
+    if(pRes.error){setPage('إضافة موعد',`<div class="notice error">تعذر تحميل قائمة المرضى: ${esc(dbMsg(pRes.error))}</div>`);return;}
     const patients=pRes.data||[];
     const roomsRes=await sb.from('sanad_rooms').select('id,name,department_id').eq('is_active',true).order('name');
-    if(roomsRes.error){setPage('إضافة موعد',`<div class="notice error">تعذر تحميل الغرف: ${esc(roomsRes.error.message)}</div>`);return;}
+    if(roomsRes.error){setPage('إضافة موعد',`<div class="notice error">تعذر تحميل الغرف: ${esc(dbMsg(roomsRes.error))}</div>`);return;}
     const rooms=roomsRes.data||[];
     const depts=allowedDepartments();
     const defaultDept=existing?.department_id||(depts.some(d=>d.id===state.profile.department_id)?state.profile.department_id:depts[0]?.id);
@@ -1622,7 +1652,7 @@ async function ensureSupabaseLoaded(){
       const ids=new Set();let offset=0;
       while(true){
         const {data,error}=await sb.from('patient_departments').select('patient_id').eq('department_id',departmentId).range(offset,offset+999);
-        if(error)throw new Error('تعذر تحميل المرضى المرتبطين بالقسم: '+error.message);
+        if(error)throw new Error('تعذر تحميل المرضى المرتبطين بالقسم: '+dbMsg(error));
         const batch=data||[];batch.forEach(x=>ids.add(x.patient_id));offset+=batch.length;
         if(batch.length<1000)break;
       }
@@ -1630,7 +1660,7 @@ async function ensureSupabaseLoaded(){
     };
     let initialDepartmentPatientIds;
     try{initialDepartmentPatientIds=await fetchDepartmentPatientIds(defaultDept);}
-    catch(error){setPage('إضافة موعد',`<div class="notice error">${esc(error.message)}</div>`);return;}
+    catch(error){setPage('إضافة موعد',`<div class="notice error">${esc(dbMsg(error))}</div>`);return;}
     const initialEligiblePatients=patients.filter(p=>(p.department_id===defaultDept||initialDepartmentPatientIds.has(p.id))&&(defaultDept==='adult_male_pt'?p.sex==='male':defaultDept==='adult_female_pt'?p.sex==='female':true));
     const localDate=existing?cairoLocalInput(existing.appointment_at):'';
     const apptType=existing?.appointment_type||'therapy';
@@ -1641,7 +1671,7 @@ async function ensureSupabaseLoaded(){
       select.innerHTML='<option value="">اختر باقة أو حدد موعدًا مستقلًا</option><option value="__none__">بدون باقة — موعد مستقل</option>';
       if(!patientId||!departmentId)return;
       const {data,error}=await sb.from('patient_packages').select('id,package_name,total_sessions,status,expires_at').eq('patient_id',patientId).eq('department_id',departmentId).order('purchased_at',{ascending:false});
-      if(error){msg($('apptMessage'),'تعذر تحميل باقات المريض: '+error.message);return;}
+      if(error){msg($('apptMessage'),'تعذر تحميل باقات المريض: '+dbMsg(error));return;}
       (data||[]).filter(x=>x.status==='active'||x.id===keep).forEach(x=>{const opt=document.createElement('option');opt.value=x.id;opt.textContent=`${x.package_name} — ${x.total_sessions} جلسة (${x.status==='active'?'نشطة':x.status})`;select.appendChild(opt);});
       select.value=keep;
     };
@@ -1669,7 +1699,7 @@ async function ensureSupabaseLoaded(){
       }catch(error){
         if(request!==patientFilterRequest)return;
         select.innerHTML='<option value="">تعذر تحميل المرضى</option>';
-        if(hint)hint.textContent=error.message;
+        if(hint)hint.textContent=dbMsg(error);
       }finally{
         if(request===patientFilterRequest)select.disabled=false;
       }
@@ -1710,7 +1740,7 @@ async function ensureSupabaseLoaded(){
       if(editId)query=query.neq('id',editId);
       const result=await query;
       if(request!==doctorScheduleRequest)return;
-      if(result.error){box.textContent='تعذر تحميل جدول المعالج: '+result.error.message;return;}
+      if(result.error){box.textContent='تعذر تحميل جدول المعالج: '+dbMsg(result.error);return;}
       const rows=result.data||[];
       if(!rows.length){box.textContent='لا توجد مواعيد محجوزة لهذا المعالج في التاريخ المختار.';return;}
       box.innerHTML=`<strong>مواعيد ${esc(staffName(doctorId))} في ${esc(day)}:</strong><div class="table-wrap" style="margin-top:8px"><table><thead><tr><th>من – إلى</th><th>المريض</th><th>القسم</th><th>الحالة</th></tr></thead><tbody>${rows.map(a=>{
@@ -1766,7 +1796,7 @@ async function ensureSupabaseLoaded(){
       try{
         msg(message,'جارٍ التحقق من البيانات وحفظ الموعد…','success');
         const {data:sessionData,error:sessionError}=await sb.auth.getSession();
-        if(sessionError)throw new Error('تعذر التحقق من جلسة الدخول: '+sessionError.message);
+        if(sessionError)throw new Error('تعذر التحقق من جلسة الدخول: '+dbMsg(sessionError));
         if(!sessionData?.session?.user?.id){
           msg(message,'انتهت جلسة الدخول. افتح تسجيل الدخول مرة واحدة ثم أعد المحاولة.');
           return;
@@ -1786,7 +1816,7 @@ async function ensureSupabaseLoaded(){
         const selectedTherapist=state.therapists.find(x=>x.id===String(f.get('therapist_id')));
         if(!selectedTherapist||!selectedTherapist.department_ids.includes(departmentId)){msg(message,'المعالج المختار غير مرتبط بالقسم. اختر معالجًا تابعًا للقسم.');return;}
         const link=await sb.from('patient_departments').select('department_id').eq('patient_id',patientId).eq('department_id',departmentId).maybeSingle();
-        if(link.error)throw new Error('تعذر التحقق من ارتباط المريض بالقسم: '+link.error.message);
+        if(link.error)throw new Error('تعذر التحقق من ارتباط المريض بالقسم: '+dbMsg(link.error));
         const selectedPatient=patients.find(p=>p.id===patientId);
         if(!link.data&&selectedPatient?.department_id!==departmentId){
           msg(message,'هذا القسم غير مرتبط بملف المريض. افتح ملف المريض وأضف القسم أولًا.');
@@ -1820,11 +1850,11 @@ async function ensureSupabaseLoaded(){
           assessment_price:existing?.status==='completed'?(existing.assessment_price??null):assessmentPrice
         };
         if(!['cancelled','no_show'].includes(payload.status)){
-          const fmtT=v=>new Date(v).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+          const fmtT=v=>new Date(v).toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'});
           let tq=sb.from('sanad_calendar_appointments').select('id,appointment_at,appointment_end_at,patients(full_name)').eq('therapist_id',payload.therapist_id).not('status','in','(cancelled,no_show)').lt('appointment_at',payload.appointment_end_at).gt('appointment_end_at',payload.appointment_at).limit(1);
           if(editId)tq=tq.neq('id',editId);
           const therapistClash=await tq;
-          if(therapistClash.error)throw new Error('تعذر فحص تعارض مواعيد المعالج: '+therapistClash.error.message);
+          if(therapistClash.error)throw new Error('تعذر فحص تعارض مواعيد المعالج: '+dbMsg(therapistClash.error));
           if(therapistClash.data?.length){
             const c=therapistClash.data[0];
             msg(message,`المعالج عنده موعد في نفس الوقت (${fmtT(c.appointment_at)} – ${fmtT(c.appointment_end_at)}) للمريض ${c.patients?.full_name||'—'}. اختر وقتًا آخر أو معالجًا آخر.`);
@@ -1833,7 +1863,7 @@ async function ensureSupabaseLoaded(){
           let pq=sb.from('sanad_calendar_appointments').select('id,appointment_at,appointment_end_at').eq('patient_id',payload.patient_id).not('status','in','(cancelled,no_show)').lt('appointment_at',payload.appointment_end_at).gt('appointment_end_at',payload.appointment_at).limit(1);
           if(editId)pq=pq.neq('id',editId);
           const patientClash=await pq;
-          if(patientClash.error)throw new Error('تعذر فحص تعارض مواعيد المريض: '+patientClash.error.message);
+          if(patientClash.error)throw new Error('تعذر فحص تعارض مواعيد المريض: '+dbMsg(patientClash.error));
           if(patientClash.data?.length){
             const c=patientClash.data[0];
             msg(message,`المريض عنده موعد آخر في نفس الوقت (${fmtT(c.appointment_at)} – ${fmtT(c.appointment_end_at)}). عدّل الوقت.`);
@@ -1846,11 +1876,11 @@ async function ensureSupabaseLoaded(){
           // Update without requesting a representation, then verify the persisted row separately.
           // This avoids treating an empty UPDATE ... RETURNING response as a successful save.
           const updateResult=await sb.from('sanad_calendar_appointments').update(payload).eq('id',editId);
-          if(updateResult.error)throw new Error('فشل تحديث الموعد: '+updateResult.error.message);
+          if(updateResult.error)throw new Error('فشل تحديث الموعد: '+dbMsg(updateResult.error));
           const verifyResult=await sb.from('sanad_calendar_appointments')
             .select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status,notes,appointment_type,package_id,session_price,assessment_price')
             .eq('id',editId).maybeSingle();
-          if(verifyResult.error)throw new Error('تم إرسال التعديل لكن تعذر التحقق منه: '+verifyResult.error.message);
+          if(verifyResult.error)throw new Error('تم إرسال التعديل لكن تعذر التحقق منه: '+dbMsg(verifyResult.error));
           const saved=verifyResult.data;
           if(!saved)throw new Error('لم يتم العثور على الموعد بعد التعديل. راجع صلاحية تعديل المواعيد.');
           const sameTime=Date.parse(saved.appointment_at)===appointmentDate.getTime();
@@ -1865,7 +1895,7 @@ async function ensureSupabaseLoaded(){
           savedId=saved.id;
         }else{
           const result=await sb.from('sanad_calendar_appointments').insert(payload).select('id').single();
-          if(result.error)throw new Error(result.error.message);
+          if(result.error)throw new Error(dbMsg(result.error));
           if(!result.data?.id)throw new Error('لم تُرجع قاعدة البيانات رقم الموعد بعد الحفظ؛ لم يتم تأكيد نجاح العملية.');
           savedId=result.data.id;
         }
@@ -1873,7 +1903,7 @@ async function ensureSupabaseLoaded(){
         msg(message,editId?'تم تحديث الموعد بنجاح.':'تم تسجيل الموعد بنجاح.','success');
         setTimeout(()=>appointmentsPage(),900);
       }catch(error){
-        console.error('Sanad appointment save failed:',error);
+        console.error('Sanad appointment save failed:',error?.code||error?.name||'error');
         const errorText='تعذر حفظ الموعد: '+(error?.message||'خطأ غير معروف')+' — لم يتم تأكيد الحفظ.';
         msg(message,errorText);
         alert(errorText);
@@ -1892,7 +1922,7 @@ async function ensureSupabaseLoaded(){
       if(!existing) await refreshAppointmentDuration();
       if(existing?.package_id)$('appointmentPackage').value=existing.package_id;
     }catch(initError){
-      console.error('Sanad appointment form initialization failed:',initError);
+      console.error('Sanad appointment form initialization failed:',initError?.code||initError?.name||'error');
       const hint=$('durationHint');
       if(hint)hint.textContent='تعذر تحميل بعض البيانات المساعدة؛ يمكنك إدخال المدة يدويًا والمتابعة.';
       msg($('apptMessage'),'تعذر تحميل بعض البيانات المساعدة. راجع الحقول وأكمل البيانات يدويًا.');
@@ -1903,7 +1933,7 @@ async function ensureSupabaseLoaded(){
     const {data:appt,error:loadError}=await sb.from('sanad_calendar_appointments').select('status,appointment_type,package_id,assessment_price,patients(full_name)').eq('id',id).maybeSingle();
     if(loadError||!appt){alert('تعذر التحقق من الموعد قبل إتمام الكشف.');return;}
     if(appt.status!=='scheduled'||appt.appointment_type!=='assessment'){alert('لا يمكن إتمام الكشف إلا إذا كان الموعد كشفًا وحالته «مجدول».');return;}
-    if(appt.package_id){if(!confirm('هذا كشف قديم مرتبط بباقة. سيتم الاحتفاظ بسلوكه التاريخي دون تحصيل مستقل. هل تريد إتمامه؟'))return;const oldResult=await callCompleteAppointment(id,0,null,null,null);if(oldResult.error){alert('تعذر إتمام الكشف: '+oldResult.error.message);return;}await appointmentsPage();return;}
+    if(appt.package_id){if(!confirm('هذا كشف قديم مرتبط بباقة. سيتم الاحتفاظ بسلوكه التاريخي دون تحصيل مستقل. هل تريد إتمامه؟'))return;const oldResult=await callCompleteAppointment(id,0,null,null,null);if(oldResult.error){alert('تعذر إتمام الكشف: '+dbMsg(oldResult.error));return;}await appointmentsPage();return;}
     const price=Number(appt.assessment_price||0);
     if(!Number.isFinite(price)||price<=0){alert('سعر الكشف المستقل غير مسجل. افتح تعديل الموعد وسجل السعر أولًا.');return;}
     const html='<form id="completeAssessmentForm"><p>المريض: <strong>'+esc(appt.patients?.full_name||'—')+'</strong></p><div class="notice">الكشف خدمة مستقلة. السعر المحفوظ: <strong>'+money(price)+'</strong>. سيتم تسجيل استحقاق الكشف مستقلًا عن أي باقة.</div><div class="field"><label>المبلغ المحصل الآن (ج.م)</label><input name="collected_amount" type="number" min="0" max="'+price+'" step="0.01" value="0" required></div><div class="field"><label>طريقة التحصيل</label><select name="payment_method"><option value="" selected>لم يتم التحصيل الآن</option><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="transfer">تحويل</option><option value="other">أخرى</option></select></div><div class="toolbar"><button class="btn" type="submit">تأكيد إتمام الكشف</button><button class="btn ghost" id="cancelAssessment" type="button">رجوع</button></div><div id="assessmentMessage"></div></form>';
@@ -1916,7 +1946,7 @@ async function ensureSupabaseLoaded(){
       if(amount===0&&method){msg($('assessmentMessage'),'اترك طريقة التحصيل فارغة إذا لم يتم دفع مبلغ.');return;}
       const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;
       const result=await callCompleteAppointment(id,amount,method,null,price);btn.disabled=false;
-      if(result.error){msg($('assessmentMessage'),'تعذر إتمام الكشف: '+result.error.message);return;}
+      if(result.error){msg($('assessmentMessage'),'تعذر إتمام الكشف: '+dbMsg(result.error));return;}
       msg($('assessmentMessage'),'تم إتمام الكشف وتسجيل استحقاقه بشكل مستقل.','success');setTimeout(appointmentsPage,800);
     });
   }
@@ -1933,7 +1963,7 @@ async function ensureSupabaseLoaded(){
     if(!isRole('admin','secretary','receptionist'))return;
     if(!confirm('تأكيد أن المريض لم يأخذ الجلسة؟ لن يتم خصم جلسة من الباقة ولن يُسجل أي إيراد.'))return;
     const {error}=await sb.rpc('sanad_calendar_change_status',{p_appointment_id:id,p_new_status:'no_show',p_notes:'تسجيل عدم حضور المريض'});
-    if(error){alert('تعذر تحديث حالة الموعد: '+error.message);return;}
+    if(error){alert('تعذر تحديث حالة الموعد: '+dbMsg(error));return;}
     await appointmentsPage();
   }
   async function completeTherapyAppointment(id){
@@ -1956,7 +1986,7 @@ async function ensureSupabaseLoaded(){
       const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;
       const result=await callCompleteAppointment(id,amount,method,sessionPrice);
       btn.disabled=false;
-      if(result.error){msg($('completeSessionMessage'),'تعذر إتمام الجلسة: '+result.error.message);return;}
+      if(result.error){msg($('completeSessionMessage'),'تعذر إتمام الجلسة: '+dbMsg(result.error));return;}
       msg($('completeSessionMessage'),isPackage?'تم تأكيد الجلسة وخصم جلسة واحدة من الباقة دون تكرار الإيراد.':'تم تأكيد الجلسة وتسجيل المبلغ المحصل في الإيرادات.','success');
       setTimeout(appointmentsPage,800);
     });
@@ -1973,11 +2003,11 @@ async function ensureSupabaseLoaded(){
     if(!isPackage){
       const {data:charge,error:chargeError}=await sb.from('patient_account_charges')
         .select('id').eq('calendar_appointment_id',id).is('voided_at',null).maybeSingle();
-      if(chargeError){alert('تعذر التحقق من إجمالي ما تم تحصيله على الجلسة: '+chargeError.message);return;}
+      if(chargeError){alert('تعذر التحقق من إجمالي ما تم تحصيله على الجلسة: '+dbMsg(chargeError));return;}
       if(charge){
         const {data:allocations,error:allocationError}=await sb.from('patient_account_payment_allocations')
           .select('amount').eq('charge_id',charge.id).is('voided_at',null);
-        if(allocationError){alert('تعذر تحميل توزيعات التحصيل الخاصة بالجلسة: '+allocationError.message);return;}
+        if(allocationError){alert('تعذر تحميل توزيعات التحصيل الخاصة بالجلسة: '+dbMsg(allocationError));return;}
         amount=(allocations||[]).reduce((sum,row)=>sum+Number(row.amount||0),0);
       }else if(amount>0){
         alert('يوجد مبلغ مسجل على الموعد لكن لا يوجد قيد مديونية مرتبط به. أوقفنا التصحيح لحماية الحساب.');return;
@@ -1999,7 +2029,7 @@ async function ensureSupabaseLoaded(){
       const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;
       const result=await sb.rpc('sanad_reverse_completed_session',{p_appointment_id:id,p_reason:reason,p_refund_method:refundMethod,p_refund_reference:refundReference,p_refund_proof:refundProof});
       btn.disabled=false;
-      if(result.error){msg($('reverseSessionMessage'),'تعذر تصحيح الجلسة: '+result.error.message);return;}
+      if(result.error){msg($('reverseSessionMessage'),'تعذر تصحيح الجلسة: '+dbMsg(result.error));return;}
       msg($('reverseSessionMessage'),'تم تصحيح الجلسة وتسجيل إثبات رد المبلغ عند وجود تحصيل.','success');
       setTimeout(appointmentsPage,900);
     });
@@ -2040,7 +2070,7 @@ async function ensureSupabaseLoaded(){
           if(!window.confirm(`تأكيد اعتماد مراجعة وأرشفة جدول ${monthValue}؟ بعد ذلك لن يمكن تعديل مواعيد هذا الشهر أو حذفها أو إضافة مواعيد إليه.`))return;
           const btn=$('confirmScheduleReview');btn.disabled=true;btn.textContent='جارٍ الاعتماد…';
           const {error:rpcError}=await sb.rpc('sanad_review_schedule_month',{p_month:monthValue+'-01'});
-          if(rpcError){msg(host,'تعذر اعتماد المراجعة: '+rpcError.message);btn.disabled=false;btn.textContent='اعتماد المراجعة وأرشفة الشهر';return;}
+          if(rpcError){msg(host,'تعذر اعتماد المراجعة: '+dbMsg(rpcError));btn.disabled=false;btn.textContent='اعتماد المراجعة وأرشفة الشهر';return;}
           await loadPreview();
         });
       }catch(e){host.innerHTML=`<div class="notice error">تعذر تحميل المعاينة: ${esc(e.message||'خطأ غير معروف')}</div>`;}
@@ -2083,7 +2113,7 @@ async function ensureSupabaseLoaded(){
       const host=$('accountantTableResults'),meta=$('accountantTableMeta');
       host.innerHTML='<div class="empty">جارٍ تحميل البيانات…</div>';
       const {data,error,count}=await sb.from(selected).select(ACCOUNTANT_COLUMNS[selected]||'*',{count:'exact'}).range(offset,offset+99);
-      if(error){host.innerHTML=`<div class="notice error">تعذر عرض ${esc(selected)}: ${esc(error.message)}</div>`;meta.textContent='';$('accountantPrev').disabled=offset===0;$('accountantNext').disabled=true;return;}
+      if(error){host.innerHTML=`<div class="notice error">تعذر عرض ${esc(selected)}: ${esc(dbMsg(error))}</div>`;meta.textContent='';$('accountantPrev').disabled=offset===0;$('accountantNext').disabled=true;return;}
       const rows=data||[],cols=rows.length?Object.keys(rows[0]):[];
       meta.textContent=`المصدر: ${selected} — السجلات المعروضة ${rows.length} من ${count??'غير محدد'}`;
       if(!rows.length){host.innerHTML='<div class="empty">لا توجد سجلات في هذا الجدول أو التقرير.</div>';}
@@ -2106,7 +2136,7 @@ async function ensureSupabaseLoaded(){
     setPage('حساب عمل المعالجين','<div class="empty">جارٍ تحميل حساب العمل…</div>');
     const fields='period_type,period_start,therapist_id,department_id,therapist_work_calculation,completed_sessions,work_minutes,work_session_count,cancelled_sessions,cancelled_work_minutes,cancelled_work_session_count,no_show_sessions,no_show_work_minutes,no_show_work_session_count,actual_work_minutes,therapist_name,therapist_is_active';
     const {data,error}=await sb.from('sanad_therapist_work_summary').select(fields).order('period_start',{ascending:false}).limit(5000);
-    if(error){setPage('حساب عمل المعالجين',`<div class="notice error">تعذر تحميل التقرير: ${esc(error.message)}</div><p class="muted small">تأكد من صلاحية قراءة العرض sanad_therapist_work_summary وسياسات RLS.</p>`);return;}
+    if(error){setPage('حساب عمل المعالجين',`<div class="notice error">تعذر تحميل التقرير: ${esc(dbMsg(error))}</div><p class="muted small">تأكد من صلاحية قراءة العرض sanad_therapist_work_summary وسياسات RLS.</p>`);return;}
     let rows=data||[];if(state.profile.role==='technical_manager')rows=rows.filter(x=>state.managerDepartments.includes(x.department_id));
     const monthOptions=[...new Set(rows.filter(x=>x.period_type==='monthly').map(x=>String(x.period_start).slice(0,7)))].sort().reverse();
     const selectedMonth=monthOptions.includes(monthValue)?monthValue:(monthOptions[0]||monthValue);
@@ -2125,14 +2155,14 @@ async function ensureSupabaseLoaded(){
     ['workPeriod','workDay','workDepartment','workTherapist'].forEach(id=>$(id).addEventListener('change',render));render();
     let detailRows=[],detailPage=0;const detailPageSize=100;
     const statusLabel=s=>({completed:'مكتملة',cancelled:'ملغاة',no_show:'لم يحضر',scheduled:'مجدولة'})[s]||s||'—';
-    const cairoDateTime=v=>v?new Date(v).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true}):'—';
+    const cairoDateTime=v=>v?new Date(v).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true}):'—';
     async function loadWorkDetails(){
       const month=$('workMonth').value,dept=$('workDepartment').value,therapist=$('workTherapist').value;
       const first=cairoDayBounds(month+'-01').start;const parts=month.split('-').map(Number);const next=new Date(Date.UTC(parts[0],parts[1],1));const nextMonth=next.getUTCFullYear()+'-'+String(next.getUTCMonth()+1).padStart(2,'0');const last=cairoDayBounds(nextMonth+'-01').start;
       $('workDetails').innerHTML='<div class="empty">جارٍ تحميل تفاصيل المواعيد…</div>';
       let q=sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,appointment_at,appointment_end_at,duration_minutes,status,session_price,collected_amount,patients(full_name,file_number)').gte('appointment_at',first).lt('appointment_at',last).order('appointment_at',{ascending:true}).limit(5000);
       if(dept!=='all')q=q.eq('department_id',dept);if(therapist!=='all')q=q.eq('therapist_id',therapist);
-      const result=await q;if(result.error){$('workDetails').innerHTML='<div class="notice error">تعذر تحميل تفاصيل المواعيد: '+esc(result.error.message)+'</div>';return;}
+      const result=await q;if(result.error){$('workDetails').innerHTML='<div class="notice error">تعذر تحميل تفاصيل المواعيد: '+esc(dbMsg(result.error))+'</div>';return;}
       detailRows=result.data||[];detailPage=0;renderWorkDetails();
     }
     function renderWorkDetails(){
@@ -2141,7 +2171,7 @@ async function ensureSupabaseLoaded(){
       $('workDetailsPage').textContent='صفحة '+(detailRows.length?detailPage+1:0)+' من '+Math.max(1,Math.ceil(detailRows.length/detailPageSize));
       $('workDetailsPrev').disabled=detailPage===0;$('workDetailsNext').disabled=start+detailPageSize>=detailRows.length;
       if(!items.length){$('workDetails').innerHTML='<div class="empty">لا توجد مواعيد مطابقة للاختيارات.</div>';return;}
-      $('workDetails').innerHTML='<div class="table-wrap"><table><thead><tr><th>المريض</th><th>رقم الملف</th><th>الدكتور</th><th>القسم</th><th>التاريخ</th><th>من</th><th>إلى</th><th>المدة</th><th>الحالة</th><th>سعر الجلسة</th><th>المحصّل</th></tr></thead><tbody>'+items.map(x=>{const p=x.patients||{};const d=new Date(x.appointment_at);const date=d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});const from=d.toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:true});const to=x.appointment_end_at?new Date(x.appointment_end_at).toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:true}):'—';return '<tr><td>'+esc(p.full_name||'—')+'</td><td>'+esc(p.file_number??'—')+'</td><td>'+esc(staffName(x.therapist_id))+'</td><td>'+esc(deptName(x.department_id))+'</td><td>'+esc(date)+'</td><td>'+esc(from)+'</td><td>'+esc(to)+'</td><td>'+Number(x.duration_minutes||0)+' دقيقة</td><td>'+esc(statusLabel(x.status))+'</td><td>'+money(x.session_price||0)+'</td><td>'+money(x.collected_amount||0)+'</td></tr>';}).join('')+'</tbody></table></div>';
+      $('workDetails').innerHTML='<div class="table-wrap"><table><thead><tr><th>المريض</th><th>رقم الملف</th><th>الدكتور</th><th>القسم</th><th>التاريخ</th><th>من</th><th>إلى</th><th>المدة</th><th>الحالة</th><th>سعر الجلسة</th><th>المحصّل</th></tr></thead><tbody>'+items.map(x=>{const p=x.patients||{};const d=new Date(x.appointment_at);const date=d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});const from=d.toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:true});const to=x.appointment_end_at?new Date(x.appointment_end_at).toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:true}):'—';return '<tr><td>'+esc(p.full_name||'—')+'</td><td>'+esc(p.file_number??'—')+'</td><td>'+esc(staffName(x.therapist_id))+'</td><td>'+esc(deptName(x.department_id))+'</td><td>'+esc(date)+'</td><td>'+esc(from)+'</td><td>'+esc(to)+'</td><td>'+Number(x.duration_minutes||0)+' دقيقة</td><td>'+esc(statusLabel(x.status))+'</td><td>'+money(x.session_price||0)+'</td><td>'+money(x.collected_amount||0)+'</td></tr>';}).join('')+'</tbody></table></div>';
     }
     $('workDetailsPrev').addEventListener('click',()=>{if(detailPage>0){detailPage--;renderWorkDetails();}});
     $('workDetailsNext').addEventListener('click',()=>{if((detailPage+1)*detailPageSize<detailRows.length){detailPage++;renderWorkDetails();}});
@@ -2153,12 +2183,12 @@ async function ensureSupabaseLoaded(){
     setPage('الباقات والتحصيل','<div class="empty">جارٍ تحميل الباقات…</div>','<button class="btn" id="addPackageBtn" type="button">+ إنشاء باقة جديدة</button>');
     $('addPackageBtn')?.addEventListener('click',packageForm);
     const {data,error}=await sb.from('sanad_package_summary').select('*').order('purchased_at',{ascending:false}).limit(500);
-    if(error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل الباقات: ${esc(error.message)}</div><p class="muted small">تأكد من صلاحيات قراءة الباقات وView الملخص.</p>`;return;}
+    if(error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل الباقات: ${esc(dbMsg(error))}</div><p class="muted small">تأكد من صلاحيات قراءة الباقات وView الملخص.</p>`;return;}
     const rows=data||[];
     let activeApprovals=[];
     if(isRole('admin','secretary')&&rows.length){
       const approvalResult=await sb.from('sanad_package_usage_approvals').select('id,package_id,reason,approved_at,paid_amount_at_approval,remaining_amount_at_approval').is('revoked_at',null).in('package_id',rows.map(p=>p.package_id));
-      if(approvalResult.error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل موافقات استخدام الباقات: ${esc(approvalResult.error.message)}</div>`;return;}
+      if(approvalResult.error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل موافقات استخدام الباقات: ${esc(dbMsg(approvalResult.error))}</div>`;return;}
       activeApprovals=approvalResult.data||[];
     }
     const approvalByPackage=new Map(activeApprovals.map(a=>[a.package_id,a]));
@@ -2170,13 +2200,13 @@ async function ensureSupabaseLoaded(){
     $('sectionBody').querySelectorAll('[data-package-settle]').forEach(b=>b.addEventListener('click',()=>packageSettlementForm(b.dataset.packageSettle)));
     $('sectionBody').querySelectorAll('[data-package-history]').forEach(b=>b.addEventListener('click',()=>packagePaymentHistory(b.dataset.packageHistory)));
     $('sectionBody').querySelectorAll('[data-edit-package]').forEach(b=>b.addEventListener('click',()=>editPackageForm(b.dataset.editPackage)));
-    $('sectionBody').querySelectorAll('[data-approve-package]').forEach(b=>b.addEventListener('click',async()=>{const reason=prompt('اكتب سبب موافقة المدير على استخدام هذه الباقة قبل سدادها بالكامل:');if(reason===null)return;if(reason.trim().length<3){alert('يجب كتابة سبب واضح لا يقل عن 3 أحرف.');return;}b.disabled=true;const result=await sb.rpc('sanad_approve_package_usage_before_full_payment',{p_package_id:b.dataset.approvePackage,p_reason:reason.trim()});if(result.error){b.disabled=false;alert('تعذر اعتماد الباقة: '+result.error.message);return;}alert('تم تسجيل موافقة المدير لهذه الباقة.');await packagesPage();}));
-    $('sectionBody').querySelectorAll('[data-revoke-package-approval]').forEach(b=>b.addEventListener('click',async()=>{const reason=prompt('اكتب سبب إلغاء موافقة استخدام الباقة:');if(reason===null)return;if(reason.trim().length<3){alert('يجب كتابة سبب واضح لا يقل عن 3 أحرف.');return;}b.disabled=true;const result=await sb.rpc('sanad_revoke_package_usage_approval',{p_approval_id:b.dataset.revokePackageApproval,p_reason:reason.trim()});if(result.error){b.disabled=false;alert('تعذر إلغاء الموافقة: '+result.error.message);return;}alert('تم إلغاء الموافقة.');await packagesPage();}));
+    $('sectionBody').querySelectorAll('[data-approve-package]').forEach(b=>b.addEventListener('click',async()=>{const reason=prompt('اكتب سبب موافقة المدير على استخدام هذه الباقة قبل سدادها بالكامل:');if(reason===null)return;if(reason.trim().length<3){alert('يجب كتابة سبب واضح لا يقل عن 3 أحرف.');return;}b.disabled=true;const result=await sb.rpc('sanad_approve_package_usage_before_full_payment',{p_package_id:b.dataset.approvePackage,p_reason:reason.trim()});if(result.error){b.disabled=false;alert('تعذر اعتماد الباقة: '+dbMsg(result.error));return;}alert('تم تسجيل موافقة المدير لهذه الباقة.');await packagesPage();}));
+    $('sectionBody').querySelectorAll('[data-revoke-package-approval]').forEach(b=>b.addEventListener('click',async()=>{const reason=prompt('اكتب سبب إلغاء موافقة استخدام الباقة:');if(reason===null)return;if(reason.trim().length<3){alert('يجب كتابة سبب واضح لا يقل عن 3 أحرف.');return;}b.disabled=true;const result=await sb.rpc('sanad_revoke_package_usage_approval',{p_approval_id:b.dataset.revokePackageApproval,p_reason:reason.trim()});if(result.error){b.disabled=false;alert('تعذر إلغاء الموافقة: '+dbMsg(result.error));return;}alert('تم إلغاء الموافقة.');await packagesPage();}));
   }
   async function packageForm(){
     if(!isRole('admin','secretary'))return;
     const [pRes]=await Promise.all([sb.from('patients').select('id,full_name,department_id').eq('is_active',true).order('full_name').limit(1000)]);
-    if(pRes.error){setPage('إنشاء باقة',`<div class="notice error">تعذر تحميل المرضى: ${esc(pRes.error.message)}</div>`);return;}
+    if(pRes.error){setPage('إنشاء باقة',`<div class="notice error">تعذر تحميل المرضى: ${esc(dbMsg(pRes.error))}</div>`);return;}
     const packagePatients=pRes.data||[];
     const depts=state.departments;
     setPage('إنشاء باقة علاجية',`<p class="muted">كل باقة مرتبطة بقسم واحد فقط. الكشف له سعر مستقل ولا يخصم من عدد الجلسات.</p><form id="packageForm"><div class="form-grid"><div class="field span-2"><label>المريض *</label><select name="patient_id" required><option value="">اختر المريض</option>${packagePatients.map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)}</option>`).join('')}</select></div><div class="field"><label>القسم *</label><select name="department_id" required>${depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></div><div class="field"><label>اسم الباقة *</label><input name="package_name" required maxlength="120" placeholder="مثال: باقة تأهيل 24 جلسة"></div><div class="field"><label>عدد الجلسات *</label><input name="total_sessions" type="number" min="1" step="1" value="12" required></div><div class="field"><label>سعر الجلسة (جنيه) *</label><input name="session_price" type="number" min="0.01" step="0.01" required></div><div class="field"><label>تاريخ انتهاء الباقة (اختياري)</label><input name="expires_at" type="date"></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes"></textarea></div></div><div class="analysis-note" id="packageCalculation">إجمالي الباقة العلاجية = عدد الجلسات × سعر الجلسة. الكشف خدمة مستقلة.</div><div class="toolbar"><button class="btn" type="submit">حفظ الباقة</button><button class="btn ghost" id="cancelPackage" type="button">رجوع</button></div><div id="packageMessage"></div></form>`);
@@ -2185,7 +2215,7 @@ async function ensureSupabaseLoaded(){
     const calc=()=>{const count=Number(form.elements.total_sessions.value||0),price=Number(form.elements.session_price.value||0);$('packageCalculation').textContent=`إجمالي الباقة العلاجية: ${money(count*price)} — ${count} جلسة × ${money(price)} للجلسة. الكشف خدمة مستقلة.`;};
     ['total_sessions','session_price'].forEach(n=>form.elements[n].addEventListener('input',calc));calc();
     $('cancelPackage').addEventListener('click',packagesPage);
-    form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const payload={patient_id:f.get('patient_id'),department_id:f.get('department_id'),package_name:f.get('package_name').trim(),assessment_fee:0,total_sessions:Number(f.get('total_sessions')),session_price:Number(f.get('session_price')),expires_at:f.get('expires_at')?new Date(f.get('expires_at')+'T23:59:59').toISOString():null,notes:f.get('notes')||null,created_by:state.user.id};if(payload.total_sessions<1||payload.session_price<=0){msg($('packageMessage'),'أدخل عدد جلسات موجبًا وسعر جلسة أكبر من صفر.');return;}const patient=packagePatients.find(x=>x.id===payload.patient_id);const linked=await sb.from('patient_departments').select('department_id').eq('patient_id',payload.patient_id).eq('department_id',payload.department_id).maybeSingle();if(linked.error){msg($('packageMessage'),'تعذر التحقق من قسم المريض: '+linked.error.message);return;}if(!linked.data&&patient?.department_id!==payload.department_id){msg($('packageMessage'),'هذا القسم غير مرتبط بملف المريض. أضف المريض للقسم أولًا ثم أنشئ الباقة.');return;}const btn=form.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('patient_packages').insert(payload);btn.disabled=false;if(error){msg($('packageMessage'),'تعذر إنشاء الباقة: '+error.message);return;}msg($('packageMessage'),'تم إنشاء الباقة بنجاح. يمكنك الآن تسجيل دفعة للمريض.','success');setTimeout(packagesPage,800);});
+    form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const payload={patient_id:f.get('patient_id'),department_id:f.get('department_id'),package_name:f.get('package_name').trim(),assessment_fee:0,total_sessions:Number(f.get('total_sessions')),session_price:Number(f.get('session_price')),expires_at:f.get('expires_at')?new Date(f.get('expires_at')+'T23:59:59').toISOString():null,notes:f.get('notes')||null,created_by:state.user.id};if(payload.total_sessions<1||payload.session_price<=0){msg($('packageMessage'),'أدخل عدد جلسات موجبًا وسعر جلسة أكبر من صفر.');return;}const patient=packagePatients.find(x=>x.id===payload.patient_id);const linked=await sb.from('patient_departments').select('department_id').eq('patient_id',payload.patient_id).eq('department_id',payload.department_id).maybeSingle();if(linked.error){msg($('packageMessage'),'تعذر التحقق من قسم المريض: '+dbMsg(linked.error));return;}if(!linked.data&&patient?.department_id!==payload.department_id){msg($('packageMessage'),'هذا القسم غير مرتبط بملف المريض. أضف المريض للقسم أولًا ثم أنشئ الباقة.');return;}const btn=form.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('patient_packages').insert(payload);btn.disabled=false;if(error){msg($('packageMessage'),'تعذر إنشاء الباقة: '+dbMsg(error));return;}msg($('packageMessage'),'تم إنشاء الباقة بنجاح. يمكنك الآن تسجيل دفعة للمريض.','success');setTimeout(packagesPage,800);});
   }
   async function editPackageForm(packageId){
     if(!isRole('admin','secretary'))return;
@@ -2204,7 +2234,7 @@ async function ensureSupabaseLoaded(){
       const btn=form.querySelector('button[type=submit]');btn.disabled=true;
       const {error:updateError}=await sb.from('patient_packages').update({session_price:sessionPrice,total_sessions:totalSessions,status}).eq('id',packageId);
       btn.disabled=false;
-      if(updateError){msg($('editPackageMessage'),'تعذر تعديل الباقة: '+updateError.message);return;}
+      if(updateError){msg($('editPackageMessage'),'تعذر تعديل الباقة: '+dbMsg(updateError));return;}
       const {data:verify, error:verifyError}=await sb.from('patient_packages').select('session_price,total_sessions,status').eq('id',packageId).maybeSingle();
       if(verifyError||!verify||Number(verify.session_price)!==sessionPrice||Number(verify.total_sessions)!==totalSessions||verify.status!==status){msg($('editPackageMessage'),'لم يتم التحقق من حفظ كل التعديلات. '+(verifyError?.message||''));return;}
       msg($('editPackageMessage'),'تم حفظ تعديلات الباقة بنجاح.','success');setTimeout(packagesPage,700);
@@ -2276,7 +2306,7 @@ async function ensureSupabaseLoaded(){
       p_package_id:packageId,p_reason:reason.trim(),p_refund_method:method,
       p_refund_reference:reference?.trim()||null,p_proof_notes:proof?.trim()||null
     });
-    if(result.error){if(button)button.disabled=false;alert('تعذر تسوية الباقة: '+result.error.message);return;}
+    if(result.error){if(button)button.disabled=false;alert('تعذر تسوية الباقة: '+dbMsg(result.error));return;}
     alert('تم تسجيل تسوية الباقة بنجاح. المبلغ المسترد: '+money(refund)+'.');
     await packagesPage();
   }
@@ -2286,16 +2316,16 @@ async function ensureSupabaseLoaded(){
     if(error||!p){setPage('تسجيل دفعة',`<div class="notice error">تعذر تحميل الباقة: ${esc(error?.message||'غير موجودة')}</div>`);return;}
     setPage('تسجيل دفعة باقة',`<div class="manager-card"><strong>${esc(p.patient_name)} — ${esc(p.package_name)}</strong><p class="muted small">إجمالي الباقة: ${money(p.package_total)} · المدفوع: ${money(p.total_paid)} · المتبقي: <strong>${money(p.remaining_amount)}</strong></p></div><form id="packagePaymentForm"><div class="form-grid"><div class="field"><label>المبلغ المحصل (جنيه) *</label><input name="amount" type="number" min="0.01" max="${Math.max(0,Number(p.remaining_amount))}" step="0.01" required></div><div class="field"><label>طريقة الدفع *</label><select name="payment_method" required><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="transfer">تحويل</option><option value="other">أخرى</option></select></div><div class="field"><label>تاريخ التحصيل</label><input name="payment_date" type="datetime-local" value="${new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}" required></div><div class="field"><label>رقم مرجعي</label><input name="reference_number" maxlength="100"></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes"></textarea></div></div><div class="toolbar"><button class="btn" type="submit">حفظ الدفعة</button><button class="btn ghost" id="cancelPackagePayment" type="button">رجوع</button></div><div id="packagePaymentMessage"></div></form>`);
     $('cancelPackagePayment').addEventListener('click',packagesPage);
-    $('packagePaymentForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const amount=Number(f.get('amount'));if(amount<=0||amount>Number(p.remaining_amount)){msg($('packagePaymentMessage'),'المبلغ يجب أن يكون موجبًا ولا يتجاوز المتبقي من الباقة.');return;}const payload={package_id:packageId,patient_id:p.patient_id,department_id:p.department_id,amount,payment_method:f.get('payment_method'),payment_date:cairoInstantFromInput(f.get('payment_date')).toISOString(),reference_number:f.get('reference_number')||null,notes:f.get('notes')||null,created_by:state.user.id};const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('package_payments').insert(payload);btn.disabled=false;if(error){msg($('packagePaymentMessage'),'تعذر تسجيل الدفعة: '+error.message);return;}msg($('packagePaymentMessage'),'تم تسجيل الدفعة وربطها تلقائيًا بإيرادات الحسابات.','success');setTimeout(packagesPage,800);});
+    $('packagePaymentForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const amount=Number(f.get('amount'));if(amount<=0||amount>Number(p.remaining_amount)){msg($('packagePaymentMessage'),'المبلغ يجب أن يكون موجبًا ولا يتجاوز المتبقي من الباقة.');return;}const payload={package_id:packageId,patient_id:p.patient_id,department_id:p.department_id,amount,payment_method:f.get('payment_method'),payment_date:cairoInstantFromInput(f.get('payment_date')).toISOString(),reference_number:f.get('reference_number')||null,notes:f.get('notes')||null,created_by:state.user.id};const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('package_payments').insert(payload);btn.disabled=false;if(error){msg($('packagePaymentMessage'),'تعذر تسجيل الدفعة: '+dbMsg(error));return;}msg($('packagePaymentMessage'),'تم تسجيل الدفعة وربطها تلقائيًا بإيرادات الحسابات.','success');setTimeout(packagesPage,800);});
   }
   async function packagePaymentHistory(packageId){
     if(!isRole('admin','secretary'))return;
     const {data:p,error:pError}=await sb.from('sanad_package_summary').select('patient_name,package_name,package_total,total_paid,remaining_amount').eq('package_id',packageId).maybeSingle();
     if(pError||!p){setPage('سجل الدفعات',`<div class="notice error">تعذر تحميل الباقة: ${esc(pError?.message||'غير موجودة')}</div>`);return;}
     const {data,error}=await sb.from('package_payments').select('id,amount,payment_method,payment_date,reference_number,notes,voided_at,void_reason,reversal_entry_id').eq('package_id',packageId).order('payment_date',{ascending:false});
-    if(error){setPage('سجل الدفعات',`<div class="notice error">تعذر تحميل الدفعات: ${esc(error.message)}</div>`);return;}
+    if(error){setPage('سجل الدفعات',`<div class="notice error">تعذر تحميل الدفعات: ${esc(dbMsg(error))}</div>`);return;}
     const {data:settlement,error:settlementError}=await sb.from('package_settlements').select('amount_paid,consumed_assessment_fee,consumed_sessions,consumed_session_value,refundable_amount,refund_method,refund_reference,proof_notes,reason,settled_at,financial_entry_id').eq('package_id',packageId).maybeSingle();
-    if(settlementError){setPage('سجل الدفعات',`<div class="notice error">تعذر تحميل سجل التسوية: ${esc(settlementError.message)}</div>`);return;}
+    if(settlementError){setPage('سجل الدفعات',`<div class="notice error">تعذر تحميل سجل التسوية: ${esc(dbMsg(settlementError))}</div>`);return;}
     const settlementHtml=settlement?`<div class="manager-card"><strong>تسوية الباقة</strong><p>المدفوع الفعلي: ${money(settlement.amount_paid)} · الكشف المستقل غير محسوب على الباقة: ${money(0)} · الجلسات المستهلكة: ${settlement.consumed_sessions} ( ${money(settlement.consumed_session_value)} )</p><p><strong>المبلغ المسترد: ${money(settlement.refundable_amount)}</strong> · ${settlement.refund_method?({cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'}[settlement.refund_method]||esc(settlement.refund_method)):'لا يوجد رد مالي'}</p><p class="muted small">السبب: ${esc(settlement.reason)} · التاريخ: ${dateTime(settlement.settled_at)} · المرجع: ${esc(settlement.refund_reference||'—')} · إثبات الرد: ${esc(settlement.proof_notes||'—')}</p></div>`:'';
     const rows=data||[];setPage('سجل دفعات الباقة',settlementHtml+`<div class="manager-card"><strong>${esc(p.patient_name)} — ${esc(p.package_name)}</strong><p class="muted small">قيمة الباقة: ${money(p.package_total)} · المدفوع الفعلي: ${money(p.total_paid)} · المتبقي: ${money(p.remaining_amount)}</p></div>${rows.length?`<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>طريقة الدفع</th><th>المرجع</th><th>الحالة / سبب الإلغاء</th><th>الإجراءات</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${dateTime(x.payment_date)}</td><td>${money(x.amount)}</td><td>${({cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'})[x.payment_method]||esc(x.payment_method)}</td><td>${esc(x.reference_number||'—')}</td><td>${x.voided_at?`<span class="badge danger">ملغاة</span><div class="muted small">${esc(x.void_reason||'—')}</div><div class="muted small">${dateTime(x.voided_at)}</div>`:'<span class="badge">سارية</span>'}</td><td>${!x.voided_at?`<button class="btn danger" type="button" data-void-package-payment="${esc(x.id)}">حذف الدفعة</button>`:'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد دفعات مسجلة لهذه الباقة.</div>'}`, '<button class="btn secondary" id="backPackages" type="button">رجوع للباقات</button>');
     attachTableSearch('sectionBody','ابحث في سجل دفعات الباقة…');
@@ -2308,7 +2338,7 @@ async function ensureSupabaseLoaded(){
       if(!confirm('سيتم تسجيل قيد عكسي وإلغاء الدفعة من إجمالي المدفوع، مع الاحتفاظ بسجلها. لا يمكن الإلغاء بعد استخدام جلسات من الباقة. هل تريد المتابعة؟'))return;
       btn.disabled=true;
       const result=await sb.rpc('sanad_void_package_payment',{p_payment_id:paymentId,p_reason:reason.trim()});
-      if(result.error){btn.disabled=false;alert('تعذر إلغاء دفعة الباقة: '+result.error.message);return;}
+      if(result.error){btn.disabled=false;alert('تعذر إلغاء دفعة الباقة: '+dbMsg(result.error));return;}
       alert('تم حذف الدفعة وتسجيل القيد العكسي بنجاح.');
       await packagePaymentHistory(packageId);
     }));
@@ -2322,7 +2352,7 @@ async function ensureSupabaseLoaded(){
     let rows=[],offset=0,hasMore=true;
     while(hasMore && offset<10000){
       const result=await sb.from('financial_entries').select('id,entry_type,amount,category,description,entry_date,payment_method,department_id,reversal_of,calendar_appointment_id,created_by').gte('entry_date',startDate).lt('entry_date',endDate).order('entry_date',{ascending:true}).range(offset,offset+999);
-      if(result.error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل السجلات المالية: ${esc(result.error.message)}</div>`;return;}
+      if(result.error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل السجلات المالية: ${esc(dbMsg(result.error))}</div>`;return;}
       const batch=result.data||[];rows=rows.concat(batch);offset+=batch.length;hasMore=batch.length===1000;
     }
     state.finances=rows;renderFinancesTable(month);await renderFinanceScheduleArchiveControl();
@@ -2334,16 +2364,16 @@ async function ensureSupabaseLoaded(){
     const currentMonth=`${cairoDateString().slice(0,7)}-01`;
     const {data,error}=await sb.from('sanad_monthly_schedule_reviews').select('month_start,status,reviewed_at').eq('month_start',monthStart).maybeSingle();
     const box=document.createElement('div');box.className='analysis-note';
-    if(error){box.textContent='تعذر تحميل حالة أرشفة جدول الشهر: '+error.message;}
+    if(error){box.textContent='تعذر تحميل حالة أرشفة جدول الشهر: '+dbMsg(error);}
     else if(data?.status==='reviewed'){box.innerHTML=`<strong>جدول هذا الشهر مؤرشف ومعتمد.</strong> محفوظ للرجوع إليه للقراءة فقط منذ ${esc(dateTime(data.reviewed_at))}.`;}
     else if(monthStart<currentMonth){box.innerHTML=`<strong>مراجعة جدول ${monthStart.slice(0,7)}.</strong> بعد الانتهاء من مراجعة الحسابات، يمكنك اعتماد الشهر وأرشفة جدول مواعيده للقراءة فقط. <button class="btn" id="approveScheduleArchive" type="button">اعتماد المراجعة وأرشفة الجدول</button>`;}
     else{box.textContent='أرشفة جدول المواعيد متاحة بعد انتهاء الشهر، عند مراجعة الحسابات في الشهر التالي.';}
     $('sectionBody').prepend(box);
-    $('approveScheduleArchive')?.addEventListener('click',async()=>{if(!confirm(`هل انتهيت من مراجعة حسابات شهر ${monthStart.slice(0,7)} وتريد أرشفة جدول مواعيده؟ لن يمكن تعديل مواعيد هذا الشهر بعد الاعتماد.`))return;const b=$('approveScheduleArchive');b.disabled=true;const result=await sb.rpc('sanad_review_schedule_month',{p_month:monthStart});if(result.error){b.disabled=false;alert('تعذر اعتماد الشهر: '+result.error.message);return;}alert('تم اعتماد الشهر وأرشفة جدول مواعيده للقراءة فقط.');await financesPage();});
+    $('approveScheduleArchive')?.addEventListener('click',async()=>{if(!confirm(`هل انتهيت من مراجعة حسابات شهر ${monthStart.slice(0,7)} وتريد أرشفة جدول مواعيده؟ لن يمكن تعديل مواعيد هذا الشهر بعد الاعتماد.`))return;const b=$('approveScheduleArchive');b.disabled=true;const result=await sb.rpc('sanad_review_schedule_month',{p_month:monthStart});if(result.error){b.disabled=false;alert('تعذر اعتماد الشهر: '+dbMsg(result.error));return;}alert('تم اعتماد الشهر وأرشفة جدول مواعيده للقراءة فقط.');await financesPage();});
   }
   function makeBars(items, valueKey, labelKey, type='income', compact=false){
     const max=Math.max(1,...items.map(x=>Number(x[valueKey]||0)));
-    return `<div class="bars">${items.map(x=>{const val=Number(x[valueKey]||0);const h=val?Math.max(4,val/max*100):2;return `<div class="bar-col"><span class="bar-value">${val?esc(new Intl.NumberFormat('ar-EG',{notation:'compact',maximumFractionDigits:1}).format(val)):'0'}</span><div class="bar ${type==='expense'?'expense':''}" title="${esc(x[labelKey])}: ${money(val)}" style="height:${h}%"></div><span class="bar-label">${esc(x[labelKey])}</span></div>`;}).join('')}</div>`;
+    return `<div class="bars">${items.map(x=>{const val=Number(x[valueKey]||0);const h=val?Math.max(4,val/max*100):2;return `<div class="bar-col"><span class="bar-value">${val?esc(new Intl.NumberFormat('ar-EG-u-nu-latn',{notation:'compact',maximumFractionDigits:1}).format(val)):'0'}</span><div class="bar ${type==='expense'?'expense':''}" title="${esc(x[labelKey])}: ${money(val)}" style="height:${h}%"></div><span class="bar-label">${esc(x[labelKey])}</span></div>`;}).join('')}</div>`;
   }
   function renderFinancesTable(month=state.financeMonth){
     if(!isRole('admin','accountant'))return;
@@ -2383,7 +2413,7 @@ async function ensureSupabaseLoaded(){
     }
     $('sectionBody').querySelectorAll('[data-void-financial]').forEach(btn=>btn.addEventListener('click',()=>voidFinancialEntry(btn.dataset.voidFinancial,'monthly')));
     $('applyFinanceFilter')?.addEventListener('click',()=>{state.financeYear=Number($('financeYear').value);state.financeMonth=Number($('financeMonth').value);financesPage();});
-    $('exportFinanceCsv')?.addEventListener('click',()=>{const rows=[['التاريخ','النوع','المبلغ','البند','القسم','طريقة الدفع','الوصف'],...monthRows.map(x=>[x.entry_date,x.entry_type==='income'?'إيراد':'مصروف',x.amount,x.category||'',deptName(x.department_id),x.payment_method||'',x.description||''])];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`sanad-finances-${year}-${month<0?'all':String(month+1).padStart(2,'0')}.csv`;a.click();URL.revokeObjectURL(url);});
+    $('exportFinanceCsv')?.addEventListener('click',()=>{const rows=[['التاريخ','النوع','المبلغ','البند','القسم','طريقة الدفع','الوصف'],...monthRows.map(x=>[x.entry_date,x.entry_type==='income'?'إيراد':'مصروف',x.amount,x.category||'',deptName(x.department_id),x.payment_method||'',x.description||''])];const csv='\uFEFF'+rows.map(r=>r.map(v=>{let t=String(v??'');if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`sanad-finances-${year}-${month<0?'all':String(month+1).padStart(2,'0')}.csv`;a.click();URL.revokeObjectURL(url);});
   }
   async function voidFinancialEntry(id,returnTo='daily'){
     if(!isAdmin()){alert('إلغاء الحركات المالية متاح للمدير الإداري فقط.');return;}
@@ -2391,7 +2421,7 @@ async function ensureSupabaseLoaded(){
     if(!reason||reason.trim().length<3){alert('لم يتم الحذف. اكتب سببًا واضحًا لا يقل عن 3 أحرف.');return;}
     if(!confirm('الحذف هنا محاسبي: سيتم إنشاء قيد عكسي يشيل المبلغ من الإيرادات/المصروفات، وتظهر الحركة الأصلية كملغاة مع سبب الحذف للمراجعة. هل تريد المتابعة؟'))return;
     const result=await sb.rpc('sanad_void_financial_entry',{p_entry_id:id,p_reason:reason.trim()});
-    if(result.error){alert('تعذر إلغاء الحركة: '+result.error.message);return;}
+    if(result.error){alert('تعذر إلغاء الحركة: '+dbMsg(result.error));return;}
     alert('تم حذف الحركة محاسبيًا مع الاحتفاظ بسجلها للمراجعة.');
     if(typeof returnTo==='function')await returnTo();else if(returnTo==='monthly')await financesPage();else await dailyFinancePage();
   }
@@ -2405,7 +2435,7 @@ async function ensureSupabaseLoaded(){
     const renderFinanceCategory=()=>{const previous=categoryControl.querySelector('[name="category"]')?.value||'';if(financeFormEl.elements.entry_type.value==='expense'){categoryControl.innerHTML=`<select name="category" required><option value="">اختر بند المصروف</option>${expenseCategories.map(x=>`<option value="${esc(x)}" ${x===previous?'selected':''}>${esc(x)}</option>`).join('')}</select>`;}else{categoryControl.innerHTML=`<input name="category" maxlength="100" required placeholder="مثال: جلسة أو تحصيل باقة" value="${esc(previous)}">`;}}; 
     financeFormEl.elements.entry_type.addEventListener('change',renderFinanceCategory);
     renderFinanceCategory();
-    financeFormEl.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),entryDate=f.get('entry_date');if(secretaryLimited&&entryDate!==today){msg($('financeMessage'),'يمكن للسكرتارية تسجيل الحركات بتاريخ اليوم فقط.');return;}const payload={entry_type:f.get('entry_type'),amount:Number(f.get('amount')),entry_date:new Date(new Date(cairoDayBounds(entryDate).start).getTime()+12*60*60*1000).toISOString(),category:f.get('category').trim(),department_id:f.get('department_id')||null,payment_method:f.get('payment_method')||null,description:f.get('description')||null,created_by:state.user.id};const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('financial_entries').insert(payload);btn.disabled=false;if(error){msg($('financeMessage'),'لم يتم الحفظ: '+error.message);return;}msg($('financeMessage'),'تم تسجيل الحركة المالية.','success');setTimeout(()=>isRole('accountant')?financesPage():dailyFinancePage(),700);});
+    financeFormEl.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),entryDate=f.get('entry_date');if(secretaryLimited&&entryDate!==today){msg($('financeMessage'),'يمكن للسكرتارية تسجيل الحركات بتاريخ اليوم فقط.');return;}const payload={entry_type:f.get('entry_type'),amount:Number(f.get('amount')),entry_date:new Date(new Date(cairoDayBounds(entryDate).start).getTime()+12*60*60*1000).toISOString(),category:f.get('category').trim(),department_id:f.get('department_id')||null,payment_method:f.get('payment_method')||null,description:f.get('description')||null,created_by:state.user.id};const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('financial_entries').insert(payload);btn.disabled=false;if(error){msg($('financeMessage'),'لم يتم الحفظ: '+dbMsg(error));return;}msg($('financeMessage'),'تم تسجيل الحركة المالية.','success');setTimeout(()=>isRole('accountant')?financesPage():dailyFinancePage(),700);});
   }
   async function financialClosingPage(){
     if(!isAdmin()){setPage('الإقفال المالي','<div class="notice error">الإقفال المالي متاح للمدير الإداري فقط.</div>');return;}
@@ -2427,7 +2457,7 @@ async function ensureSupabaseLoaded(){
     async function loadFinancialClosingHistory(){
       const history=$('financialClosingHistory');if(!history)return;
       const {data,error}=await sb.from('financial_closings').select('id,closing_date,department_id,total_income,total_expenses,net_total,entries_count,closed_at,notes').order('closed_at',{ascending:false}).limit(50);
-      if(error){history.innerHTML=`<div class="notice error">تعذر تحميل سجل الإقفالات: ${esc(error.message)}</div>`;return;}
+      if(error){history.innerHTML=`<div class="notice error">تعذر تحميل سجل الإقفالات: ${esc(dbMsg(error))}</div>`;return;}
       const rows=data||[];
       history.innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>تاريخ الإقفال</th><th>النطاق</th><th>الإيرادات</th><th>المصروفات</th><th>الصافي</th><th>عدد القيود</th><th>وقت الاعتماد</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.closing_date)}</td><td>${esc(x.department_id?deptName(x.department_id):'كل المركز')}</td><td>${money(x.total_income)}</td><td>${money(x.total_expenses)}</td><td>${money(x.net_total)}</td><td>${x.entries_count}</td><td>${dateTime(x.closed_at)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد إقفالات مالية مسجلة حتى الآن.</div>';
     }
@@ -2459,7 +2489,7 @@ async function ensureSupabaseLoaded(){
           if(!window.confirm(message))return;
           const btn=$('executeFinancialClose');btn.disabled=true;btn.textContent='جارٍ اعتماد الإقفال…';
           const {data:closeId,error:closeError}=await sb.rpc('sanad_close_financial_day',{p_closing_date:currentDate,p_department_id:currentDept,p_notes:notes||null});
-          if(closeError){msg(host,'تعذر اعتماد الإقفال: '+closeError.message);btn.disabled=false;btn.textContent='اعتماد الإقفال المالي';return;}
+          if(closeError){msg(host,'تعذر اعتماد الإقفال: '+dbMsg(closeError));btn.disabled=false;btn.textContent='اعتماد الإقفال المالي';return;}
           host.insertAdjacentHTML('beforeend',`<div class="notice success">تم اعتماد الإقفال بنجاح. رقم العملية: ${esc(closeId||'—')}</div>`);
           btn.remove();await loadFinancialClosingHistory();
         });
@@ -2474,7 +2504,7 @@ async function ensureSupabaseLoaded(){
     setPage('حركة مالية اليوم','<div class="empty">جارٍ تحميل حركات اليوم…</div>','<button class="btn" id="addDailyFinance" type="button">+ تسجيل إيراد أو مصروف</button>');
     $('addDailyFinance')?.addEventListener('click',financeForm);
     const {data,error}=await sb.from('financial_entries').select('id,entry_type,amount,category,description,entry_date,payment_method,department_id,reversal_of,calendar_appointment_id').gte('entry_date',bounds.start).lt('entry_date',bounds.end).order('entry_date',{ascending:false}).limit(1000);
-    if(error){setPage('حركة مالية اليوم',`<div class="notice error">تعذر تحميل حركات اليوم: ${esc(error.message)}</div>`);return;}
+    if(error){setPage('حركة مالية اليوم',`<div class="notice error">تعذر تحميل حركات اليوم: ${esc(dbMsg(error))}</div>`);return;}
     const rows=data||[],income=rows.filter(x=>x.entry_type==='income').reduce((a,x)=>a+Number(x.amount||0),0),expense=rows.filter(x=>x.entry_type==='expense').reduce((a,x)=>a+Number(x.amount||0),0);
     setPage('حركة مالية اليوم',`<p class="muted">الحركات المسجلة بتاريخ ${today}. السكرتارية لا يمكنها فتح التقارير الشهرية من هذه الصفحة.</p><div class="stats">${stat('إيرادات اليوم',money(income),'إجمالي المقبوضات المسجلة')}${stat('مصروفات اليوم',money(expense),'إجمالي المصروفات المسجلة')}${stat('صافي الحركة',money(income-expense),'إيرادات اليوم ناقص مصروفاته')}${stat('عدد الحركات',rows.length,'حركة اليوم')}</div>${rows.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>النوع</th><th>المبلغ</th><th>البند</th><th>القسم</th><th>طريقة الدفع</th><th>الوصف</th><th>حالة الحركة</th>${isRole('admin','secretary','receptionist')?'<th>إجراء</th>':''}</tr></thead><tbody>${rows.map(x=>{const reversed=!!x.reversal_of||rows.some(y=>y.reversal_of===x.id);const canVoid=isRole('admin','secretary','receptionist')&&!reversed&&!['package_payment','accounting_reversal'].includes(x.category);return `<tr><td>${dateTime(x.entry_date)}</td><td>${x.entry_type==='income'?'إيراد':'مصروف'}</td><td>${money(x.amount)}</td><td>${esc(x.category)}</td><td>${esc(deptName(x.department_id))}</td><td>${esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'})[x.payment_method]||x.payment_method||'—')}</td><td>${esc(x.description||'—')}</td><td>${x.reversal_of?'قيد عكسي':rows.some(y=>y.reversal_of===x.id)?'تم إلغاؤها':'نشطة'}</td>${isRole('admin','secretary','receptionist')?`<td>${canVoid?`<button class="btn danger" data-void-financial="${esc(x.id)}" type="button">حذف الحركة</button>`:'—'}</td>`:''}</tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات مالية مسجلة اليوم.</div>'}`,'<button class="btn" id="addDailyFinance" type="button">+ تسجيل إيراد أو مصروف</button><button class="btn ghost" id="exportDailyFinance" type="button">تصدير حركات اليوم CSV</button>');
     attachTableSearch('sectionBody','ابحث في حركات اليوم…');
@@ -2498,7 +2528,7 @@ async function ensureSupabaseLoaded(){
   function stackedChart(labels,series,fmt){
     const totals=labels.map((_,i)=>series.reduce((a,s)=>a+(s.values[i]||0),0));
     const max=Math.max(1,...totals);
-    const compact=v=>new Intl.NumberFormat('ar-EG',{notation:'compact',maximumFractionDigits:1}).format(v);
+    const compact=v=>new Intl.NumberFormat('ar-EG-u-nu-latn',{notation:'compact',maximumFractionDigits:1}).format(v);
     return `<div class="bars">${labels.map((l,i)=>{
       const tot=totals[i],h=tot?Math.max(3,tot/max*72):1;
       const segs=series.map(s=>{const v=s.values[i]||0;return v>0?`<div title="${esc(s.name)}: ${esc(fmt(v))}" style="height:${(v/tot*100).toFixed(2)}%;background:${s.color}"></div>`:'';}).join('');
@@ -2536,7 +2566,7 @@ async function ensureSupabaseLoaded(){
       });
       $('mgmtChartLegend').innerHTML=dept==='all'?list.map(d=>`<div><i style="background:${colorOf(d.id)}"></i>${esc(d.name)}</div>`).join(''):'';
       $('mgmtChartGrid').innerHTML=metrics.map(([metric,title,kind])=>{
-        const s=build(metric),fmt=kind==='money'?money:v=>new Intl.NumberFormat('ar-EG').format(v);
+        const s=build(metric),fmt=kind==='money'?money:v=>new Intl.NumberFormat('ar-EG-u-nu-latn').format(v);
         const totals=labels.map((_,i)=>s.reduce((a,x)=>a+x.values[i],0));
         const caption=metric==='new_patients'?`الإجمالي في نهاية الفترة: ${fmt(totals[n-1]||0)}`:`إجمالي الفترة: ${fmt(totals.reduce((a,b)=>a+b,0))}`;
         return `<div class="chart-card"><h4>${title}</h4><div class="chart-sub">${caption}</div>${stackedChart(labels,s,fmt)}</div>`;
@@ -2556,7 +2586,7 @@ async function ensureSupabaseLoaded(){
       sb.from('sanad_management_monthly_overview').select('*').eq('report_month',month+'-01').order('department_name')
     ]);
     const err=[patientsRes,packagesRes,dailyRes,monthlyRes].find(x=>x.error);
-    if(err){setPage('لوحة الإدارة والتقارير',`<div class="notice error">تعذر تحميل أحد تقارير الإدارة: ${esc(err.error.message)}</div><p class="muted small">تأكد من صلاحيات قراءة الـ Views وسياسات RLS للحساب الإداري.</p>`);return;}
+    if(err){setPage('لوحة الإدارة والتقارير',`<div class="notice error">تعذر تحميل أحد تقارير الإدارة: ${esc(dbMsg(err.error))}</div><p class="muted small">تأكد من صلاحيات قراءة الـ Views وسياسات RLS للحساب الإداري.</p>`);return;}
     const chartData=await loadMgmtChartData(month);
     const patients=patientsRes.data||[],packages=packagesRes.data||[],daily=dailyRes.data||[],monthly=monthlyRes.data||[];
     const sum=(arr,key)=>arr.reduce((n,x)=>n+Number(x[key]||0),0);
@@ -2582,7 +2612,7 @@ async function ensureSupabaseLoaded(){
     setPage('تحصيل المديونيات','<div class="empty">جارٍ تحميل أرصدة المرضى…</div>');
     const summaryRes=await sb.from('sanad_patient_account_summary').select('patient_id,charge_count,total_charges,total_paid,outstanding_balance').gt('outstanding_balance',0).order('outstanding_balance',{ascending:false}).limit(2000);
     if(summaryRes.error){
-      setPage('تحصيل المديونيات','<div class="notice error">تعذر تحميل المديونيات: '+esc(summaryRes.error.message)+'</div>');return;
+      setPage('تحصيل المديونيات','<div class="notice error">تعذر تحميل المديونيات: '+esc(dbMsg(summaryRes.error))+'</div>');return;
     }
     const balances=summaryRes.data||[];
     if(!balances.length){
@@ -2606,7 +2636,7 @@ async function ensureSupabaseLoaded(){
       for(let i=0;i<receiptIds.length;i+=100){
         const batch=receiptIds.slice(i,i+100);
         const ar=await sb.from('patient_account_payment_allocations').select('receipt_id,voided_at').in('receipt_id',batch);
-        if(ar.error){setPage('تحصيل المديونيات','<div class="notice error">تعذر قراءة حركات التحصيل: '+esc(ar.error.message)+'</div>');return;}
+        if(ar.error){setPage('تحصيل المديونيات','<div class="notice error">تعذر قراءة حركات التحصيل: '+esc(dbMsg(ar.error))+'</div>');return;}
         allocations.push(...(ar.data||[]));
       }
     }
@@ -2662,7 +2692,7 @@ async function ensureSupabaseLoaded(){
       const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
       const result=await sb.rpc('sanad_record_patient_debt_payment',{p_patient_id:patientId,p_amount:amount,p_payment_method:method,p_payment_date:paymentDate,p_notes:String(fd.get('notes')||'').trim()||null});
       submit.disabled=false;
-      if(result.error){msg($('debtPaymentMessage'),'تعذر تسجيل السداد: '+result.error.message);return;}
+      if(result.error){msg($('debtPaymentMessage'),'تعذر تسجيل السداد: '+dbMsg(result.error));return;}
       const receiptId=typeof result.data==='string'?result.data:(Array.isArray(result.data)?result.data[0]:null);
       if(!receiptId){msg($('debtPaymentMessage'),'تم تسجيل السداد، لكن تعذر استرجاع رقم الإيصال. افتح ملف المريض للوصول إلى التحصيلات.','success');await patientDebtsPage();return;}
       await patientReceiptPage(receiptId,patientId);
@@ -2708,7 +2738,7 @@ async function ensureSupabaseLoaded(){
           const table=tables[i];let offset=0,all=[];
           while(true){
             const {data,error}=await sb.from(table).select('*').range(offset,offset+999);
-            if(error)throw new Error(`تعذر نسخ جدول ${table}: ${error.message}`);
+            if(error)throw new Error(`تعذر نسخ جدول ${table}: ${dbMsg(error)}`);
             const batch=data||[];all.push(...batch);offset+=batch.length;
             if(batch.length<1000)break;
           }
@@ -2718,7 +2748,7 @@ async function ensureSupabaseLoaded(){
         const total=Object.values(backup.tables).reduce((n,x)=>n+x.length,0);
         await sb.from('sanad_backup_snapshots').insert({backup_type:'json_export',metadata:{tables_count:tables.length,total_records:total,created_at:backup.created_at},created_by:state.user.id});
         msg(message,`تم تجهيز النسخة وتنزيلها. إجمالي السجلات: ${total}. احتفظ بها في مكان آمن.`,'success');progress.textContent=`اكتملت النسخة: ${tables.length} جدولًا.`;
-      }catch(error){msg(message,error.message);progress.textContent='لم يتم تنزيل نسخة غير مكتملة. أصلح سبب الخطأ ثم أعد المحاولة.';}
+      }catch(error){msg(message,dbMsg(error));progress.textContent='لم يتم تنزيل نسخة غير مكتملة. أصلح سبب الخطأ ثم أعد المحاولة.';}
       finally{btn.disabled=false;}
     });
   }
@@ -2727,7 +2757,7 @@ async function ensureSupabaseLoaded(){
     if(!isAdmin()){setPage('سجل العمليات','<div class="notice error">سجل العمليات متاح للمدير الإداري فقط.</div>');return;}
     setPage('سجل العمليات','<div class="empty">جارٍ تحميل آخر العمليات…</div>');
     const {data,error}=await sb.from('sanad_audit_logs').select('id,table_name,record_id,action,actor_id,actor_role,old_data,new_data,changed_at').order('changed_at',{ascending:false}).limit(300);
-    if(error){setPage('سجل العمليات',`<div class="notice error">تعذر تحميل سجل العمليات: ${esc(error.message)}</div>`);return;}
+    if(error){setPage('سجل العمليات',`<div class="notice error">تعذر تحميل سجل العمليات: ${esc(dbMsg(error))}</div>`);return;}
     const rows=data||[];
     setPage('سجل العمليات',rows.length?`<p class="muted">آخر ${rows.length} عملية مسجلة. تفاصيل القيم القديمة والجديدة محفوظة في قاعدة البيانات.</p><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الجدول</th><th>السجل</th><th>العملية</th><th>المستخدم</th><th>الدور</th><th>التفاصيل</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${dateTime(x.changed_at)}</td><td>${esc(x.table_name)}</td><td>${esc(x.record_id||'—')}</td><td>${({INSERT:'إضافة',UPDATE:'تعديل',DELETE:'حذف'})[x.action]||esc(x.action)}</td><td>${esc(x.actor_id||'—')}</td><td>${esc(roleNames[x.actor_role]||x.actor_role||'—')}</td><td><details><summary>عرض</summary><pre style="white-space:pre-wrap;max-width:420px;direction:ltr;text-align:left;font-size:11px">${esc(JSON.stringify({old:x.old_data,new:x.new_data},null,2))}</pre></details></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد عمليات مسجلة حتى الآن.</div>');
     attachTableSearch('sectionBody','ابحث في سجل العمليات…');
@@ -2736,7 +2766,7 @@ async function ensureSupabaseLoaded(){
       const host=$('sectionBody');
       host.insertAdjacentHTML('beforeend',`<h3 style="margin-top:24px">سجل التغييرات الجديد</h3><p class="muted">القيم القديمة والجديدة وسبب التعديل وهوية المنفذ.</p><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الجدول</th><th>المعرف</th><th>العملية</th><th>السبب</th><th>المستخدم</th><th>التفاصيل</th></tr></thead><tbody>${operationRows.map(x=>`<tr><td>${dateTime(x.created_at)}</td><td>${esc(x.table_name)}</td><td>${esc(x.record_id)}</td><td>${esc(x.action)}</td><td>${esc(x.reason||'—')}</td><td>${esc(x.actor_id||'—')}</td><td><details><summary>عرض القيم</summary><pre style="white-space:pre-wrap;max-width:420px;direction:ltr;text-align:left;font-size:11px">${esc(JSON.stringify({old:x.old_values,new:x.new_values},null,2))}</pre></details></td></tr>`).join('')}</tbody></table></div>`);
     }else if(operationError){
-      $('sectionBody').insertAdjacentHTML('beforeend',`<div class="notice">تعذر تحميل سجل التغييرات الإضافي: ${esc(operationError.message)}</div>`);
+      $('sectionBody').insertAdjacentHTML('beforeend',`<div class="notice">تعذر تحميل سجل التغييرات الإضافي: ${esc(dbMsg(operationError))}</div>`);
     }
   }
 
@@ -2762,7 +2792,7 @@ async function ensureSupabaseLoaded(){
     const redirectTo=window.location.origin+window.location.pathname;
     const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo});
     btn.disabled=false;
-    if(error){msg($('loginMessage'),'تعذر إرسال رابط الاستعادة: '+error.message);return;}
+    if(error){msg($('loginMessage'),'تعذر إرسال رابط الاستعادة: '+dbMsg(error));return;}
     msg($('loginMessage'),'لو البريد مرتبط بحساب، هتوصلك رسالة لاستعادة كلمة المرور. راجع صندوق الوارد والرسائل غير المرغوب فيها.','success');
   });
   async function showRecoveryForm(){
@@ -2772,7 +2802,7 @@ async function ensureSupabaseLoaded(){
     card.querySelector('h2').textContent='تعيين كلمة مرور جديدة';
     card.querySelector('.intro').textContent='اكتب كلمة مرور جديدة لحسابك';
     $('loginForm').innerHTML='<div class="field"><label for="newPassword">كلمة المرور الجديدة</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="confirmPassword">تأكيد كلمة المرور</label><input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></div><button id="saveNewPassword" class="btn" style="width:100%" type="submit">حفظ كلمة المرور الجديدة</button><div id="loginMessage" aria-live="polite"></div>';
-    $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('newPassword').value,b=$('confirmPassword').value;if(a.length<8){msg($('loginMessage'),'كلمة المرور يجب أن تكون 8 أحرف على الأقل.');return;}if(a!==b){msg($('loginMessage'),'كلمتا المرور غير متطابقتين.');return;}const btn=$('saveNewPassword');btn.disabled=true;const {error}=await sb.auth.updateUser({password:a});btn.disabled=false;if(error){msg($('loginMessage'),'تعذر تحديث كلمة المرور: '+error.message);return;}msg($('loginMessage'),'تم تحديث كلمة المرور. يمكنك العودة وتسجيل الدخول.','success');await sb.auth.signOut();setTimeout(()=>window.location.replace(window.location.pathname),1200);});
+    $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('newPassword').value,b=$('confirmPassword').value;if(a.length<8){msg($('loginMessage'),'كلمة المرور يجب أن تكون 8 أحرف على الأقل.');return;}if(a!==b){msg($('loginMessage'),'كلمتا المرور غير متطابقتين.');return;}const btn=$('saveNewPassword');btn.disabled=true;const {error}=await sb.auth.updateUser({password:a});btn.disabled=false;if(error){msg($('loginMessage'),'تعذر تحديث كلمة المرور: '+dbMsg(error));return;}msg($('loginMessage'),'تم تحديث كلمة المرور. يمكنك العودة وتسجيل الدخول.','success');await sb.auth.signOut();setTimeout(()=>window.location.replace(window.location.pathname),1200);});
   }
   $('loginForm').addEventListener('submit',async e=>{
     e.preventDefault();
@@ -2783,15 +2813,15 @@ async function ensureSupabaseLoaded(){
     try{
       if(!sb || !sb.auth) throw new Error('خدمة تسجيل الدخول غير جاهزة. أعد تحميل الصفحة.');
       const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
-      if(error){msg($('loginMessage'),'تعذر الدخول: '+error.message);return;}
+      if(error){msg($('loginMessage'),'تعذر الدخول: '+dbMsg(error));return;}
       try{
         await enterApp(data.user);
       }catch(err){
-        try{await sb.auth.signOut();}catch(signOutError){console.error('Sign out after profile error failed:',signOutError);}
+        try{await sb.auth.signOut();}catch(signOutError){console.error('Sign out after profile error failed:',signOutError?.code||'error');}
         msg($('loginMessage'),err.message||'تم قبول بيانات الدخول لكن تعذر فتح مساحة العمل.');
       }
     }catch(error){
-      console.error('Sanad login failed:',error);
+      console.error('Sanad login failed:',error?.code||error?.name||'error');
       msg($('loginMessage'),'تعذر إكمال تسجيل الدخول. تحقق من اتصال الإنترنت وحاول مرة أخرى. '+(error?.message||''));
     }finally{
       btn.disabled=false;
@@ -2801,6 +2831,26 @@ async function ensureSupabaseLoaded(){
   window.__sanadLoginReady=true;
   $('logoutBtn').addEventListener('click',async()=>{await sb.auth.signOut();state.user=null;state.profile=null;$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('logoutBtn').classList.add('hidden');$('rolePill').classList.add('hidden');$('password').value='';msg($('loginMessage'),'تم تسجيل الخروج.','success');});
   $('refreshBtn').addEventListener('click',()=>showPage(state.page));
+  /* OPS-05: خروج تلقائي بعد 30 دقيقة خمول، وإعادة فحص حالة الحساب عند العودة للتبويب */
+  (function(){
+    const IDLE_MS=30*60*1000;let last=Date.now();
+    const bump=()=>{last=Date.now();};
+    ['click','keydown','touchstart','mousemove'].forEach(ev=>document.addEventListener(ev,bump,{passive:true}));
+    const kick=async(why)=>{
+      if(!state.user)return;
+      try{await sb.auth.signOut();}catch(_){}
+      state.user=null;state.profile=null;
+      $('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('logoutBtn').classList.add('hidden');$('rolePill').classList.add('hidden');$('password').value='';
+      msg($('loginMessage'),why,'error');
+    };
+    setInterval(()=>{if(state.user&&Date.now()-last>IDLE_MS)kick('تم تسجيل الخروج تلقائيًا بسبب عدم النشاط.');},60000);
+    document.addEventListener('visibilitychange',async()=>{
+      if(document.visibilityState!=='visible'||!state.user)return;
+      if(Date.now()-last>IDLE_MS){kick('تم تسجيل الخروج تلقائيًا بسبب عدم النشاط.');return;}
+      try{const r=await sb.from('staff_profiles').select('is_active,role').eq('user_id',state.user.id).maybeSingle();
+        if(!r.error&&r.data&&(!r.data.is_active||r.data.role!==state.profile?.role))kick('تم إيقاف حسابك أو تغيير صلاحياتك. سجّل الدخول من جديد.');}catch(_){}
+    });
+  })();
   $('sectionBody').addEventListener('click',async e=>{
     const b=e.target.closest('[data-delete]');if(!b||!isAdmin())return;
     const kind=b.dataset.delete,id=b.dataset.id;let ok=false;
