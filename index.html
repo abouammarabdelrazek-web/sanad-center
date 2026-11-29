@@ -9,6 +9,23 @@
 <meta name="apple-mobile-web-app-title" content="مركز سند">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>مركز سند | الإدارة</title>
+<meta name="description" content="مركز سند للعلاج الطبيعي المكثف والتخاطب وتأهيل الأطفال. نرافق طفلك نحو مستقبل أفضل.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="application-name" content="مركز سند">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="مركز سند">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="مركز سند للعلاج الطبيعي والتأهيل">
+<meta property="og:description" content="نرافق طفلك نحو مستقبل أفضل: علاج طبيعي مكثف، تخاطب، تنمية مهارات، تكامل حسي وعلاج مائي.">
+<meta property="og:url" content="https://abouammarabdelrazek-web.github.io/sanad-center/">
+<meta property="og:image" content="https://abouammarabdelrazek-web.github.io/sanad-center/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="شعار مركز سند">
+<meta name="twitter:card" content="summary_large_image">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <style>
 :root{--green:#0f766e;--green2:#115e59;--ink:#152b2a;--muted:#64748b;--line:#dce7e5;--bg:#f3f7f6;--white:#fff;--red:#b91c1c;--amber:#a16207;--shadow:0 12px 32px rgba(15,70,65,.08)}
@@ -3173,13 +3190,6 @@ async function ensureSupabaseLoaded(){
   // PWA: manifest وأيقونات تُنشأ من داخل الصفحة نفسها حتى يبقى المشروع ملف index.html واحدًا
   function setupPwa(){
     try{
-      const root=location.origin+location.pathname.replace(/[^/]*$/,'');
-      const i192=root+'icon-maskable-192.png';
-      const base=location.origin+location.pathname;
-      const manifest={name:'مركز سند للعلاج الطبيعي والتأهيل',short_name:'مركز سند',lang:'ar',dir:'rtl',start_url:base,scope:base.replace(/[^/]*$/,''),display:'standalone',background_color:'#F4F7FA',theme_color:'#FFFFFF',icons:[{src:root+'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:root+'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:root+'icon-maskable-192.png',sizes:'192x192',type:'image/png',purpose:'maskable'},{src:root+'icon-maskable-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]};
-      const link=document.createElement('link');link.rel='manifest';link.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));document.head.appendChild(link);
-      const apple=document.createElement('link');apple.rel='apple-touch-icon';apple.href=i192;document.head.appendChild(apple);
-      const fav=document.createElement('link');fav.rel='icon';fav.type='image/png';fav.href=root+'icon-192.png';document.head.appendChild(fav);
       if('serviceWorker' in navigator&&location.protocol==='https:'){
         navigator.serviceWorker.register(new URL('sw.js',location.href)).catch(e=>console.warn('Offline shell registration failed:',e));
       }
