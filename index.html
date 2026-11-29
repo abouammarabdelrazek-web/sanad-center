@@ -453,6 +453,15 @@ async function ensureSupabaseLoaded(){
             <div class="field span-2"><label>سبب تحديد/تعديل السعر</label><input name="reason" required minlength="3"></div>
             <div class="span-2"><button class="btn" type="submit">حفظ سعر اليوم</button></div>
           </form>
+          <hr>
+          <h5>إنشاء واعتماد يوم عمل</h5>
+          <form id="payrollBuildForm" class="form-grid">
+            <div class="field"><label>الدكتور</label><select name="therapist_id" required><option value="">اختر الدكتور</option>${state.therapists.map(t=>`<option value="${t.id}">${esc(t.full_name)}</option>`).join('')}</select></div>
+            <div class="field"><label>القسم</label><select name="department_id" required><option value="">اختر القسم</option>${allowedDepartments().map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
+            <div class="field"><label>تاريخ العمل</label><input name="work_date" type="date" value="${cairoDateString()}" required></div>
+            <div class="span-2"><button class="btn" type="submit">إنشاء مسودة من الجلسات المكتملة</button></div>
+          </form>
+          <div id="payrollDaysList">جارٍ تحميل أيام المرتبات…</div>
         </div>
         <div class="dept"><h4>5. توزيع مصروفات الأقسام</h4><p>إضافة نسب توزيع، ولا يسمح بإنشاء توزيع معتمد إلا إذا كان مجموع النسب 100% بالضبط.</p>
           <form id="expenseRuleForm" class="form-grid">
@@ -489,6 +498,26 @@ async function ensureSupabaseLoaded(){
       alert(error?'تعذر حفظ سعر اليوم: '+error.message:'تم حفظ سعر اليوم وسبب التعديل.');
       if(!error)e.currentTarget.reset();
     });
+    const payrollForm=$('payrollBuildForm');
+    payrollForm?.addEventListener('submit',async e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget);
+      const {data,error}=await sb.rpc('sanad_build_therapist_payroll_day',{p_therapist_id:f.get('therapist_id'),p_department_id:f.get('department_id'),p_work_date:f.get('work_date')});
+      if(error){alert('تعذر إنشاء مسودة المرتب: '+error.message);return;}
+      alert('تم إنشاء مسودة المرتب. راجع التفاصيل ثم اعتمدها.');
+      advancedOperationsPage();
+    });
+    const payroll=await sb.from('sanad_therapist_payroll_days').select('id,therapist_id,department_id,work_date,approved_appointments,approved_minutes,amount,status').order('work_date',{ascending:false}).limit(50);
+    $('payrollDaysList').innerHTML=payroll.error?'تعذر تحميل المرتبات: '+esc(payroll.error.message):(payroll.data||[]).map(p=>{
+      const therapist=state.therapists.find(t=>t.id===p.therapist_id)?.full_name||p.therapist_id;
+      const department=state.departments.find(d=>d.id===p.department_id)?.name||p.department_id;
+      return `<div class="manager-card"><b>${esc(therapist)}</b> — ${esc(department)}<div>${esc(p.work_date)} | ${p.approved_appointments} جلسة/موعد مكتمل | ${(p.approved_minutes/60).toFixed(2)} ساعة | <b>${money(p.amount)}</b></div><div class="small">${p.status==='approved'?'معتمد':p.status==='reversed'?'معكوس':'مسودة'}</div>${p.status==='draft'?'<button type="button" class="btn" data-approve-payroll="'+p.id+'">اعتماد اليوم</button>':''}</div>`;
+    }).join('')||'لا توجد أيام مرتبات بعد.';
+    $('payrollDaysList').querySelectorAll('[data-approve-payroll]').forEach(b=>b.addEventListener('click',async()=>{
+      if(!confirm('تأكيد اعتماد يوم المرتب؟ بعد الاعتماد لن يمكن تعديله كمسودة.'))return;
+      const {error}=await sb.rpc('sanad_approve_therapist_payroll_day',{p_payroll_day_id:b.dataset.approvePayroll});
+      if(error){alert('تعذر اعتماد اليوم: '+error.message);return;}
+      advancedOperationsPage();
+    }));
     const rules=await sb.from('sanad_department_expense_rules').select('rule_name,department_id,percentage').order('rule_name').order('department_id');
     const ruleRows=rules.data||[];
     $('expenseRulesSummary').innerHTML=rules.error?'تعذر تحميل النسب: '+esc(rules.error.message):ruleRows.length?Object.entries(ruleRows.reduce((acc,x)=>{(acc[x.rule_name]??=[]).push(x);return acc;},{})).map(([name,items])=>{const total=items.reduce((s,x)=>s+Number(x.percentage),0);return `<div class="manager-card"><b>${esc(name)}</b><div>المجموع: <b>${total.toFixed(2)}%</b> — ${total===100?'مكتمل ويمكن اعتماده':'يجب أن يساوي 100%'}</div><div>${items.map(x=>esc(state.departments.find(d=>d.id===x.department_id)?.name||x.department_id)+': '+Number(x.percentage).toFixed(2)+'%').join(' • ')}</div></div>`;}).join(''):'لا توجد نسب محفوظة بعد.';
