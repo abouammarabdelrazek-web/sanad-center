@@ -433,7 +433,7 @@ async function ensureSupabaseLoaded(){
   async function advancedOperationsPage(){
     if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(e){console.warn('تعذر تحميل الأطباء للجدولة الذكية',e);}}
     setPage('التشغيل المتقدم',`
-      <div class="notice success">تم تجهيز قاعدة البيانات الأساسية للوحدات التشغيلية الجديدة مع تفعيل RLS. هذه لوحة إعدادات أولية؛ لن يتم اعتماد أي جدول أو صرف مرتبات تلقائيًا.</div>
+      <div class="notice success">تم ربط وحدات التشغيل الجديدة بقاعدة البيانات والصلاحيات. الجداول المقترحة والمرتبات لا تُعتمد إلا بإجراء صريح من المستخدم.</div>
       <div class="dept-grid">
         <div class="dept"><h4>1. الجدولة الذكية — 3 سيناريوهات</h4>
           <p>أضف الحالات لقائمة الانتظار وحدد يوم العمل وساعات المركز. النظام ينشئ 3 اقتراحات: أقل فراغ، توزيع أفضل للدكاترة، وأفضل التزام بالمواعيد المفضلة. لا يُضاف شيء للجدول الفعلي إلا بعد الاعتماد.</p>
@@ -525,8 +525,8 @@ async function ensureSupabaseLoaded(){
           </form>
           <div id="bulkWhatsappLinks"></div>
         </div>
-        <div class="dept"><h4>7. التنبيهات</h4><p>تم تجهيز سجل تنبيهات الباقات القريبة من الانتهاء والاعتذارات المتكررة والمديونيات والمتابعات. قواعد التوليد التلقائي ستُربط في المرحلة التالية.</p><div id="operationsNotifications">جارٍ تحميل التنبيهات…</div></div>
-        <div class="dept"><h4>8. سجل العمليات والنسخ الاحتياطي والأوفلاين</h4><p>تم تجهيز جداول سجل التغييرات والنسخ الاحتياطية. يلزم ربط مشغلات التدقيق ومهمة النسخ الآمن وتخزين نسخة قراءة محلية قبل إعلان هذه الوظائف جاهزة.</p><button class="btn secondary" id="openOpsAudit" type="button">عرض سجل العمليات</button></div>
+        <div class="dept"><h4>7. التنبيهات</h4><p>التنبيهات تُنشأ تلقائيًا لقرب انتهاء الباقة، والاعتذارات المتكررة، والمديونيات، والمتابعة بعد الجلسة.</p><div id="operationsNotifications">جارٍ تحميل التنبيهات…</div></div>
+        <div class="dept"><h4>8. سجل العمليات والنسخ الاحتياطي والأوفلاين</h4><p>سجل التغييرات يسجل القيم القديمة والجديدة وسبب التعديل والمنفذ، والنسخ الاحتياطي يصدر ملفات JSON. المتبقي هو وضع قراءة آمن للبيانات دون إنترنت.</p><button class="btn secondary" id="openOpsAudit" type="button">عرض سجل العمليات</button></div>
       </div>`);
 
     const settingsRes=await sb.from('sanad_schedule_settings').select('*').eq('id',true).maybeSingle();
