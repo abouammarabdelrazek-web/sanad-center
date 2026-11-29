@@ -2747,21 +2747,7 @@ async function ensureSupabaseLoaded(){
       const t=await serverFinanceTotals(from,to);
       if(t)state.financeServerTotals={key:`${year}|${month}`,income:t.income,expense:t.expense};
     }
-    state.finances=rows;renderFinancesTable(month);await renderFinanceScheduleArchiveControl();
-  }
-  async function renderFinanceScheduleArchiveControl(){
-    if(state.profile.role!=='accountant'||state.financeMonth<0)return;
-    const year=Number(state.financeYear),month=Number(state.financeMonth)+1;
-    const monthStart=`${year}-${String(month).padStart(2,'0')}-01`;
-    const currentMonth=`${cairoDateString().slice(0,7)}-01`;
-    const {data,error}=await sb.from('sanad_monthly_schedule_reviews').select('month_start,status,reviewed_at').eq('month_start',monthStart).maybeSingle();
-    const box=document.createElement('div');box.className='analysis-note';
-    if(error){box.textContent='تعذر تحميل حالة أرشفة جدول الشهر: '+dbMsg(error);}
-    else if(data?.status==='reviewed'){box.innerHTML=`<strong>جدول هذا الشهر مؤرشف ومعتمد.</strong> محفوظ للرجوع إليه للقراءة فقط منذ ${esc(dateTime(data.reviewed_at))}.`;}
-    else if(monthStart<currentMonth){box.innerHTML=`<strong>مراجعة جدول ${monthStart.slice(0,7)}.</strong> بعد الانتهاء من مراجعة الحسابات، يمكنك اعتماد الشهر وأرشفة جدول مواعيده للقراءة فقط. <button class="btn" id="approveScheduleArchive" type="button">اعتماد المراجعة وأرشفة الجدول</button>`;}
-    else{box.textContent='أرشفة جدول المواعيد متاحة بعد انتهاء الشهر، عند مراجعة الحسابات في الشهر التالي.';}
-    $('sectionBody').prepend(box);
-    $('approveScheduleArchive')?.addEventListener('click',async()=>{if(!confirm(`هل انتهيت من مراجعة حسابات شهر ${monthStart.slice(0,7)} وتريد أرشفة جدول مواعيده؟ لن يمكن تعديل مواعيد هذا الشهر بعد الاعتماد.`))return;const b=$('approveScheduleArchive');b.disabled=true;const result=await sb.rpc('sanad_review_schedule_month',{p_month:monthStart});if(result.error){b.disabled=false;alert('تعذر اعتماد الشهر: '+dbMsg(result.error));return;}alert('تم اعتماد الشهر وأرشفة جدول مواعيده للقراءة فقط.');await financesPage();});
+    state.finances=rows;renderFinancesTable(month);
   }
   function makeBars(items, valueKey, labelKey, type='income', compact=false){
     const max=Math.max(1,...items.map(x=>Number(x[valueKey]||0)));
