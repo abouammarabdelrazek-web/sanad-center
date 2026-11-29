@@ -2508,7 +2508,9 @@ async function ensureSupabaseLoaded(){
           backup.tables[table]=all;progress.textContent=`تم تجهيز ${i+1} من ${tables.length} جداول — ${table}: ${all.length} سجل`;
         }
         const payload=JSON.stringify(backup,null,2);const blob=new Blob([payload],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`sanad-backup-${cairoDateString()}.json`;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
-        const total=Object.values(backup.tables).reduce((n,x)=>n+x.length,0);msg(message,`تم تجهيز النسخة وتنزيلها. إجمالي السجلات: ${total}. احتفظ بها في مكان آمن.`,'success');progress.textContent=`اكتملت النسخة: ${tables.length} جدولًا.`;
+        const total=Object.values(backup.tables).reduce((n,x)=>n+x.length,0);
+        await sb.from('sanad_backup_snapshots').insert({backup_type:'json_export',metadata:{tables_count:tables.length,total_records:total,created_at:backup.created_at},created_by:state.user.id});
+        msg(message,`تم تجهيز النسخة وتنزيلها. إجمالي السجلات: ${total}. احتفظ بها في مكان آمن.`,'success');progress.textContent=`اكتملت النسخة: ${tables.length} جدولًا.`;
       }catch(error){msg(message,error.message);progress.textContent='لم يتم تنزيل نسخة غير مكتملة. أصلح سبب الخطأ ثم أعد المحاولة.';}
       finally{btn.disabled=false;}
     });
