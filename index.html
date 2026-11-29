@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#0B3554">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مركز سند">
@@ -41,6 +41,55 @@
 tr.voided td{opacity:.55;text-decoration:line-through}
 #printRoot{display:none}
 @media print{body>*:not(#printRoot){display:none!important}#printRoot{display:block!important;direction:rtl;background:#fff;color:#000;padding:10mm;font-size:12px}#printRoot table{width:100%;border-collapse:collapse}#printRoot th,#printRoot td{border:1px solid #888;padding:4px 6px;text-align:right}#printRoot tr.voided td{opacity:1;color:#666}}
+
+/* SANAD visual identity refresh — deep medical blue + turquoise */
+:root{
+  --green:#145477;
+  --green2:#0B3554;
+  --ink:#183447;
+  --muted:#647B8B;
+  --line:#DCE8ED;
+  --bg:#F3F8FB;
+  --white:#FFFFFF;
+  --red:#B42332;
+  --amber:#A66A12;
+  --shadow:0 14px 36px rgba(11,53,84,.09);
+}
+body{background:var(--bg);color:var(--ink)}
+.topbar{background:rgba(255,255,255,.97);border-bottom-color:#D9E7ED;box-shadow:0 3px 18px rgba(11,53,84,.045)}
+.logo{background:linear-gradient(135deg,#0B3554 0%,#147C9A 58%,#18A7B1 100%);box-shadow:0 6px 16px rgba(20,124,154,.2)}
+.btn{background:#145477;box-shadow:0 3px 9px rgba(11,53,84,.12)}
+.btn:hover{background:#0B3554}
+.btn.secondary,.pill,.badge{background:#E4F5F6;color:#0B6578}
+.btn.ghost{background:#fff;color:#526B7A;border-color:#D6E5EB}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#13A0AE;box-shadow:0 0 0 3px rgba(19,160,174,.14)}
+.sidebar,.panel,.stat,.login-card{border-color:#DCE8ED;box-shadow:0 8px 24px rgba(11,53,84,.055)}
+.navbtn{color:#405D70}
+.navbtn.active,.navbtn:hover{background:#E7F5F7;color:#0B6075}
+.navbtn.active{box-shadow:inset -3px 0 0 #16A6B2}
+th,.sheet-head{background:#F0F6F9;color:#496577}
+.dept,.chart-card,.calendar-appointment-card{border-color:#DCE8ED}
+.bar{background:#1596AC}
+.bar.expense{background:#D58A35}
+.legend span:before{background:#1596AC}
+.legend .exp:before{background:#D58A35}
+.check-item{background:#F4F9FB}
+.check-item input{accent-color:#1596AC}
+.analysis-note{border-color:#B7E2E8;background:#EFFAFC}
+.calendar-day.today{border-color:#1596AC}
+.calendar-event{background:#E6F5F7;border-right-color:#1596AC}
+.calendar-appointment-time{color:#0B6075}
+.calendar-appointment-card.done{border-color:#B7E2E8;background:#F3FAFB}
+.followup-filter.active{border-color:#1596AC;background:#EFF9FA}
+.calendar-simple-toolbar{background:#F3F8FB;border-color:#DCE8ED}
+.login-wrap{background:radial-gradient(ellipse at 50% 25%,rgba(21,150,172,.10),transparent 48%)}
+.login-card{box-shadow:0 18px 48px rgba(11,53,84,.10)}
+.stat{box-shadow:0 6px 20px rgba(11,53,84,.055)}
+@media(prefers-reduced-motion:no-preference){
+  .btn,.navbtn,.stat,.dept,.calendar-appointment-card{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+  .stat:hover,.dept:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(11,53,84,.09)}
+}
+
 </style>
 </head>
 <body>
