@@ -1114,9 +1114,13 @@ async function ensureSupabaseLoaded(){
     });
   }
   async function cancelAppointment(id){
-    if(!confirm('هل تريد إلغاء هذا الموعد؟'))return;
-    const {error}=await sb.rpc('sanad_calendar_change_status',{p_appointment_id:id,p_new_status:'cancelled',p_notes:'إلغاء من شاشة المواعيد'});
+    if(!isRole('admin','secretary','receptionist'))return;
+    const reason=prompt('اكتب سبب الاعتذار أو الإلغاء (اختياري):','اعتذار المريض');
+    if(reason===null)return;
+    if(!confirm('تأكيد إلغاء الموعد؟ سيتم تطبيق سياسة الاعتذار تلقائيًا وتسجيل هل يُحسب الاعتذار أم لا.'))return;
+    const {data,error}=await sb.rpc('sanad_cancel_appointment_with_policy',{p_appointment_id:id,p_reason:reason.trim()||null});
     if(error){alert('تعذر إلغاء الموعد: '+error.message);return;}
+    alert(data?.counted===true?'تم إلغاء الموعد. الاعتذار محسوب طبقًا لسياسة المركز.':'تم إلغاء الموعد. الاعتذار غير محسوب طبقًا لسياسة المركز.');
     await appointmentsPage();
   }
   function statusName(s){return ({scheduled:'مجدول',completed:'مكتمل',cancelled:'ملغي',no_show:'لم يحضر'})[s]||s||'مجدول';}
@@ -2205,7 +2209,7 @@ async function ensureSupabaseLoaded(){
 
   async function backupPage(){
     if(!isAdmin()){setPage('النسخ الاحتياطي','<div class="notice error">النسخ الاحتياطي متاح للمدير الإداري فقط.</div>');return;}
-    const tables=['departments','patients','patient_departments','patient_department_settings','patient_medical_records','appointments','sanad_calendar_appointments','sanad_calendar_status_history','sanad_monthly_schedule_reviews','sanad_package_usage_approvals','therapy_sessions','patient_packages','package_payments','package_session_usage','package_settlements','patient_account_charges','patient_account_receipts','patient_account_payment_allocations','patient_payment_corrections','patient_session_refunds','financial_entries','financial_closings','treasury_accounts','sanad_employees','sanad_employee_departments','staff_profiles','staff_department_access','sanad_audit_logs'];
+    const tables=['departments','patients','patient_departments','patient_department_settings','patient_medical_records','appointments','sanad_calendar_appointments','sanad_calendar_status_history','sanad_monthly_schedule_reviews','sanad_package_usage_approvals','therapy_sessions','patient_packages','package_payments','package_session_usage','package_settlements','patient_account_charges','patient_account_receipts','patient_account_payment_allocations','patient_payment_corrections','patient_session_refunds','financial_entries','financial_closings','treasury_accounts','sanad_employees','sanad_employee_departments','staff_profiles','staff_department_access','sanad_audit_logs','sanad_rooms','sanad_schedule_scenarios','sanad_schedule_scenario_items','sanad_schedule_audit','sanad_cancellation_policy','sanad_cancellation_events','sanad_therapist_daily_rates','sanad_therapist_payroll_days','sanad_payroll_adjustments','sanad_department_expense_rules','sanad_expense_allocation_runs','sanad_expense_allocation_items','sanad_whatsapp_templates','sanad_whatsapp_message_log','sanad_operational_notifications','sanad_app_audit_log','sanad_backup_snapshots'];
     setPage('النسخ الاحتياطي',`<p>يمكنك تنزيل نسخة بيانات تشغيلية من جداول مركز سند في ملف JSON واحد، تشمل بيانات المرضى والأقسام والسجلات الطبية والمواعيد والجلسات والباقات والمالية والموظفين وسجل العمليات.</p><div class="notice">الملف يحتوي بيانات شخصية وطبية ومالية حساسة. احفظه في مكان مشفر ومحدود الوصول، ولا ترسله عبر واتساب أو بريد غير آمن. النسخة لا تشمل حسابات الدخول في Supabase Auth أو إعدادات المشروع ومفاتيحه.</div><div class="analysis-note"><strong>الاستعادة:</strong> لا تستعد الملف من داخل الموقع مباشرة. عند الحاجة للاستعادة، استخدم نسخة قاعدة البيانات من لوحة Supabase أو اطلب تنفيذ استعادة منظمة عبر SQL بعد التأكد من العلاقات والمعرفات. لا ترفع ملف النسخة إلى مستودع GitHub العام.</div><div class="toolbar"><button class="btn" id="runBackup" type="button">تنزيل نسخة بيانات JSON</button><span class="muted small">سيتم قراءة الجداول الـ ${tables.length} مع تقسيم القراءة إلى دفعات حتى لا تُسقط السجلات الزائدة عن حد العرض.</span></div><div id="backupMessage" aria-live="polite"></div><div id="backupProgress" class="muted small" style="margin-top:10px"></div>`);
     $('runBackup')?.addEventListener('click',async()=>{
       const btn=$('runBackup'),message=$('backupMessage'),progress=$('backupProgress');btn.disabled=true;msg(message,'');progress.textContent='جارٍ تجهيز النسخة…';
