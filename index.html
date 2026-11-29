@@ -163,6 +163,20 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
 /* department-specific visual identity */
 .dept-grid .dept:nth-child(6n+1){border-top:3px solid #159AA3}.dept-grid .dept:nth-child(6n+2){border-top:3px solid #467CC0}.dept-grid .dept:nth-child(6n+3){border-top:3px solid #8A68BD}.dept-grid .dept:nth-child(6n+4){border-top:3px solid #D18B38}.dept-grid .dept:nth-child(6n+5){border-top:3px solid #31956D}.dept-grid .dept:nth-child(6n){border-top:3px solid #C66C88}
 @media(max-width:850px){.table-wrap{max-width:100%;overflow-x:auto}.table-wrap table{min-width:620px}.panel-body{overflow-wrap:anywhere}}
+
+.dept-page-banner{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:19px 22px;margin-bottom:13px;border-radius:17px;background:linear-gradient(110deg,#E8F7F6,#F4F8FC);border:1px solid #DCEFEB;border-right:4px solid #159AA3}
+.dept-page-banner h2{margin:5px 0;font-size:21px;color:#173B52}.dept-page-banner p{margin:0;color:#718696;font-size:12px}.dept-page-symbol{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:#D8F1EF;color:#118B91;font-size:25px}
+.dept-page-banner.dept-tone-1{border-right-color:#467CC0;background:linear-gradient(110deg,#EDF4FC,#F9FBFD)}.dept-page-banner.dept-tone-1 .dept-page-symbol{background:#E0ECFA;color:#467CC0}
+.dept-page-banner.dept-tone-2{border-right-color:#8A68BD;background:linear-gradient(110deg,#F3EFFB,#FBFAFD)}.dept-page-banner.dept-tone-2 .dept-page-symbol{background:#EDE6FA;color:#8A68BD}
+.dept-page-banner.dept-tone-3{border-right-color:#D18B38;background:linear-gradient(110deg,#FFF6E9,#FFFCF7)}.dept-page-banner.dept-tone-3 .dept-page-symbol{background:#FBEBD2;color:#B97927}
+.dept-page-banner.dept-tone-4{border-right-color:#31956D;background:linear-gradient(110deg,#EAF7F0,#FAFCFB)}.dept-page-banner.dept-tone-4 .dept-page-symbol{background:#DDF1E5;color:#31956D}
+.dept-page-banner.dept-tone-5{border-right-color:#C66C88;background:linear-gradient(110deg,#FCEFF3,#FDFBFC)}.dept-page-banner.dept-tone-5 .dept-page-symbol{background:#F8E1E9;color:#C66C88}
+.dept-page-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:19px}.dept-page-kpis>div{padding:12px 14px;border:1px solid #E5ECF1;border-radius:12px;background:#FBFCFD}.dept-page-kpis small{display:block;color:#7A8B98;font-size:11px}.dept-page-kpis b{display:block;color:#173B52;font-size:21px;margin-top:4px}
+#smartScenarioResults .manager-card{border-radius:16px;border:1px solid #E2EAF0;background:linear-gradient(145deg,#fff,#F8FBFD);box-shadow:0 5px 17px rgba(16,43,70,.045);padding:16px}
+#smartScenarioResults .manager-card>b{display:block;color:#123B58;font-size:15px;margin-bottom:7px}
+#smartScenarioResults .manager-card .small{line-height:1.8;color:#718394}
+#smartScenarioResults .manager-card .toolbar{margin-top:10px}
+@media(max-width:520px){.dept-page-banner{padding:15px}.dept-page-banner h2{font-size:18px}.dept-page-kpis{gap:7px}.dept-page-kpis>div{padding:10px}.dept-page-kpis b{font-size:18px}}
 </style>
 </head>
 <body>
@@ -995,7 +1009,8 @@ async function ensureSupabaseLoaded(){
         return `<section class="card" style="margin:12px 0;padding:14px"><h4 style="margin:0 0 10px">د. ${esc(doc.full_name)}${doc.job_title?' — '+esc(doc.job_title):''}</h4>${table}</section>`;
       }).join(''):'<div class="empty">لا يوجد أطباء مرتبطون بهذا القسم حتى الآن.</div>';
       const patientHtml=rows.length?`<div id="departmentPatientsHost"><div class="table-wrap"><table id="departmentPatientsTable"><thead><tr><th>كود المريض</th><th>اسم المريض</th><th>الهاتف</th><th>النوع</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.file_number??'—')}</td><td>${esc(p.full_name)}</td><td>${esc(p.phone||'—')}</td><td>${esc(({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'—')}</td><td><span class="badge">${p.is_active===false?'غير نشط':'نشط'}</span></td><td>${isRole('admin','secretary','receptionist','technical_manager')?`<button class="btn secondary" data-open-patient="${esc(p.id)}" type="button">فتح الملف</button>`:'—'}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="empty">لا يوجد مرضى مسجلون في هذا القسم حتى الآن.</div>';
-      $('sectionBody').innerHTML=`<h3>الأطباء وجداولهم</h3><p class="muted">المواعيد المعروضة خلال 30 يومًا قادمة، مع إخفاء المواعيد الملغاة.</p>${doctorHtml}<h3 style="margin-top:22px">مرضى القسم</h3>${patientHtml}`;
+      const deptIndex=Math.max(0,state.departments.findIndex(d=>d.id===selected.id));
+      $('sectionBody').innerHTML=`<div class="dept-page-banner dept-tone-${deptIndex%6}"><div><span class="sanad-eyebrow">DEPARTMENT WORKSPACE</span><h2>${esc(selected.name)}</h2><p>مساحة تشغيل مستقلة للقسم — الأطباء والمواعيد وملفات المرضى</p></div><div class="dept-page-symbol">${['✦','◈','◎','✚','♫','◉'][deptIndex%6]}</div></div><div class="dept-page-kpis"><div><small>المرضى المسجلون</small><b>${rows.length}</b></div><div><small>الأطباء المرتبطون</small><b>${doctors.length}</b></div><div><small>المواعيد خلال 30 يومًا</small><b>${schedules.length}</b></div></div><h3>الأطباء وجداولهم</h3><p class="muted">المواعيد المعروضة خلال 30 يومًا قادمة، مع إخفاء المواعيد الملغاة.</p>${doctorHtml}<h3 style="margin-top:22px">مرضى القسم</h3>${patientHtml}`;
       attachTableSearch('departmentPatientsHost','ابحث داخل مرضى هذا القسم…');
       $('sectionBody').querySelectorAll('[data-open-patient]').forEach(b=>b.addEventListener('click',()=>patientFilePage(b.dataset.openPatient)));
     }catch(error){
