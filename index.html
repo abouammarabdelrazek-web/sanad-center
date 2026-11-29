@@ -543,6 +543,9 @@ async function ensureSupabaseLoaded(){
       const dept=f.get('department_id');
       if(patient&&dept==='adult_male_pt'&&patient.sex!=='male'){alert('القسم مخصص للمرضى الذكور.');return;}
       if(patient&&dept==='adult_female_pt'&&patient.sex!=='female'){alert('القسم مخصص للمرضى الإناث.');return;}
+      const linked=await sb.from('patient_departments').select('department_id').eq('patient_id',patient.id).eq('department_id',dept).maybeSingle();
+      if(linked.error){alert('تعذر التحقق من ارتباط المريض بالقسم: '+linked.error.message);return;}
+      if(!linked.data&&patient.department_id!==dept){alert('اربط المريض بالقسم من ملفه قبل إضافته لقائمة الانتظار.');return;}
       const payload={patient_id:f.get('patient_id'),department_id:dept,preferred_date:f.get('preferred_date'),duration_minutes:Number(f.get('duration_minutes')),appointment_type:'therapy',session_price:Number(f.get('session_price')),preferred_start:f.get('preferred_start')||null,preferred_end:f.get('preferred_end')||null,priority:Number(f.get('priority')),created_by:state.user.id};
       if(!payload.session_price||payload.session_price<=0){alert('أدخل سعر الجلسة الفردية.');return;}
       const {error}=await sb.from('sanad_schedule_waitlist').insert(payload);
