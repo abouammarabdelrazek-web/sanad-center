@@ -435,7 +435,14 @@ async function ensureSupabaseLoaded(){
       <div class="notice success">تم تجهيز قاعدة البيانات الأساسية للوحدات التشغيلية الجديدة مع تفعيل RLS. هذه لوحة إعدادات أولية؛ لن يتم اعتماد أي جدول أو صرف مرتبات تلقائيًا.</div>
       <div class="dept-grid">
         <div class="dept"><h4>1. الجدولة الذكية</h4><p>تم تجهيز حفظ السيناريوهات الثلاثة وعناصر كل سيناريو وسجل المقارنة والاعتماد والتراجع. محرك اقتراح المواعيد وربطه بجدول الانتظار والطباعة يحتاج استكمال.</p></div>
-        <div class="dept"><h4>2. جداول الغرف والدكاترة</h4><p>تم تجهيز سجل الغرف وربطها بالأقسام والمواعيد المقترحة. قوالب الطباعة (جريد الغرف/ورقة الأسبوع/كشف التوقيع) ضمن المرحلة التالية.</p></div>
+        <div class="dept"><h4>2. جداول الغرف والدكاترة</h4><p>إدارة الغرف وربطها بالأقسام، واختيار الغرفة عند حجز الموعد، وطباعة جريد الغرف اليومي.</p>
+          <form id="roomForm" class="form-grid">
+            <div class="field"><label>اسم الغرفة</label><input name="name" required></div>
+            <div class="field"><label>القسم</label><select name="department_id"><option value="">مشتركة لكل الأقسام</option>${state.departments.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
+            <div class="span-2"><button class="btn" type="submit">إضافة غرفة</button></div>
+          </form>
+          <div id="roomsList">جارٍ تحميل الغرف…</div>
+        </div>
         <div class="dept"><h4>3. سياسة الاعتذار</h4><p>تعديل قواعد الاعتذار الافتراضية وتسجيل كل حالة إلغاء مع نسخة من القاعدة المطبقة.</p>
           <form id="cancelPolicyForm" class="form-grid">
             <div class="field"><label>اعتذار نفس اليوم محسوب؟</label><select name="same_day_counted"><option value="true">نعم</option><option value="false">لا</option></select></div>
@@ -483,6 +490,19 @@ async function ensureSupabaseLoaded(){
         <div class="dept"><h4>7. التنبيهات</h4><p>تم تجهيز سجل تنبيهات الباقات القريبة من الانتهاء والاعتذارات المتكررة والمديونيات والمتابعات. قواعد التوليد التلقائي ستُربط في المرحلة التالية.</p><div id="operationsNotifications">جارٍ تحميل التنبيهات…</div></div>
         <div class="dept"><h4>8. سجل العمليات والنسخ الاحتياطي والأوفلاين</h4><p>تم تجهيز جداول سجل التغييرات والنسخ الاحتياطية. يلزم ربط مشغلات التدقيق ومهمة النسخ الآمن وتخزين نسخة قراءة محلية قبل إعلان هذه الوظائف جاهزة.</p><button class="btn secondary" id="openOpsAudit" type="button">عرض سجل العمليات</button></div>
       </div>`);
+    $('roomForm')?.addEventListener('submit',async e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget);
+      const {error}=await sb.from('sanad_rooms').insert({name:String(f.get('name')).trim(),department_id:f.get('department_id')||null});
+      if(error){alert('تعذر إضافة الغرفة: '+error.message);return;}
+      advancedOperationsPage();
+    });
+    const rooms=await sb.from('sanad_rooms').select('id,name,department_id,is_active').order('name');
+    $('roomsList').innerHTML=rooms.error?'تعذر تحميل الغرف: '+esc(rooms.error.message):(rooms.data||[]).map(r=>`<div class="manager-card"><b>${esc(r.name)}</b> — ${esc(state.departments.find(d=>d.id===r.department_id)?.name||'مشتركة')} <span class="small">${r.is_active?'نشطة':'متوقفة'}</span> <button type="button" class="btn secondary" data-room-toggle="${r.id}" data-active="${r.is_active}">${r.is_active?'إيقاف':'تفعيل'}</button></div>`).join('')||'لم تتم إضافة غرف بعد.';
+    $('roomsList').querySelectorAll('[data-room-toggle]').forEach(b=>b.addEventListener('click',async()=>{
+      const {error}=await sb.from('sanad_rooms').update({is_active:b.dataset.active!=='true'}).eq('id',b.dataset.roomToggle);
+      if(error){alert('تعذر تحديث الغرفة: '+error.message);return;}
+      advancedOperationsPage();
+    }));
     const policy=await sb.from('sanad_cancellation_policy').select('*').eq('id',true).maybeSingle();
     if(policy.data){
       const f=$('cancelPolicyForm');
