@@ -2305,6 +2305,13 @@ async function ensureSupabaseLoaded(){
     const rows=data||[];
     setPage('سجل العمليات',rows.length?`<p class="muted">آخر ${rows.length} عملية مسجلة. تفاصيل القيم القديمة والجديدة محفوظة في قاعدة البيانات.</p><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الجدول</th><th>السجل</th><th>العملية</th><th>المستخدم</th><th>الدور</th><th>التفاصيل</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${dateTime(x.changed_at)}</td><td>${esc(x.table_name)}</td><td>${esc(x.record_id||'—')}</td><td>${({INSERT:'إضافة',UPDATE:'تعديل',DELETE:'حذف'})[x.action]||esc(x.action)}</td><td>${esc(x.actor_id||'—')}</td><td>${esc(roleNames[x.actor_role]||x.actor_role||'—')}</td><td><details><summary>عرض</summary><pre style="white-space:pre-wrap;max-width:420px;direction:ltr;text-align:left;font-size:11px">${esc(JSON.stringify({old:x.old_data,new:x.new_data},null,2))}</pre></details></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد عمليات مسجلة حتى الآن.</div>');
     attachTableSearch('sectionBody','ابحث في سجل العمليات…');
+    const {data:operationRows,error:operationError}=await sb.from('sanad_app_audit_log').select('table_name,record_id,action,old_values,new_values,reason,actor_id,created_at').order('created_at',{ascending:false}).limit(300);
+    if(!operationError&&operationRows?.length){
+      const host=$('sectionBody');
+      host.insertAdjacentHTML('beforeend',`<h3 style="margin-top:24px">سجل التغييرات الجديد</h3><p class="muted">القيم القديمة والجديدة وسبب التعديل وهوية المنفذ.</p><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الجدول</th><th>المعرف</th><th>العملية</th><th>السبب</th><th>المستخدم</th><th>التفاصيل</th></tr></thead><tbody>${operationRows.map(x=>`<tr><td>${dateTime(x.created_at)}</td><td>${esc(x.table_name)}</td><td>${esc(x.record_id)}</td><td>${esc(x.action)}</td><td>${esc(x.reason||'—')}</td><td>${esc(x.actor_id||'—')}</td><td><details><summary>عرض القيم</summary><pre style="white-space:pre-wrap;max-width:420px;direction:ltr;text-align:left;font-size:11px">${esc(JSON.stringify({old:x.old_values,new:x.new_values},null,2))}</pre></details></td></tr>`).join('')}</tbody></table></div>`);
+    }else if(operationError){
+      $('sectionBody').insertAdjacentHTML('beforeend',`<div class="notice">تعذر تحميل سجل التغييرات الإضافي: ${esc(operationError.message)}</div>`);
+    }
   }
 
   // PWA: manifest وأيقونات تُنشأ من داخل الصفحة نفسها حتى يبقى المشروع ملف index.html واحدًا
