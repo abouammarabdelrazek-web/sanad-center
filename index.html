@@ -492,6 +492,13 @@ async function ensureSupabaseLoaded(){
             <div class="span-2"><button class="btn" type="submit">إنشاء مسودة من الجلسات المكتملة</button></div>
           </form>
           <div id="payrollDaysList">جارٍ تحميل أيام المرتبات…</div>
+          <h5>تسوية أو تعديل يوم مرتب</h5>
+          <form id="payrollAdjustmentForm" class="form-grid">
+            <div class="field span-2"><label>يوم المرتب</label><select name="payroll_day_id" id="payrollAdjustmentDay" required><option value="">اختر يومًا</option></select></div>
+            <div class="field"><label>قيمة التعديل (+/-)</label><input name="amount" type="number" step=".01" required></div>
+            <div class="field"><label>سبب التعديل</label><input name="reason" required minlength="3"></div>
+            <div class="span-2"><button class="btn secondary" type="submit">حفظ التعديل بسجل مستقل</button></div>
+          </form>
         </div>
         <div class="dept"><h4>5. توزيع مصروفات الأقسام</h4><p>إضافة نسب توزيع، ولا يسمح بإنشاء توزيع معتمد إلا إذا كان مجموع النسب 100% بالضبط.</p>
           <form id="expenseRuleForm" class="form-grid">
@@ -678,10 +685,19 @@ async function ensureSupabaseLoaded(){
       advancedOperationsPage();
     });
     const payroll=await sb.from('sanad_therapist_payroll_days').select('id,therapist_id,department_id,work_date,approved_appointments,approved_minutes,amount,status').order('work_date',{ascending:false}).limit(50);
+    const payrollIds=(payroll.data||[]).map(p=>p.id);
+    const adjustmentRes=payrollIds.length?await sb.from('sanad_payroll_adjustments').select('id,payroll_day_id,amount,reason,created_at,created_by').in('payroll_day_id',payrollIds).order('created_at',{ascending:false}):{data:[],error:null};
+    $('payrollAdjustmentDay').innerHTML='<option value="">اختر يومًا</option>'+(payroll.data||[]).map(p=>'<option value="'+p.id+'">'+esc(p.work_date)+' — '+esc(state.therapists.find(t=>t.id===p.therapist_id)?.full_name||p.therapist_id)+'</option>').join('');
+    $('payrollAdjustmentForm')?.addEventListener('submit',async e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget);
+      const {error}=await sb.from('sanad_payroll_adjustments').insert({payroll_day_id:f.get('payroll_day_id'),amount:Number(f.get('amount')),reason:String(f.get('reason')).trim(),created_by:state.user.id});
+      if(error){alert('تعذر حفظ تعديل المرتب: '+error.message);return;}
+      alert('تم تسجيل التعديل مع السبب والمنفذ.');advancedOperationsPage();
+    });
     $('payrollDaysList').innerHTML=payroll.error?'تعذر تحميل المرتبات: '+esc(payroll.error.message):(payroll.data||[]).map(p=>{
       const therapist=state.therapists.find(t=>t.id===p.therapist_id)?.full_name||p.therapist_id;
       const department=state.departments.find(d=>d.id===p.department_id)?.name||p.department_id;
-      return `<div class="manager-card"><b>${esc(therapist)}</b> — ${esc(department)}<div>${esc(p.work_date)} | ${p.approved_appointments} جلسة/موعد مكتمل | ${(p.approved_minutes/60).toFixed(2)} ساعة | <b>${money(p.amount)}</b></div><div class="small">${p.status==='approved'?'معتمد':p.status==='reversed'?'معكوس':'مسودة'}</div>${p.status==='draft'?'<button type="button" class="btn" data-approve-payroll="'+p.id+'">اعتماد اليوم</button>':''}</div>`;
+      const adjustments=(adjustmentRes.data||[]).filter(a=>a.payroll_day_id===p.id);const adjustmentTotal=adjustments.reduce((sum,a)=>sum+Number(a.amount||0),0);return `<div class="manager-card"><b>${esc(therapist)}</b> — ${esc(department)}<div>${esc(p.work_date)} | ${p.approved_appointments} جلسة/موعد مكتمل | ${(p.approved_minutes/60).toFixed(2)} ساعة | <b>${money(p.amount)}</b></div><div class="small">${p.status==='approved'?'معتمد':p.status==='reversed'?'معكوس':'مسودة'} | تعديلات: ${money(adjustmentTotal)}</div>${adjustments.map(a=>'<div class="small">تعديل '+money(a.amount)+' — '+esc(a.reason)+'</div>').join('')}${p.status==='draft'?'<button type="button" class="btn" data-approve-payroll="'+p.id+'">اعتماد اليوم</button>':''}</div>`;
     }).join('')||'لا توجد أيام مرتبات بعد.';
     $('payrollDaysList').querySelectorAll('[data-approve-payroll]').forEach(b=>b.addEventListener('click',async()=>{
       if(!confirm('تأكيد اعتماد يوم المرتب؟ بعد الاعتماد لن يمكن تعديله كمسودة.'))return;
