@@ -424,7 +424,7 @@ async function ensureSupabaseLoaded(){
     return part.year+'-'+part.month+'-'+part.day;
   }
   function cairoDayBounds(dateString=cairoDateString()){
-    const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(dateString||''));
+    const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateString||''));
     if(!match)throw new Error('صيغة التاريخ غير صحيحة؛ استخدم YYYY-MM-DD.');
     const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
     const probe=new Date(Date.UTC(year,month-1,day,12));
