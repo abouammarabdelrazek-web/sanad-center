@@ -669,14 +669,29 @@ async function ensureSupabaseLoaded(){
   }
   function setPage(title,body,actions=''){ $('sectionTitle').textContent=title;$('sectionBody').innerHTML=body;$('sectionActions').innerHTML=actions; }
   function stat(label,value,sub=''){return `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;}
+  /* مجاميع الإيراد والمصروف من السيرفر (sanad_finance_totals). يرجع null عند الفشل فيستخدم الكود الجمع القديم */
+  async function serverFinanceTotals(from,to,department=null){
+    try{
+      const {data,error}=await sb.rpc('sanad_finance_totals',{p_from:from,p_to:to,p_department:department});
+      if(error||!Array.isArray(data))return null;
+      const t={income:0,expense:0};
+      data.forEach(x=>{if(x.entry_type==='income')t.income+=Number(x.total||0);else if(x.entry_type==='expense')t.expense+=Number(x.total||0);});
+      return t;
+    }catch(e){console.warn('sanad_finance_totals',e);return null;}
+  }
   async function fetchStats(){
     const role=state.profile.role;
     if(role==='accountant'){
       const bounds=cairoDayBounds();
-      const f=await sb.from('financial_entries').select('entry_type,amount').gte('entry_date',bounds.start).lt('entry_date',bounds.end);
+      const srv=await serverFinanceTotals(bounds.start,bounds.end);
+      let f,income,expense;
+      if(srv){f={error:null};income=srv.income;expense=srv.expense;}
+      else{
+      f=await sb.from('financial_entries').select('entry_type,amount').gte('entry_date',bounds.start).lt('entry_date',bounds.end);
       const entries=f.data||[];
-      const income=entries.filter(x=>x.entry_type==='income').reduce((sum,x)=>sum+Number(x.amount||0),0);
-      const expense=entries.filter(x=>x.entry_type==='expense').reduce((sum,x)=>sum+Number(x.amount||0),0);
+      income=entries.filter(x=>x.entry_type==='income').reduce((sum,x)=>sum+Number(x.amount||0),0);
+      expense=entries.filter(x=>x.entry_type==='expense').reduce((sum,x)=>sum+Number(x.amount||0),0);
+      }
       $('stats').innerHTML=[stat('إيرادات اليوم',f.error?'—':money(income),'المبالغ المسجلة اليوم'),stat('مصروفات اليوم',f.error?'—':money(expense),'المبالغ المسجلة اليوم')].join('');
       return;
     }
@@ -694,8 +709,13 @@ async function ensureSupabaseLoaded(){
     const items=[stat('إجمالي المرضى',patientValue,'حسب صلاحيات حسابك'),stat('مواعيد اليوم',a.error?'—':(a.count??0),'المواعيد المسجلة اليوم')];
     if(['admin','accountant'].includes(role)){
       const bounds=cairoDayBounds();
-      const f=await sb.from('financial_entries').select('entry_type,amount').gte('entry_date',bounds.start).lt('entry_date',bounds.end);
-      const entries=f.data||[];const income=entries.filter(x=>x.entry_type==='income').reduce((sum,x)=>sum+Number(x.amount||0),0);const expense=entries.filter(x=>x.entry_type==='expense').reduce((sum,x)=>sum+Number(x.amount||0),0);
+      const srv=await serverFinanceTotals(bounds.start,bounds.end);
+      let f,income,expense;
+      if(srv){f={error:null};income=srv.income;expense=srv.expense;}
+      else{
+      f=await sb.from('financial_entries').select('entry_type,amount').gte('entry_date',bounds.start).lt('entry_date',bounds.end);
+      const entries=f.data||[];income=entries.filter(x=>x.entry_type==='income').reduce((sum,x)=>sum+Number(x.amount||0),0);expense=entries.filter(x=>x.entry_type==='expense').reduce((sum,x)=>sum+Number(x.amount||0),0);
+      }
       items.push(stat('إيرادات اليوم',f.error?'—':money(income),'المبالغ المسجلة اليوم'),stat('مصروفات اليوم',f.error?'—':money(expense),'المبالغ المسجلة اليوم'));
     }
     $('stats').innerHTML=items.join('');
@@ -2592,6 +2612,15 @@ async function ensureSupabaseLoaded(){
       if(result.error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل السجلات المالية: ${esc(dbMsg(result.error))}</div>`;return;}
       const batch=result.data||[];rows=rows.concat(batch);offset+=batch.length;hasMore=batch.length===1000;
     }
+    /* إجماليات الفترة المختارة من السيرفر (أدق من الجمع المحلي لو زادت الصفوف عن الحد) */
+    state.financeServerTotals=null;
+    if(Number.isInteger(month)){
+      const mm=String(month+1).padStart(2,'0');
+      const from=month<0?startDate:cairoDayBounds(`${year}-${mm}-01`).start;
+      const to=month<0?endDate:cairoDayBounds(month===11?`${year+1}-01-01`:`${year}-${String(month+2).padStart(2,'0')}-01`).start;
+      const t=await serverFinanceTotals(from,to);
+      if(t)state.financeServerTotals={key:`${year}|${month}`,income:t.income,expense:t.expense};
+    }
     state.finances=rows;renderFinancesTable(month);await renderFinanceScheduleArchiveControl();
   }
   async function renderFinanceScheduleArchiveControl(){
@@ -2616,8 +2645,10 @@ async function ensureSupabaseLoaded(){
     if(!isRole('admin','accountant'))return;
     const year=Number(state.financeYear)||new Date().getFullYear();
     const selected=state.finances.filter(x=>month<0?true:Number((x.entry_date||'').slice(5,7))===month+1);
-    const inc=selected.filter(x=>x.entry_type==='income').reduce((sum,x)=>sum+Number(x.amount||0),0);
-    const out=selected.filter(x=>x.entry_type==='expense').reduce((sum,x)=>sum+Number(x.amount||0),0);
+    let inc=selected.filter(x=>x.entry_type==='income').reduce((sum,x)=>sum+Number(x.amount||0),0);
+    let out=selected.filter(x=>x.entry_type==='expense').reduce((sum,x)=>sum+Number(x.amount||0),0);
+    const srvT=state.financeServerTotals;
+    if(srvT&&srvT.key===`${year}|${month}`){inc=srvT.income;out=srvT.expense;}
     const monthNames=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
     const chartMonth=month<0?new Date().getMonth():month;
     const daily=Array.from({length:new Date(year,chartMonth+1,0).getDate()},(_,i)=>({label:String(i+1),income:0,expense:0}));
