@@ -1004,7 +1004,7 @@ async function ensureSupabaseLoaded(){
     const label=new Date(day+'T12:00:00Z').toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});
     const isToday=day===cairoDateString();
     const addBtn='<button class="btn" id="addApptBtn" type="button">+ إضافة موعد</button>';
-    setPage('المواعيد والجلسات',`<div class="calendar-simple-toolbar"><div class="calendar-date-nav"><button class="btn secondary" id="prevScheduleDay" type="button">▶ السابق</button><button class="btn ${isToday?'':'ghost'}" id="todaySchedule" type="button">اليوم</button><button class="btn secondary" id="nextScheduleDay" type="button">التالي ◀</button></div><label class="calendar-date-label">التاريخ <input id="scheduleAnchorDate" type="date" value="${day}"></label></div><div id="calendarArchiveNote"></div><div class="calendar-summary" id="scheduleSummary">${esc(label)} — جارٍ التحميل…</div><div class="field" style="max-width:360px;margin:12px 0"><label for="scheduleDoctorFilter">عرض جدول الدكتور</label><select id="scheduleDoctorFilter"><option value="all">كل الدكاترة</option></select></div><div class="calendar-appointments" id="calendarList"></div>`,canManage?addBtn:'');
+    setPage('المواعيد والجلسات',`<div class="calendar-simple-toolbar"><div class="calendar-date-nav"><button class="btn secondary" id="prevScheduleDay" type="button">▶ السابق</button><button class="btn ${isToday?'':'ghost'}" id="todaySchedule" type="button">اليوم</button><button class="btn secondary" id="nextScheduleDay" type="button">التالي ◀</button></div><div class="toolbar"><button class="btn secondary" id="printDailySign" type="button">طباعة كشف اليوم والتوقيع</button><button class="btn secondary" id="printWeeklyDoctor" type="button">طباعة أسبوع الدكتور</button></div><label class="calendar-date-label">التاريخ <input id="scheduleAnchorDate" type="date" value="${day}"></label></div><div id="calendarArchiveNote"></div><div class="calendar-summary" id="scheduleSummary">${esc(label)} — جارٍ التحميل…</div><div class="field" style="max-width:360px;margin:12px 0"><label for="scheduleDoctorFilter">عرض جدول الدكتور</label><select id="scheduleDoctorFilter"><option value="all">كل الدكاترة</option></select></div><div class="calendar-appointments" id="calendarList"></div>`,canManage?addBtn:'');
     const list=$('calendarList');
     const goDay=value=>{if(!value)return;state.calendarDate=value;appointmentsPage();};
     $('scheduleAnchorDate').addEventListener('change',e=>goDay(e.target.value));
@@ -1012,6 +1012,25 @@ async function ensureSupabaseLoaded(){
     $('nextScheduleDay').addEventListener('click',()=>goDay(addDays(day,1)));
     $('todaySchedule').addEventListener('click',()=>goDay(cairoDateString()));
     $('addApptBtn')?.addEventListener('click',()=>appointmentForm());
+    const printDocument=(win,title,subtitle,items)=>{
+      const body=items.map(a=>{const start=new Date(a.appointment_at),end=a.appointment_end_at?new Date(a.appointment_end_at):new Date(start.getTime()+Number(a.duration_minutes||45)*60000);return `<tr><td>${cairoDateString(start)}</td><td>${cairoTime(start)} - ${cairoTime(end)}</td><td>${esc(a.patients?.full_name||a.patient_name||'—')}</td><td>${esc(staffName(a.therapist_id))}</td><td>${esc(deptName(a.department_id))}</td><td>${Number(a.duration_minutes||0)}</td><td>${esc(statusName(a.status))}</td><td class="sign"></td></tr>`;}).join('');
+      win.document.open();win.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:Tahoma,Arial;padding:18px;color:#111}h2{text-align:center;margin:0 0 8px}p{text-align:center;margin:4px 0 18px;color:#444}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #555;padding:7px;text-align:center}th{background:#eaf1f5}.sign{min-width:95px;height:28px}@media print{body{padding:0}@page{size:A4 landscape;margin:10mm}}</style></head><body><h2>${esc(title)}</h2><p>${esc(subtitle)} | مركز سند للعلاج الطبيعي والتأهيل</p><table><thead><tr><th>التاريخ</th><th>الوقت</th><th>المريض</th><th>الدكتور</th><th>القسم</th><th>المدة</th><th>الحالة</th><th>توقيع</th></tr></thead><tbody>${body}</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>`);win.document.close();
+    };
+    $('printDailySign')?.addEventListener('click',()=>{
+      const win=window.open('','_blank');if(!win){alert('اسمح بفتح النوافذ المنبثقة للطباعة.');return;}
+      printDocument(win,'كشف مواعيد اليوم',label,rows);
+    });
+    $('printWeeklyDoctor')?.addEventListener('click',async()=>{
+      const doctorId=$('scheduleDoctorFilter').value;
+      if(doctorId==='all'){alert('اختر دكتورًا محددًا من قائمة عرض جدول الدكتور أولًا.');return;}
+      const win=window.open('','_blank');if(!win){alert('اسمح بفتح النوافذ المنبثقة للطباعة.');return;}
+      win.document.write('<p dir="rtl">جارٍ تجهيز كشف الأسبوع…</p>');
+      const start=cairoDayBounds(day).start,end=cairoDayBounds(addDays(day,7)).start;
+      let query=sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,appointment_at,appointment_end_at,duration_minutes,status,appointment_type,patients(full_name)').eq('therapist_id',doctorId).gte('appointment_at',start).lt('appointment_at',end).order('appointment_at',{ascending:true}).limit(500);
+      const {data,error}=await query;
+      if(error){win.close();alert('تعذر تحميل جدول الأسبوع: '+error.message);return;}
+      printDocument(win,'جدول الدكتور الأسبوعي',`من ${day} إلى ${addDays(day,6)} — ${staffName(doctorId)}`,data||[]);
+    });
     const bounds=cairoDayBounds(day);
     let q=sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,appointment_at,appointment_end_at,duration_minutes,status,notes,appointment_type,package_id,session_price,collected_amount,patients(full_name)').gte('appointment_at',bounds.start).lt('appointment_at',bounds.end).order('appointment_at',{ascending:true}).limit(500);
     if(state.profile.role==='technical_manager'&&state.managerDepartments.length)q=q.in('department_id',state.managerDepartments);
