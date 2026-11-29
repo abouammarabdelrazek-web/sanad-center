@@ -901,7 +901,15 @@ async function ensureSupabaseLoaded(){
       setPage('حدث خطأ', `<div class="notice error">تعذر فتح القسم: ${esc(err?.message || 'خطأ غير معروف')}</div><button class="btn secondary" id="retrySectionBtn" type="button">إعادة المحاولة</button>`);
       $('retrySectionBtn')?.addEventListener('click', () => showPage(page));
     }
-    fetchStats().catch(err => console.error('Stats loading failed:', err));
+    const statsHost=$('stats');
+    if(state.profile?.role==='admin'){
+      // The admin dashboard owns its KPI cards; hide the legacy header stats to avoid duplicates.
+      statsHost.innerHTML='';
+      statsHost.style.display='none';
+    }else{
+      statsHost.style.display='';
+      fetchStats().catch(err => console.error('Stats loading failed:', err));
+    }
   }
 
   async function adminDashboardPage(){
