@@ -487,6 +487,14 @@ async function ensureSupabaseLoaded(){
         <div class="dept"><h4>6. قوالب واتساب</h4><p>قوالب التذكير والمتابعة والمديونية قابلة للتعديل. الإرسال الفعلي يتطلب فتح واتساب وموافقة المستخدم.</p>
           <div id="whatsappTemplatesList">جارٍ تحميل القوالب…</div>
         </div>
+        <div class="dept"><h4>واتساب — اختيار مرضى بالجملة</h4><p>اختر المرضى من التنبيهات المفتوحة، ثم حضّر رسالة لكل مريض. الإرسال النهائي يتم من واتساب لكل محادثة، ولا تُرسل رسائل تلقائيًا.</p>
+          <form id="bulkWhatsappForm">
+            <div class="field"><label>قالب الرسالة</label><select id="bulkWhatsappTemplate" required><option value="">اختر القالب</option></select></div>
+            <div id="bulkWhatsappPatients" class="check-grid">جارٍ تحميل المرضى ذوي التنبيهات…</div>
+            <button class="btn" type="submit">تحضير رسائل المرضى المحددين</button>
+          </form>
+          <div id="bulkWhatsappLinks"></div>
+        </div>
         <div class="dept"><h4>7. التنبيهات</h4><p>تم تجهيز سجل تنبيهات الباقات القريبة من الانتهاء والاعتذارات المتكررة والمديونيات والمتابعات. قواعد التوليد التلقائي ستُربط في المرحلة التالية.</p><div id="operationsNotifications">جارٍ تحميل التنبيهات…</div></div>
         <div class="dept"><h4>8. سجل العمليات والنسخ الاحتياطي والأوفلاين</h4><p>تم تجهيز جداول سجل التغييرات والنسخ الاحتياطية. يلزم ربط مشغلات التدقيق ومهمة النسخ الآمن وتخزين نسخة قراءة محلية قبل إعلان هذه الوظائف جاهزة.</p><button class="btn secondary" id="openOpsAudit" type="button">عرض سجل العمليات</button></div>
       </div>`);
@@ -568,6 +576,32 @@ async function ensureSupabaseLoaded(){
     const templates=await sb.from('sanad_whatsapp_templates').select('id,title,body,template_key,is_active').order('template_key');
     $('whatsappTemplatesList').innerHTML=templates.error?'تعذر تحميل القوالب: '+esc(templates.error.message):(templates.data||[]).map(t=>`<div class="manager-card"><b>${esc(t.title)}</b><p class="small">${esc(t.body)}</p><button class="btn secondary" type="button" data-edit-wa="${t.id}">تعديل القالب</button></div>`).join('')||'لا توجد قوالب.';
     $('whatsappTemplatesList').querySelectorAll('[data-edit-wa]').forEach(b=>b.addEventListener('click',async()=>{const t=templates.data.find(x=>x.id===b.dataset.editWa);const title=prompt('اسم القالب',t.title);if(title===null)return;const body=prompt('نص القالب. المتغيرات: {patient_name} {date} {time} {balance} {phone}',t.body);if(body===null)return;const {error}=await sb.from('sanad_whatsapp_templates').update({title,body,updated_by:state.user.id,updated_at:new Date().toISOString()}).eq('id',t.id);alert(error?'تعذر التعديل: '+error.message:'تم تحديث القالب.');if(!error)advancedOperationsPage();}));
+    const waTemplateSelect=$('bulkWhatsappTemplate');
+    const waTemplates=templates.data||[];
+    waTemplateSelect.innerHTML='<option value="">اختر القالب</option>'+waTemplates.filter(t=>t.is_active).map(t=>'<option value="'+t.id+'">'+esc(t.title)+'</option>').join('');
+    const openAlerts=await sb.from('sanad_operational_notifications').select('patient_id,notification_type,details').eq('status','open').not('patient_id','is',null).order('created_at',{ascending:false}).limit(100);
+    const alertPatientIds=[...new Set((openAlerts.data||[]).map(x=>x.patient_id))];
+    const alertPatients=alertPatientIds.length?await sb.from('patients').select('id,full_name,file_number,phone,guardian_phone').in('id',alertPatientIds).order('full_name'): {data:[],error:null};
+    const waPatients=alertPatients.data||[];
+    $('bulkWhatsappPatients').innerHTML=alertPatients.error?'تعذر تحميل المرضى: '+esc(alertPatients.error.message):waPatients.map(p=>`<label class="check-item"><input type="checkbox" name="wa_patient" value="${p.id}"><span>${esc(p.full_name)} — ملف ${esc(p.file_number)}<br><small>${esc(p.phone||p.guardian_phone||'لا يوجد رقم')}</small></span></label>`).join('')||'لا يوجد مرضى لديهم تنبيهات مفتوحة.';
+    $('bulkWhatsappForm')?.addEventListener('submit',async e=>{
+      e.preventDefault();const template=waTemplates.find(t=>t.id===waTemplateSelect.value);
+      const ids=[...e.currentTarget.querySelectorAll('input[name="wa_patient"]:checked')].map(x=>x.value);
+      if(!template||!ids.length){alert('اختر قالبًا ومريضًا واحدًا على الأقل.');return;}
+      const selected=waPatients.filter(p=>ids.includes(p.id));
+      const links=[];
+      for(const patient of selected){
+        const phone=String(patient.phone||patient.guardian_phone||'').replace(/\\D/g,'');
+        if(!phone){continue;}
+        const balanceRow=(openAlerts.data||[]).find(x=>x.patient_id===patient.id&&x.notification_type==='debt');
+        const balance=balanceRow?.details?.outstanding_balance??'';
+        const message=template.body.replaceAll('{patient_name}',patient.full_name||'').replaceAll('{date}',cairoDateString()).replaceAll('{time}','').replaceAll('{balance}',String(balance)).replaceAll('{phone}','');
+        const normalized=phone.startsWith('00')?phone.slice(2):phone.startsWith('0')?'20'+phone.slice(1):phone;
+        links.push({patient,normalized,message});
+        await sb.from('sanad_whatsapp_message_log').insert({patient_id:patient.id,template_id:template.id,phone:normalized,message,status:'prepared',created_by:state.user.id});
+      }
+      $('bulkWhatsappLinks').innerHTML=links.map((x,i)=>`<div class="manager-card"><b>${esc(x.patient.full_name)}</b><p class="small">${esc(x.message)}</p><a class="btn secondary" target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(x.normalized)}?text=${encodeURIComponent(x.message)}">فتح واتساب وإرسال</a></div>`).join('')||'<div class="notice">المرضى المحددون ليس لديهم رقم هاتف صالح.</div>';
+    });
     const notifications=await sb.from('sanad_operational_notifications').select('id,title,notification_type,status,created_at').eq('status','open').order('created_at',{ascending:false}).limit(20);
     $('operationsNotifications').innerHTML=notifications.error?'تعذر تحميل التنبيهات: '+esc(notifications.error.message):(notifications.data||[]).map(n=>`<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line)">• ${esc(n.title)} — ${esc(n.notification_type)}</div>`).join('')||'لا توجد تنبيهات مفتوحة حاليًا.';
     $('openOpsAudit')?.addEventListener('click',()=>showPage('audit'));
