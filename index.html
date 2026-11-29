@@ -365,9 +365,12 @@ async function ensureSupabaseLoaded(){
       sb.from('sanad_calendar_appointments').select('id',{count:'exact',head:true}).eq('patient_id',id),
       sb.from('patient_packages').select('id',{count:'exact',head:true}).eq('patient_id',id)
     ]);
+    if(!isAdmin()){alert('حذف ملف مريض متاح للمدير الإداري فقط. للإيقاف استخدم «غير نشط».');return false;}
+    const done=await sb.from('sanad_calendar_appointments').select('id',{count:'exact',head:true}).eq('patient_id',id).eq('status','completed');
+    if(done.error||done.count){alert(done.error?('تعذر التحقق من جلسات المريض: '+done.error.message):'لا يمكن حذف مريض لديه جلسات مكتملة. غيّر حالة الملف إلى «غير نشط».');return false;}
     const lines=[`سيتم حذف ملف المريض «${name||'—'}» من كل الأقسام.`];
     if(!a.error&&a.count)lines.push(`لدى المريض ${a.count} موعد/جلسة مسجلة.`);
-    if(!k.error&&k.count)lines.push(`ولديه ${k.count} باقة.`);
+    if(!k.error&&k.count){alert('لا يمكن حذف مريض لديه باقات. غيّر حالة الملف إلى «غير نشط».');return false;}
     lines.push('لو كانت له بيانات مرتبطة قد يرفض النظام الحذف، والأفضل وقتها تغيير حالة الملف إلى «غير نشط». يُفضّل تنزيل نسخة احتياطية قبل الحذف.');
     if(!await confirmDelete({title:'حذف مريض',lines,word:'حذف'}))return false;
     const r=await deleteRecord('patients','id',id);
@@ -378,7 +381,8 @@ async function ensureSupabaseLoaded(){
     const {data:a,error}=await sb.from('sanad_calendar_appointments').select('id,status,appointment_at,package_id,patients(full_name)').eq('id',id).maybeSingle();
     if(error||!a){alert('تعذر تحميل الموعد: '+(error?.message||'غير موجود'));return false;}
     const when=new Date(a.appointment_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'medium',timeStyle:'short'});
-    const completed=a.status==='completed';
+    if(a.status==='completed'){alert('لا يمكن حذف جلسة مكتملة. استخدم «عكس الجلسة» (للمدير) حتى يبقى أثرها في الحسابات.');return false;}
+    const completed=false;
     const lines=[`سيتم حذف موعد المريض «${a.patients?.full_name||'—'}» بتاريخ ${when} (${statusName(a.status)}).`];
     if(completed)lines.push('هذه جلسة مكتملة: حذفها قد لا يعدّل الإيراد المسجل في الحسابات ولا يرجع جلسة للباقة، فراجع الحسابات بعد الحذف.');
     else if(a.package_id)lines.push('الموعد مرتبط بباقة.');
@@ -391,6 +395,8 @@ async function ensureSupabaseLoaded(){
     const {data:k,error}=await sb.from('sanad_package_summary').select('package_id,package_name,patient_name,total_paid,total_sessions,remaining_sessions').eq('package_id',id).maybeSingle();
     if(error||!k){alert('تعذر تحميل الباقة: '+(error?.message||'غير موجودة'));return false;}
     const paid=Number(k.total_paid||0);
+    if(paid>0){alert('لا يمكن حذف باقة عليها مدفوعات. استخدم «تسوية الباقة» أو حذف الدفعة محاسبيًا (للمدير) أولًا.');return false;}
+    if(Number(k.total_sessions||0)-Number(k.remaining_sessions||0)>0){alert('لا يمكن حذف باقة استُهلكت منها جلسات.');return false;}
     const lines=[`سيتم حذف باقة «${k.package_name}» للمريض ${k.patient_name}.`];
     if(paid>0)lines.push(`الباقة عليها مدفوعات بقيمة ${money(paid)}. حذف الباقة قد لا يحذف الإيراد المسجل في الحسابات، فراجع الحسابات بعد الحذف.`);
     if(Number(k.total_sessions||0)-Number(k.remaining_sessions||0)>0)lines.push('تم استهلاك جلسات من هذه الباقة، وقد يمنع النظام الحذف بسبب ارتباطها بمواعيد.');
@@ -442,6 +448,32 @@ async function ensureSupabaseLoaded(){
     const endMs=nextUtc-offsetAt(nextUtc+12*60*60*1000)*60000;
     return {start:new Date(startMs).toISOString(),end:new Date(endMs).toISOString()};
   }
+  /* DATA-03: كل أوقات المواعيد تُفسَّر بتوقيت القاهرة لا بتوقيت الجهاز */
+  function cairoOffsetMinutes(ms){
+    const p=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',timeZoneName:'longOffset'}).formatToParts(new Date(ms)).find(x=>x.type==='timeZoneName')?.value||'GMT+02:00';
+    const m=/GMT([+-])(\d{2}):(\d{2})/.exec(p);
+    if(!m)return p==='GMT'?0:120;
+    return (m[1]==='-'?-1:1)*(Number(m[2])*60+Number(m[3]));
+  }
+  function cairoInstant(day,hhmm){
+    const d=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day||'')),t=/^(\d{1,2}):(\d{2})/.exec(String(hhmm||''));
+    if(!d||!t)return new Date(NaN);
+    const y=Number(d[1]),mo=Number(d[2]),dd=Number(d[3]),h=Number(t[1]),mi=Number(t[2]);
+    const guess=Date.UTC(y,mo-1,dd,h,mi);
+    let ms=guess-cairoOffsetMinutes(guess)*60000;
+    ms=guess-cairoOffsetMinutes(ms)*60000;
+    const back=new Date(guess);
+    if(back.getUTCFullYear()!==y||back.getUTCMonth()!==mo-1||back.getUTCDate()!==dd||h>23||mi>59)return new Date(NaN);
+    return new Date(ms);
+  }
+  function cairoLocalInput(v){
+    const d=v instanceof Date?v:new Date(v);
+    if(Number.isNaN(d.getTime()))return '';
+    const p={};
+    new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).forEach(x=>{p[x.type]=x.value;});
+    return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;
+  }
+  function cairoInstantFromInput(v){const x=String(v||'');return cairoInstant(x.slice(0,10),x.slice(11,16));}
   async function getProfile(user){
     const {data,error}=await sb.from('staff_profiles').select('user_id,full_name,role,department_id,is_active').eq('user_id',user.id).maybeSingle();
     if(error) throw new Error('تم تسجيل الدخول لكن تعذر قراءة ملف الموظف: '+error.message);
@@ -1207,7 +1239,7 @@ async function ensureSupabaseLoaded(){
     window.print();
   }
   async function voidPackagePaymentById(paymentId,after){
-    if(!isRole('admin','secretary')){alert('حذف الدفعات متاح للمدير والسكرتارية فقط.');return;}
+    if(!isAdmin()){alert('حذف الدفعات متاح للمدير الإداري فقط.');return;}
     const reason=prompt('اكتب سبب حذف دفعة الباقة (مطلوب):');
     if(reason===null)return;
     if(reason.trim().length<3){alert('سبب الحذف يجب ألا يقل عن 3 أحرف.');return;}
@@ -1524,7 +1556,7 @@ async function ensureSupabaseLoaded(){
         const patient=patients.find(x=>x.id===patientId),linked=links.some(x=>x.patient_id===patientId&&x.department_id===departmentId)||patient?.department_id===departmentId;
         if(!linked){invalid=`المريض في السطر ${i+1} غير مرتبط بالقسم المختار. أضف القسم إلى ملف المريض أولًا.`;break;}
         if(!doctor.department_ids.includes(departmentId)){invalid=`الدكتور المختار غير مرتبط بالقسم في السطر ${i+1}. اختر قسمًا يعمل به الدكتور أو اربطه بالقسم من ملفات الموظفين.`;break;}
-        const start=new Date(`${day}T${time}:00`);if(Number.isNaN(start.getTime())){invalid=`وقت السطر ${i+1} غير صحيح.`;break;}
+        const start=cairoInstant(day,time);if(Number.isNaN(start.getTime())){invalid=`وقت السطر ${i+1} غير صحيح.`;break;}
         prepared.push({rowNo:i+1,patientId,patientName:patient.full_name,departmentId,time,duration,type,start,end:new Date(start.getTime()+duration*60000)});
       }
       if(invalid){msg($('sheetMessage'),invalid);return;}
@@ -1600,7 +1632,7 @@ async function ensureSupabaseLoaded(){
     try{initialDepartmentPatientIds=await fetchDepartmentPatientIds(defaultDept);}
     catch(error){setPage('إضافة موعد',`<div class="notice error">${esc(error.message)}</div>`);return;}
     const initialEligiblePatients=patients.filter(p=>(p.department_id===defaultDept||initialDepartmentPatientIds.has(p.id))&&(defaultDept==='adult_male_pt'?p.sex==='male':defaultDept==='adult_female_pt'?p.sex==='female':true));
-    const localDate=existing?new Date(new Date(existing.appointment_at).getTime()-new Date(existing.appointment_at).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
+    const localDate=existing?cairoLocalInput(existing.appointment_at):'';
     const apptType=existing?.appointment_type||'therapy';
     setPage(editId?'تعديل الموعد':'إضافة موعد',`<form id="apptForm"><div class="form-grid"><div class="field span-2"><label>المريض *</label><select name="patient_id" required><option value="">اختر المريض</option>${initialEligiblePatients.map(p=>`<option value="${esc(p.id)}" ${p.id===existing?.patient_id?'selected':''}>${esc(p.full_name)}</option>`).join('')}</select><small class="muted" id="patientDepartmentHint">اختر مريضًا مرتبطًا بالقسم المحدد في ملفه.</small></div><div class="field"><label>القسم *</label><select name="department_id" required>${depts.map(d=>`<option value="${esc(d.id)}" ${d.id===defaultDept?'selected':''}>${esc(d.name)}</option>`).join('')}</select></div><div class="field"><label>نوع الموعد *</label><select name="appointment_type"><option value="assessment" ${apptType==='assessment'?'selected':''}>كشف / تقييم أولي</option><option value="therapy" ${apptType==='therapy'?'selected':''}>جلسة علاجية</option></select></div><div class="field span-2" id="appointmentPackageField" style="${apptType==='therapy'?'':'display:none'}"><label>الباقة العلاجية (اختياري)</label><select name="package_id" id="appointmentPackage"><option value="">اختر باقة أو جلسة فردية</option></select><small class="muted">الباقة تشمل الجلسات العلاجية فقط؛ الكشف خدمة مستقلة ولا يرتبط بالباقة.</small></div><div class="field"><label>التاريخ والوقت *</label><input name="appointment_at" type="datetime-local" value="${esc(localDate)}" required></div><div class="field"><label>المعالج المسؤول *</label><select name="therapist_id" id="appointmentTherapist" required><option value="">اختر المعالج</option>${state.therapists.filter(x=>x.department_ids.includes(defaultDept)).map(x=>`<option value="${esc(x.id)}" ${x.id===existing?.therapist_id?'selected':''}>${esc(x.full_name)}${x.job_title?' — '+esc(x.job_title):''}</option>`).join('')}</select></div><div class="field"><label>الغرفة</label><select name="room_id"><option value="">بدون تحديد غرفة</option>${rooms.filter(x=>!x.department_id||x.department_id===defaultDept).map(x=>`<option value="${x.id}" ${x.id===existing?.room_id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div><div class="field span-2"><div id="doctorDaySchedule" class="analysis-note">اختر التاريخ والمعالج لعرض مواعيده المحجوزة في هذا اليوم.</div></div><div class="field"><label>المدة بالدقائق *</label><input name="duration" type="number" min="5" max="240" value="${esc(existing?.duration_minutes??'')}" required><small class="muted" id="durationHint">تُحمّل المدة الافتراضية من إعدادات المريض والقسم.</small></div><div class="field" id="appointmentSessionPriceField" style="${apptType==='therapy'&&!existing?.package_id?'':'display:none'}"><label>سعر الجلسة (ج.م) *</label><input name="session_price" type="number" min="0.01" step="0.01" value="${esc(existing?.session_price??'')}" required><small class="muted">يُحفظ السعر مع الموعد ويُستخدم عند إتمام الجلسة.</small></div><div class="field" id="appointmentAssessmentPriceField" style="display:none"><label>سعر الكشف المستقل (ج.م) *</label><input name="assessment_price" type="number" min="0.01" step="0.01" value="${esc(existing?.assessment_price??'')}" disabled><small class="muted">الكشف خدمة مستقلة ولا يرتبط بالباقة.</small></div><div class="field"><label>الحالة</label><select name="status" disabled>${[[existing?.status||'scheduled',statusName(existing?.status||'scheduled')]].map(([v,l])=>`<option value="${v}" selected>${l}</option>`).join('')}</select><small class="muted">تغيير الحالة يتم من أزرار الموعد في الكلندر حتى يُسجل في سجل الحالات.</small></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes">${esc(existing?.notes||'')}</textarea></div></div><div class="toolbar"><button class="btn" type="button" id="saveAppointmentBtn">${editId?'حفظ التعديلات':'حفظ الموعد'}</button><button class="btn ghost" id="cancelAppt" type="button">رجوع</button></div><div id="apptMessage"></div></form>`);
     const refreshPackages=async()=>{
@@ -1768,7 +1800,7 @@ async function ensureSupabaseLoaded(){
         const assessmentPrice=type==='assessment'&&!packageId?Number(f.get('assessment_price')):null;
         if(type==='therapy'&&!packageId&&(!Number.isFinite(sessionPrice)||sessionPrice<=0)){msg(message,'أدخل سعر الجلسة أكبر من صفر قبل حفظ الموعد.');return;}
         if(type==='assessment'&&!packageId&&(!Number.isFinite(assessmentPrice)||assessmentPrice<=0)){msg(message,'أدخل سعر الكشف المستقل أكبر من صفر قبل حفظ الموعد.');return;}
-        const appointmentDate=new Date(appointmentValue);
+        const appointmentDate=cairoInstantFromInput(appointmentValue);
         if(Number.isNaN(appointmentDate.getTime())){msg(message,'التاريخ والوقت غير صحيحين.');return;}
         const appointmentEndDate=new Date(appointmentDate.getTime()+duration*60000);
         const payload={
@@ -1930,7 +1962,7 @@ async function ensureSupabaseLoaded(){
     });
   }
   async function reverseCompletedSession(id){
-    if(!isRole('admin','secretary'))return;
+    if(!isAdmin()){alert('عكس الجلسة المكتملة متاح للمدير الإداري فقط.');return;}
     const {data:appt,error}=await sb.from('sanad_calendar_appointments')
       .select('id,patient_id,status,appointment_type,package_id,collected_amount,patients(full_name)')
       .eq('id',id).maybeSingle();
@@ -2024,10 +2056,14 @@ async function ensureSupabaseLoaded(){
       {label:'المواعيد والجلسات',items:['appointments','therapy_sessions','sanad_calendar_appointments','sanad_calendar_status_history']},
       {label:'الباقات وحسابات المرضى',items:['patient_packages','package_session_usage','package_payments','package_settlements','sanad_package_usage_approvals','patient_account_charges','patient_account_receipts','patient_account_payment_allocations','patient_payment_corrections','patient_session_refunds']},
       {label:'الإيرادات والمصروفات والخزينة',items:['financial_entries','financial_closings','treasury_accounts']},
-      {label:'الموظفون والأقسام والصلاحيات',items:['departments','sanad_employees','sanad_employee_departments','staff_profiles','staff_department_access','sanad_monthly_schedule_reviews']},
+      {label:'الموظفون والأقسام والصلاحيات',items:['departments','sanad_employees','sanad_employee_departments','sanad_therapist_daily_rates','sanad_therapist_payroll_days','sanad_payroll_adjustments','staff_profiles','staff_department_access','sanad_monthly_schedule_reviews']},
       {label:'التقارير والملخصات',items:['sanad_appointment_followup','sanad_department_patient_overview','sanad_financial_daily_summary','sanad_financial_monthly_summary','sanad_management_daily_overview','sanad_management_monthly_overview','sanad_management_package_overview','sanad_package_summary','sanad_patient_account_receipts','sanad_patient_account_statement','sanad_patient_account_summary','sanad_patient_followup','sanad_therapist_work_summary','sanad_treasury_balances']},
       {label:'الرقابة وسجل العمليات',items:['sanad_audit_logs']}
     ];
+    /* SEC-03: المحاسب لا يقرأ الملفات الطبية ولا حسابات الموظفين. (سجل العمليات وجلسات العلاج والموظفين وأسعار الجلسات مسموحة بقرار صاحب المركز) */
+    const ACCOUNTANT_BLOCKED=new Set(['patient_medical_records','staff_profiles','staff_department_access']);
+    const ACCOUNTANT_COLUMNS={patients:'id,file_number,full_name,phone'}; /* المريض: الاسم والهاتف فقط */
+    groups.forEach(g=>{g.items=g.items.filter(x=>!ACCOUNTANT_BLOCKED.has(x));});
     const objects=groups.flatMap(g=>g.items);
     let selected=objects[0],offset=0;
     setPage('كل الجداول — عرض فقط',`<p class="muted">استعراض مباشر لبيانات جداول وواجهات العرض الموجودة في مخطط public. هذه الصفحة لا تحتوي على أوامر إضافة أو تعديل أو حذف. صلاحيات قاعدة البيانات هي المرجع النهائي.</p>
@@ -2043,9 +2079,10 @@ async function ensureSupabaseLoaded(){
         <button class="btn ghost" id="accountantNext" type="button" disabled>التالي</button>
       </div>`);
     const load=async()=>{
-      selected=$('accountantTable').value;const host=$('accountantTableResults'),meta=$('accountantTableMeta');
+      selected=$('accountantTable').value;if(ACCOUNTANT_BLOCKED.has(selected)||!objects.includes(selected)){$('accountantTableResults').innerHTML='<div class="notice error">هذا الجدول غير متاح.</div>';return;}
+      const host=$('accountantTableResults'),meta=$('accountantTableMeta');
       host.innerHTML='<div class="empty">جارٍ تحميل البيانات…</div>';
-      const {data,error,count}=await sb.from(selected).select('*',{count:'exact'}).range(offset,offset+99);
+      const {data,error,count}=await sb.from(selected).select(ACCOUNTANT_COLUMNS[selected]||'*',{count:'exact'}).range(offset,offset+99);
       if(error){host.innerHTML=`<div class="notice error">تعذر عرض ${esc(selected)}: ${esc(error.message)}</div>`;meta.textContent='';$('accountantPrev').disabled=offset===0;$('accountantNext').disabled=true;return;}
       const rows=data||[],cols=rows.length?Object.keys(rows[0]):[];
       meta.textContent=`المصدر: ${selected} — السجلات المعروضة ${rows.length} من ${count??'غير محدد'}`;
@@ -2207,7 +2244,7 @@ async function ensureSupabaseLoaded(){
   }
 
   async function executePackageSettlement(packageId){
-    if(!isRole('admin','secretary'))return;
+    if(!isAdmin()){alert('تسوية الباقة وردّ المبالغ متاحة للمدير الإداري فقط.');return;}
     const {data:p,error}=await sb.from('sanad_package_summary').select('package_id,patient_name,package_name,session_price,total_sessions,used_sessions,total_paid,status').eq('package_id',packageId).maybeSingle();
     if(error||!p){alert('تعذر تحديث بيانات الباقة قبل التنفيذ: '+(error?.message||'غير موجودة'));return;}
     if(p.status!=='active'){alert('لم تعد الباقة نشطة. حدّث الصفحة وراجع حالتها.');await packagesPage();return;}
@@ -2249,7 +2286,7 @@ async function ensureSupabaseLoaded(){
     if(error||!p){setPage('تسجيل دفعة',`<div class="notice error">تعذر تحميل الباقة: ${esc(error?.message||'غير موجودة')}</div>`);return;}
     setPage('تسجيل دفعة باقة',`<div class="manager-card"><strong>${esc(p.patient_name)} — ${esc(p.package_name)}</strong><p class="muted small">إجمالي الباقة: ${money(p.package_total)} · المدفوع: ${money(p.total_paid)} · المتبقي: <strong>${money(p.remaining_amount)}</strong></p></div><form id="packagePaymentForm"><div class="form-grid"><div class="field"><label>المبلغ المحصل (جنيه) *</label><input name="amount" type="number" min="0.01" max="${Math.max(0,Number(p.remaining_amount))}" step="0.01" required></div><div class="field"><label>طريقة الدفع *</label><select name="payment_method" required><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="transfer">تحويل</option><option value="other">أخرى</option></select></div><div class="field"><label>تاريخ التحصيل</label><input name="payment_date" type="datetime-local" value="${new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}" required></div><div class="field"><label>رقم مرجعي</label><input name="reference_number" maxlength="100"></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes"></textarea></div></div><div class="toolbar"><button class="btn" type="submit">حفظ الدفعة</button><button class="btn ghost" id="cancelPackagePayment" type="button">رجوع</button></div><div id="packagePaymentMessage"></div></form>`);
     $('cancelPackagePayment').addEventListener('click',packagesPage);
-    $('packagePaymentForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const amount=Number(f.get('amount'));if(amount<=0||amount>Number(p.remaining_amount)){msg($('packagePaymentMessage'),'المبلغ يجب أن يكون موجبًا ولا يتجاوز المتبقي من الباقة.');return;}const payload={package_id:packageId,patient_id:p.patient_id,department_id:p.department_id,amount,payment_method:f.get('payment_method'),payment_date:new Date(f.get('payment_date')).toISOString(),reference_number:f.get('reference_number')||null,notes:f.get('notes')||null,created_by:state.user.id};const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('package_payments').insert(payload);btn.disabled=false;if(error){msg($('packagePaymentMessage'),'تعذر تسجيل الدفعة: '+error.message);return;}msg($('packagePaymentMessage'),'تم تسجيل الدفعة وربطها تلقائيًا بإيرادات الحسابات.','success');setTimeout(packagesPage,800);});
+    $('packagePaymentForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const amount=Number(f.get('amount'));if(amount<=0||amount>Number(p.remaining_amount)){msg($('packagePaymentMessage'),'المبلغ يجب أن يكون موجبًا ولا يتجاوز المتبقي من الباقة.');return;}const payload={package_id:packageId,patient_id:p.patient_id,department_id:p.department_id,amount,payment_method:f.get('payment_method'),payment_date:cairoInstantFromInput(f.get('payment_date')).toISOString(),reference_number:f.get('reference_number')||null,notes:f.get('notes')||null,created_by:state.user.id};const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('package_payments').insert(payload);btn.disabled=false;if(error){msg($('packagePaymentMessage'),'تعذر تسجيل الدفعة: '+error.message);return;}msg($('packagePaymentMessage'),'تم تسجيل الدفعة وربطها تلقائيًا بإيرادات الحسابات.','success');setTimeout(packagesPage,800);});
   }
   async function packagePaymentHistory(packageId){
     if(!isRole('admin','secretary'))return;
@@ -2349,7 +2386,7 @@ async function ensureSupabaseLoaded(){
     $('exportFinanceCsv')?.addEventListener('click',()=>{const rows=[['التاريخ','النوع','المبلغ','البند','القسم','طريقة الدفع','الوصف'],...monthRows.map(x=>[x.entry_date,x.entry_type==='income'?'إيراد':'مصروف',x.amount,x.category||'',deptName(x.department_id),x.payment_method||'',x.description||''])];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`sanad-finances-${year}-${month<0?'all':String(month+1).padStart(2,'0')}.csv`;a.click();URL.revokeObjectURL(url);});
   }
   async function voidFinancialEntry(id,returnTo='daily'){
-    if(!isRole('admin','secretary','receptionist')){alert('إلغاء الحركات المالية متاح للمدير والسكرتارية فقط.');return;}
+    if(!isAdmin()){alert('إلغاء الحركات المالية متاح للمدير الإداري فقط.');return;}
     const reason=prompt('اكتب سبب حذف الحركة المالية (مطلوب):');
     if(!reason||reason.trim().length<3){alert('لم يتم الحذف. اكتب سببًا واضحًا لا يقل عن 3 أحرف.');return;}
     if(!confirm('الحذف هنا محاسبي: سيتم إنشاء قيد عكسي يشيل المبلغ من الإيرادات/المصروفات، وتظهر الحركة الأصلية كملغاة مع سبب الحذف للمراجعة. هل تريد المتابعة؟'))return;
@@ -2602,8 +2639,7 @@ async function ensureSupabaseLoaded(){
   function patientDebtPaymentForm(patientId,patientName,balance){
     if(!isRole('admin','secretary'))return;
     const isSecretary=isRole('secretary');
-    const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000);
-    const localNow=d.toISOString().slice(0,16);
+    const localNow=cairoLocalInput(new Date());
     const dateField=isSecretary?'':'<div class="field"><label for="debtPaymentDate">تاريخ ووقت السداد</label><input id="debtPaymentDate" name="payment_date" type="datetime-local" value="'+localNow+'" required></div>';
     const body='<div class="manager-card"><strong>'+esc(patientName)+'</strong><p class="muted small">الرصيد المستحق: '+money(balance)+'</p></div><form id="debtPaymentForm" class="manager-card"><div class="field"><label for="debtPaymentAmount">مبلغ السداد (جنيه)</label><input id="debtPaymentAmount" name="amount" type="number" min="0.01" max="'+balance+'" step="0.01" required></div><div class="field"><label for="debtPaymentMethod">طريقة الدفع</label><select id="debtPaymentMethod" name="payment_method" required><option value="">اختر طريقة الدفع</option><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="transfer">تحويل</option><option value="other">أخرى</option></select></div>'+dateField+'<div class="field"><label for="debtPaymentNotes">ملاحظات (اختياري)</label><textarea id="debtPaymentNotes" name="notes" rows="2"></textarea></div><div id="debtPaymentMessage" aria-live="polite"></div><div class="toolbar"><button class="btn" type="submit">حفظ السداد</button><button class="btn secondary" id="cancelDebtPayment" type="button">رجوع</button></div></form>';
     setPage('تسجيل سداد مديونية',body,'<button class="btn secondary" id="backDebtList" type="button">رجوع للمديونيات</button>');
@@ -2619,7 +2655,7 @@ async function ensureSupabaseLoaded(){
       let paymentDate=new Date().toISOString();
       if(!isSecretary){
         const rawDate=String(fd.get('payment_date')||'');
-        const parsedDate=new Date(rawDate);
+        const parsedDate=cairoInstantFromInput(rawDate);
         if(!rawDate||Number.isNaN(parsedDate.getTime())){msg($('debtPaymentMessage'),'تاريخ السداد غير صحيح.');return;}
         paymentDate=parsedDate.toISOString();
       }
