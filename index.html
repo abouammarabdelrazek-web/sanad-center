@@ -152,6 +152,17 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
  .dept-grid{grid-template-columns:1fr 1fr;gap:9px}.dept{padding:13px;border-radius:13px}.dept h4{font-size:13px}.dept p{font-size:11px}
  .login-card{padding:24px 19px}
 }
+
+/* SANAD dashboard experience — real-data widgets */
+.sanad-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:150px;padding:25px 30px;margin-bottom:17px;border-radius:22px;overflow:hidden;color:#fff;background:radial-gradient(circle at 12% 18%,rgba(33,191,191,.26),transparent 30%),linear-gradient(115deg,#102B46 0%,#174D70 58%,#117D86 100%);box-shadow:0 14px 34px rgba(16,43,70,.16)}
+.sanad-hero:after{content:"";position:absolute;left:-55px;bottom:-115px;width:270px;height:270px;border:1px solid rgba(255,255,255,.14);border-radius:50%;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}
+.sanad-hero h2{font-size:clamp(23px,3vw,34px);margin:8px 0;color:#fff}.sanad-hero p{margin:0;color:#D7E9F0}.sanad-eyebrow{font-size:10px;letter-spacing:1.7px;font-weight:800;color:#54C9C4}.sanad-hero-date{position:relative;z-index:1;padding:11px 14px;border:1px solid #ffffff38;border-radius:13px;background:#ffffff13;font-size:13px;white-space:nowrap}
+.sanad-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.sanad-kpi{display:flex;align-items:center;gap:13px;padding:16px;border:1px solid #E4EBF0;border-radius:17px;background:#fff;box-shadow:0 5px 17px rgba(16,43,70,.045)}.sanad-kpi-icon{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border-radius:14px;background:#EAF3FC;color:#276DA5;font-size:21px;font-weight:900}.sanad-kpi small{display:block;color:#738596;font-size:12px}.sanad-kpi strong{display:block;color:#102B46;font-size:25px;margin-top:4px}.sanad-kpi.teal .sanad-kpi-icon{background:#E4F7F5;color:#0B8D8B}.sanad-kpi.green .sanad-kpi-icon{background:#E9F7EF;color:#16844D}.sanad-kpi.rose .sanad-kpi-icon{background:#FFF0F1;color:#C44555}.sanad-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.85fr);gap:14px}.sanad-widget{min-width:0;padding:18px;border:1px solid #E3EAF0;border-radius:19px;background:#fff;box-shadow:0 6px 21px rgba(16,43,70,.045)}.sanad-widget-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.sanad-widget-head h3{font-size:17px;color:#102B46;margin:4px 0 0}.sanad-widget-head .btn{font-size:11px;padding:8px 11px;white-space:nowrap}.sanad-today-list{display:grid;gap:7px}.sanad-appointment-row{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:9px;align-items:center;padding:10px 11px;border:1px solid #EDF1F4;border-radius:12px;background:#FBFCFD}.sanad-appointment-row time{font-size:12px;font-weight:850;color:#0C7080}.sanad-appointment-row b{display:block;font-size:13px;color:#243D50}.sanad-appointment-row small{display:block;color:#80909D;font-size:11px;margin-top:3px;white-space:normal}.sanad-appointment-row .badge{font-size:10px}.sanad-alert-list{display:grid;gap:9px}.sanad-alert{width:100%;display:flex;align-items:center;gap:11px;text-align:right;padding:12px;border:1px solid #EDF1F4;border-radius:12px;background:#FBFCFD;color:#263E50}.sanad-alert>span:nth-child(2){flex:1}.sanad-alert b,.sanad-alert small{display:block}.sanad-alert b{font-size:13px}.sanad-alert small{font-size:11px;color:#8493A0;margin-top:3px}.sanad-alert-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:#E5F6F5;color:#087F80;font-weight:850}.sanad-alert-icon.amber{background:#FFF4E2;color:#A76A15}.sanad-alert-icon.violet{background:#F2EDFF;color:#7453B5}.sanad-dept-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sanad-dept-tile{display:grid;gap:5px;text-align:right;padding:12px;border:1px solid #E8EDF2;border-radius:12px;background:#F8FAFC;color:#1B3A50}.sanad-dept-tile>span{font-size:18px;color:#138B96}.sanad-dept-tile b{font-size:12px;line-height:1.5}.sanad-dept-tile small{font-size:10px;color:#80919E}.dept-tone-1>span,.dept-tone-4>span{color:#8061BA}.dept-tone-2>span,.dept-tone-5>span{color:#D18B38}.sanad-finance-summary{display:grid;gap:12px}.sanad-money-line,.sanad-money-total{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:11px;background:#F8FAFC;font-size:13px}.sanad-money-line span,.sanad-money-total span{color:#6F8190}.sanad-money-line b{font-size:15px}.positive{color:#14804B}.negative{color:#C14952}.sanad-money-total{background:#EAF7F6;border:1px solid #D7EEEC}.sanad-money-total strong{font-size:17px;color:#0B6D70}.sanad-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.sanad-quick-actions button{display:grid;gap:5px;text-align:right;padding:14px;border:1px solid #E3EAF0;border-radius:15px;background:#fff;color:#19394F;box-shadow:0 4px 14px rgba(16,43,70,.035)}.sanad-quick-actions i{font-style:normal;font-size:20px;color:#0C9296}.sanad-quick-actions b{font-size:12px}.sanad-quick-actions small{font-size:10px;color:#82919D}
+@media(max-width:850px){.sanad-dashboard-grid{grid-template-columns:1fr}.sanad-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sanad-hero{padding:21px;min-height:130px}}
+@media(max-width:520px){.sanad-hero{display:block;padding:19px;border-radius:18px}.sanad-hero-date{display:inline-block;margin-top:15px}.sanad-kpis{gap:8px}.sanad-kpi{padding:12px;gap:9px;border-radius:14px}.sanad-kpi-icon{width:35px;height:35px;flex-basis:35px;font-size:17px}.sanad-kpi strong{font-size:21px}.sanad-kpi small{font-size:11px}.sanad-widget{padding:14px;border-radius:16px}.sanad-widget-head h3{font-size:15px}.sanad-appointment-row{grid-template-columns:56px minmax(0,1fr);gap:7px}.sanad-appointment-row .badge{grid-column:2;justify-self:start}.sanad-dept-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sanad-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* department-specific visual identity */
+.dept-grid .dept:nth-child(6n+1){border-top:3px solid #159AA3}.dept-grid .dept:nth-child(6n+2){border-top:3px solid #467CC0}.dept-grid .dept:nth-child(6n+3){border-top:3px solid #8A68BD}.dept-grid .dept:nth-child(6n+4){border-top:3px solid #D18B38}.dept-grid .dept:nth-child(6n+5){border-top:3px solid #31956D}.dept-grid .dept:nth-child(6n){border-top:3px solid #C66C88}
+@media(max-width:850px){.table-wrap{max-width:100%;overflow-x:auto}.table-wrap table{min-width:620px}.panel-body{overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
@@ -866,6 +877,46 @@ async function ensureSupabaseLoaded(){
     }
     fetchStats().catch(err => console.error('Stats loading failed:', err));
   }
+
+  async function adminDashboardPage(){
+    const today=cairoDateString();
+    const bounds=cairoDayBounds(today);
+    setPage('لوحة تحكم مركز سند',`
+      <div class="sanad-hero"><div><span class="sanad-eyebrow">SANAD • MANAGEMENT CENTER</span><h2>أهلاً بك في مركز سند</h2><p>نظرة تشغيلية ومالية على أداء المركز اليوم</p></div><div class="sanad-hero-date">📅 ${new Date().toLocaleDateString('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
+      <div class="sanad-kpis" id="sanadKpis"><div class="sanad-kpi skeleton">جارٍ تحميل المؤشرات…</div></div>
+      <div class="sanad-dashboard-grid">
+        <section class="sanad-widget sanad-schedule-widget"><div class="sanad-widget-head"><div><span class="sanad-eyebrow">TODAY</span><h3>جدول اليوم</h3></div><button class="btn secondary" type="button" data-shortcut="appointments">فتح الجدول ←</button></div><div id="sanadTodaySchedule" class="sanad-today-list"><div class="empty">جارٍ تحميل المواعيد…</div></div></section>
+        <section class="sanad-widget"><div class="sanad-widget-head"><div><span class="sanad-eyebrow">ATTENTION</span><h3>مركز التنبيهات</h3></div><button class="btn ghost" type="button" data-shortcut="operations">التشغيل المتقدم</button></div><div class="sanad-alert-list"><button class="sanad-alert" data-shortcut="followup"><span class="sanad-alert-icon">◎</span><span><b>متابعة المرضى</b><small>الحالات التي تحتاج متابعة ومراجعة</small></span><span>←</span></button><button class="sanad-alert" data-shortcut="debts"><span class="sanad-alert-icon amber">ج.م</span><span><b>المديونيات</b><small>مراجعة أرصدة المرضى والتحصيل</small></span><span>←</span></button><button class="sanad-alert" data-shortcut="packages"><span class="sanad-alert-icon violet">▣</span><span><b>الباقات</b><small>متابعة الجلسات المتبقية والتحصيلات</small></span><span>←</span></button></div></section>
+        <section class="sanad-widget"><div class="sanad-widget-head"><div><span class="sanad-eyebrow">DEPARTMENTS</span><h3>الأقسام</h3></div><button class="btn ghost" type="button" data-shortcut="departments">كل الأقسام</button></div><div id="sanadDeptTiles" class="sanad-dept-tiles"></div></section>
+        <section class="sanad-widget"><div class="sanad-widget-head"><div><span class="sanad-eyebrow">FINANCE</span><h3>ملخص الحركة المالية</h3></div><button class="btn ghost" type="button" data-shortcut="finances">التقارير المالية</button></div><div id="sanadFinanceSummary" class="sanad-finance-summary"><div class="empty">جارٍ تحميل البيانات المالية…</div></div></section>
+      </div>
+      <div class="sanad-quick-actions"><button data-shortcut="patients" type="button"><i>♙</i><b>ملفات المرضى</b><small>بحث وإضافة ملف</small></button><button data-shortcut="appointments" type="button"><i>▦</i><b>المواعيد والجلسات</b><small>إدارة جدول اليوم</small></button><button data-shortcut="operations" type="button"><i>✣</i><b>الجدولة الذكية</b><small>إنشاء 3 سيناريوهات</small></button><button data-shortcut="therapistWork" type="button"><i>◷</i><b>عمل المعالجين</b><small>أيام العمل والمرتبات</small></button></div>`);
+    const [patientsRes,appointmentsRes,financeRes]=await Promise.all([
+      sb.from('patients').select('id',{count:'exact',head:true}),
+      sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,appointment_at,duration_minutes,status,appointment_type,patients(full_name)').gte('appointment_at',bounds.start).lt('appointment_at',bounds.end).order('appointment_at',{ascending:true}).limit(1000),
+      sb.from('financial_entries').select('entry_type,amount').gte('entry_date',today).lt('entry_date',cairoDateString(addDays(today,1)))
+    ]);
+    const appointments=appointmentsRes.data||[];
+    const income=(financeRes.data||[]).filter(x=>x.entry_type==='income').reduce((n,x)=>n+Number(x.amount||0),0);
+    const expenses=(financeRes.data||[]).filter(x=>x.entry_type==='expense').reduce((n,x)=>n+Number(x.amount||0),0);
+    const completed=appointments.filter(x=>x.status==='completed').length;
+    const cancelled=appointments.filter(x=>x.status==='cancelled'||x.status==='no_show').length;
+    const kpis=[
+      ['إجمالي المرضى',patientsRes.error?'—':(patientsRes.count??0),'♙','blue'],
+      ['مواعيد اليوم',appointmentsRes.error?'—':appointments.length,'▦','teal'],
+      ['جلسات مكتملة',appointmentsRes.error?'—':completed,'✓','green'],
+      ['اعتذارات / غياب',appointmentsRes.error?'—':cancelled,'×','rose']
+    ];
+    $('sanadKpis').innerHTML=kpis.map(x=>'<div class="sanad-kpi '+x[3]+'"><span class="sanad-kpi-icon">'+x[2]+'</span><div><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div></div>').join('');
+    $('sanadTodaySchedule').innerHTML=appointmentsRes.error?'<div class="notice error">تعذر تحميل جدول اليوم: '+esc(appointmentsRes.error.message)+'</div>':appointments.length?appointments.slice(0,9).map(a=>{
+      const dept=state.departments.find(d=>d.id===a.department_id)?.name||'قسم غير محدد';
+      return '<div class="sanad-appointment-row"><time>'+cairoTime(new Date(a.appointment_at))+'</time><div><b>'+esc(a.patients?.full_name||'مريض')+'</b><small>'+esc(dept)+' • '+esc(staffName(a.therapist_id))+'</small></div><span class="badge '+(a.status==='completed'?'':'pending')+'">'+esc(statusName(a.status))+'</span></div>';
+    }).join(''):'<div class="empty">لا توجد مواعيد مسجلة لهذا اليوم.</div>';
+    $('sanadDeptTiles').innerHTML=state.departments.map((d,i)=>'<button type="button" class="sanad-dept-tile dept-tone-'+(i%6)+'" data-department="'+esc(d.id)+'"><span>'+['✦','◈','◎','✚','♫','◉'][i%6]+'</span><b>'+esc(d.name)+'</b><small>فتح مساحة القسم ←</small></button>').join('')||'<div class="empty">لا توجد أقسام متاحة.</div>';
+    $('sanadFinanceSummary').innerHTML=financeRes.error?'<div class="notice error">تعذر تحميل ملخص المالية: '+esc(financeRes.error.message)+'</div>':'<div class="sanad-money-line"><span>الإيرادات</span><b class="positive">'+money(income)+'</b></div><div class="sanad-money-line"><span>المصروفات</span><b class="negative">'+money(expenses)+'</b></div><div class="sanad-money-total"><span>صافي الحركة اليوم</span><strong>'+money(income-expenses)+'</strong></div><small class="muted">وفق القيود المالية المسجلة بتاريخ اليوم</small>';
+    $('sectionBody').querySelectorAll('[data-department]').forEach(b=>b.addEventListener('click',()=>{state.selectedDepartment=b.dataset.department;showPage('departments');}));
+    $('sectionBody').querySelectorAll('[data-shortcut]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.shortcut)));
+  }
   function overviewPage(){
     const role=state.profile?.role;
     const shortcut=(id,title,description)=>`<button class="dept" data-shortcut="${id}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${title}</h4><p>${description}</p></button>`;
@@ -888,9 +939,12 @@ async function ensureSupabaseLoaded(){
     }else if(role==='accountant'){
       setPage('مساحة عمل المحاسب',`<p class="muted">لديك صلاحية مشاهدة جميع جداول وبيانات النظام والتقارير. الإجراء الإضافي الوحيد هو اعتماد مراجعة وأرشفة جدول شهر سابق؛ ولا تملك صلاحيات إضافة أو تعديل أو حذف بقية البيانات.</p><div class="dept-grid">${shortcut('finances','الإيرادات والمصروفات','التقارير والتحليلات المالية')}${shortcut('accountantData','كل جداول النظام','استعراض جميع الجداول والـ Views دون تعديل')}${shortcut('scheduleReview','مراجعة وأرشفة جدول الشهر','اعتماد مراجعة شهر سابق وقفل تعديل مواعيده')}${shortcut('therapistWork','حساب عمل المعالجين','الجلسات المكتملة والملغاة وعدم الحضور')}</div>`);
     }else{
-      const depts=allowedDepartments();
-      const deptHtml=`<div class="dept-grid">${depts.map(d=>`<button class="dept dept-open" data-department="${esc(d.id)}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${esc(d.name)}</h4><p>اضغط لعرض مرضى القسم وجدوله</p></button>`).join('')}</div>`;
-      setPage('نظرة عامة',`<p class="muted" style="margin-top:0">مرحبًا بك في نظام إدارة مركز سند. لديك صلاحية إدارة المركز بالكامل.</p>${deptHtml}<div class="notice success" style="margin-top:16px">تم التحقق من تسجيل الدخول وقراءة صلاحيات الموظف.</div>`);
+      if(role==='admin') adminDashboardPage().catch(err=>setPage('لوحة التحكم',`<div class="notice error">تعذر تحميل لوحة التحكم: ${esc(err?.message||'خطأ غير معروف')}</div>`));
+      else{
+        const depts=allowedDepartments();
+        const deptHtml=`<div class="dept-grid">${depts.map(d=>`<button class="dept dept-open" data-department="${esc(d.id)}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${esc(d.name)}</h4><p>اضغط لعرض مرضى القسم وجدوله</p></button>`).join('')}</div>`;
+        setPage('نظرة عامة',`<p class="muted" style="margin-top:0">مرحبًا بك في نظام إدارة مركز سند. لديك صلاحية إدارة المركز بالكامل.</p>${deptHtml}<div class="notice success" style="margin-top:16px">تم التحقق من تسجيل الدخول وقراءة صلاحيات الموظف.</div>`);
+      }
     }
     $('sectionBody').querySelectorAll('[data-department]').forEach(b=>b.addEventListener('click',()=>{state.selectedDepartment=b.dataset.department;showPage('departments');}));
     $('sectionBody').querySelectorAll('[data-shortcut]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.shortcut)));
