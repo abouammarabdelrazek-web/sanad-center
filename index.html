@@ -419,24 +419,28 @@ async function ensureSupabaseLoaded(){
   });
 
   function cairoDateString(date=new Date()){
-    const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+    if(!(date instanceof Date)||Number.isNaN(date.getTime()))date=new Date();
+    const parts=new Intl.DateTimeFormat('en-US-u-ca-gregory-nu-latn',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
     const part=Object.fromEntries(parts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
-    return part.year+'-'+part.month+'-'+part.day;
+    return String(part.year).padStart(4,'0')+'-'+String(part.month).padStart(2,'0')+'-'+String(part.day).padStart(2,'0');
   }
   function cairoDayBounds(dateString=cairoDateString()){
     const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateString||''));
     if(!match)throw new Error('صيغة التاريخ غير صحيحة؛ استخدم YYYY-MM-DD.');
     const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
-    const probe=new Date(Date.UTC(year,month-1,day,12));
-    if(probe.getUTCFullYear()!==year||probe.getUTCMonth()!==month-1||probe.getUTCDate()!==day)throw new Error('التاريخ المحدد غير صالح.');
-    const zonePart=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',timeZoneName:'longOffset'}).formatToParts(probe).find(x=>x.type==='timeZoneName')?.value||'GMT+02:00';
-    const offset=zonePart.replace(/^GMT/,'')||'+00:00';
-    const localMidnight=String(dateString)+'T00:00:00'+offset;
-    const start=new Date(localMidnight);
-    const end=new Date(localMidnight);
-    if(Number.isNaN(start.getTime())||Number.isNaN(end.getTime()))throw new Error('تعذر تحويل التاريخ إلى توقيت القاهرة.');
-    end.setUTCDate(end.getUTCDate()+1);
-    return {start:start.toISOString(),end:end.toISOString()};
+    const dayUtc=Date.UTC(year,month-1,day);
+    const check=new Date(dayUtc);
+    if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)throw new Error('التاريخ المحدد غير صالح.');
+    const offsetAt=ms=>{
+      const p=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',timeZoneName:'longOffset'}).formatToParts(new Date(ms)).find(x=>x.type==='timeZoneName')?.value||'GMT+02:00';
+      const m=/GMT([+-])(\d{2}):(\d{2})/.exec(p);
+      if(!m)return 0;
+      return (m[1]==='-'?-1:1)*(Number(m[2])*60+Number(m[3]));
+    };
+    const startMs=dayUtc-offsetAt(dayUtc+12*60*60*1000)*60000;
+    const nextUtc=dayUtc+86400000;
+    const endMs=nextUtc-offsetAt(nextUtc+12*60*60*1000)*60000;
+    return {start:new Date(startMs).toISOString(),end:new Date(endMs).toISOString()};
   }
   async function getProfile(user){
     const {data,error}=await sb.from('staff_profiles').select('user_id,full_name,role,department_id,is_active').eq('user_id',user.id).maybeSingle();
@@ -1366,8 +1370,18 @@ async function ensureSupabaseLoaded(){
       btn.disabled=false;msg($('patientMessage'),editId?'تم تحديث ملف المريض وإعدادات أقسامه.':'تم حفظ المريض وربطه بالأقسام المحددة.','success');setTimeout(()=>patientsPage(),900);
     });
   }
-  function addDays(dateString,n){const d=new Date(dateString+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
-  function cairoTime(v){return new Date(v).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'});}
+  function addDays(dateString,n){
+    const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateString||''));
+    if(!m)return cairoDateString();
+    const d=new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3])+Number(n||0)));
+    if(Number.isNaN(d.getTime()))return cairoDateString();
+    return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
+  }
+  function cairoTime(v){
+    const d=v instanceof Date?v:new Date(v);
+    if(Number.isNaN(d.getTime()))return 'وقت غير محدد';
+    return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'});
+  }
   async function appointmentsPage(){
     if(!isRole('admin','secretary','receptionist','technical_manager')){setPage('المواعيد والجلسات','<div class="notice error">غير مصرح لك بفتح جداول المواعيد.</div>');return;}
     if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(e){console.warn('تعذر تحميل المعالجين',e);}}
