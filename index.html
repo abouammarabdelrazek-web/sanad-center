@@ -281,6 +281,45 @@ async function ensureSupabaseLoaded(){
   const SUPABASE_URL = 'https://faqgsuicntypjrfggeol.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_u6mAjtA5nkFWfc47AeKfDw_6_3Kj_u2';
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  /* PERF-01: أي استعلام فيه limit أكبر من 1000 يُجلب على صفحات (range) بدل ما يتقص بصمت عند حد الخادم */
+  function installAutoPaging(client){
+    const PAGE=1000;
+    const probe=client.from('patients').select('id');
+    const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+    let limProto=Object.getPrototypeOf(probe);while(limProto&&!has(limProto,'limit'))limProto=Object.getPrototypeOf(limProto);
+    let thenProto=Object.getPrototypeOf(probe);while(thenProto&&!has(thenProto,'then'))thenProto=Object.getPrototypeOf(thenProto);
+    if(!limProto||!thenProto||limProto.__autoPaged)return false;
+    const origLimit=limProto.limit,origThen=thenProto.then;
+    limProto.limit=function(n,o){
+      if(Number(n)>PAGE&&!o){this.__autoTarget=Number(n);return origLimit.call(this,PAGE);}
+      return origLimit.call(this,n,o);
+    };
+    limProto.__autoPaged=true;
+    thenProto.then=function(res,rej){
+      const self=this;
+      if(!self.__autoTarget||self.__paging)return origThen.call(self,res,rej);
+      const run=async()=>{
+        const target=self.__autoTarget;let all=[],from=0,last=null;
+        self.__paging=true;
+        try{
+          while(all.length<target){
+            const size=Math.min(PAGE,target-all.length);
+            self.url.searchParams.set('offset',String(from));self.url.searchParams.set('limit',String(size));
+            last=await new Promise((rs,rj)=>origThen.call(self,rs,rj));
+            if(last.error)return last;
+            const rows=last.data||[];
+            all=all.concat(rows);
+            if(rows.length<size)break;
+            from+=rows.length;
+          }
+        }finally{self.__paging=false;}
+        return {...last,data:all,error:null};
+      };
+      return run().then(res,rej);
+    };
+    return true;
+  }
+  try{installAutoPaging(sb);}catch(e){console.warn('autopaging unavailable');}
   const $ = id => document.getElementById(id);
   const state = {user:null, profile:null, departments:[], managerDepartments:[], staff:[], page:'overview', patients:[], appointments:[], employees:[], therapists:[], finances:[], selectedDepartment:null, financeOffset:0, financeHasMore:false, financeYear:new Date().getFullYear(), financeMonth:new Date().getMonth(), managementDate:null, managementMonth:null, calendarDate:null};
   const roleNames = {admin:'مدير إداري', secretary:'سكرتارية', receptionist:'سكرتارية', accountant:'محاسب', technical_manager:'مدير قسم', therapist:'دكتور / معالج'};
@@ -349,6 +388,53 @@ async function ensureSupabaseLoaded(){
     input.addEventListener('input',()=>{const q=input.value.trim().toLocaleLowerCase('ar');[...select.options].forEach((o,i)=>{if(i===0){o.hidden=false;return;}o.hidden=!!q&&!o.textContent.toLocaleLowerCase('ar').includes(q);});});
   }
   // ---------- الحذف (للمدير الإداري فقط) ----------
+  /* UX-01: نموذج حقيقي بدل prompt() في مسارات الفلوس */
+  function askForm({title,intro='',fields=[],submitLabel='متابعة',danger=false,validate=null}){
+    return new Promise(resolve=>{
+      const wrap=document.createElement('div');
+      wrap.style.cssText='position:fixed;inset:0;background:rgba(15,30,29,.55);z-index:60;display:grid;place-items:center;padding:16px;overflow:auto';
+      const inputHtml=f=>{
+        const id='askf_'+f.name,req=f.required?' required':'';
+        if(f.type==='select')return `<select id="${id}" name="${esc(f.name)}"${req}>${(f.options||[]).map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select>`;
+        if(f.type==='textarea')return `<textarea id="${id}" name="${esc(f.name)}" rows="3"${req}>${esc(f.value||'')}</textarea>`;
+        return `<input id="${id}" name="${esc(f.name)}" type="text" value="${esc(f.value||'')}"${req}>`;
+      };
+      wrap.innerHTML=`<form role="dialog" aria-modal="true" aria-labelledby="askFormTitle" novalidate style="background:#fff;border-radius:16px;max-width:460px;width:100%;padding:20px;box-shadow:var(--shadow)"><h3 id="askFormTitle" style="margin:0 0 10px;color:${danger?'#991b1b':'inherit'}">${esc(title)}</h3>${intro?`<p class="muted small" style="margin:6px 0 10px">${esc(intro)}</p>`:''}${fields.map(f=>`<div class="field" style="margin-bottom:10px"><label for="askf_${esc(f.name)}">${esc(f.label)}${f.required?' *':''}</label>${inputHtml(f)}</div>`).join('')}<div id="askFormError" class="notice error hidden" role="alert" style="margin:8px 0"></div><div class="toolbar" style="justify-content:flex-start;margin-top:10px"><button class="btn${danger?' danger':''}" id="askFormOk" type="submit">${esc(submitLabel)}</button><button class="btn secondary" id="askFormCancel" type="button">إلغاء</button></div></form>`;
+      document.body.appendChild(wrap);
+      const form=wrap.querySelector('form'),errBox=wrap.querySelector('#askFormError');
+      const lastFocus=document.activeElement;
+      const done=v=>{document.removeEventListener('keydown',onKey);wrap.remove();try{lastFocus?.focus();}catch(_){}resolve(v);};
+      const onKey=e=>{
+        if(e.key==='Escape'){e.preventDefault();done(null);return;}
+        if(e.key!=='Tab')return;
+        const f=[...form.querySelectorAll('button,input,select,textarea')].filter(x=>!x.disabled);
+        if(!f.length)return;const first=f[0],last=f[f.length-1];
+        if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+        else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+      };
+      document.addEventListener('keydown',onKey);
+      const fail=m=>{errBox.textContent=m;errBox.classList.remove('hidden');};
+      form.addEventListener('submit',e=>{
+        e.preventDefault();
+        const vals={};
+        for(const f of fields){
+          const el=form.querySelector('#askf_'+f.name);const v=String(el?.value||'').trim();vals[f.name]=v;
+          if(f.required&&!v){fail('الحقل «'+f.label+'» مطلوب.');el?.focus();return;}
+          if(f.min&&v.length<f.min){fail('«'+f.label+'» يجب ألا يقل عن '+f.min+' أحرف.');el?.focus();return;}
+        }
+        const m=validate?validate(vals):'';
+        if(m){fail(m);return;}
+        done(vals);
+      });
+      wrap.querySelector('#askFormCancel').addEventListener('click',()=>done(null));
+      wrap.addEventListener('mousedown',e=>{if(e.target===wrap)done(null);});
+      (form.querySelector('input,select,textarea')||wrap.querySelector('#askFormCancel')).focus();
+    });
+  }
+  async function askReason(label,{min=3,value='',title='تأكيد الإجراء',danger=true,required=true}={}){
+    const r=await askForm({title,danger,submitLabel:'متابعة',fields:[{name:'reason',label,type:'textarea',required,min:required?min:0,value}]});
+    return r?r.reason:null;
+  }
   function confirmDelete({title,lines=[],word=''}){
     return new Promise(resolve=>{
       const wrap=document.createElement('div');
@@ -742,7 +828,7 @@ async function ensureSupabaseLoaded(){
         renderScenarioCards();
       }));
       $('smartScenarioResults').querySelectorAll('[data-revert-scenario]').forEach(b=>b.addEventListener('click',async()=>{
-        const reason=prompt('سبب التراجع عن السيناريو:');if(reason===null||!reason.trim())return;
+        const reason=await askReason('سبب التراجع عن السيناريو',{title:'التراجع عن السيناريو'});if(reason===null||!reason.trim())return;
         const {error}=await sb.rpc('sanad_revert_schedule_scenario',{p_scenario_id:b.dataset.revertScenario,p_reason:reason.trim()});
         if(error){alert('تعذر التراجع: '+dbMsg(error));return;}
         renderScenarioCards();
@@ -1184,8 +1270,8 @@ async function ensureSupabaseLoaded(){
     let data=null,error=null;
     if(state.profile.role==='technical_manager'){
       const links=await sb.from('patient_departments').select('patient_id').in('department_id',state.managerDepartments);
-      if(links.error){error=links.error;} else {const ids=[...new Set((links.data||[]).map(x=>x.patient_id))];if(ids.length){const r=await sb.from('patients').select('id,file_number,full_name,phone,sex,department_id,is_active,created_at').in('id',ids).order('created_at',{ascending:false}).limit(500);data=r.data;error=r.error;}else data=[];}
-    } else {const r=await sb.from('patients').select('id,file_number,full_name,phone,sex,department_id,is_active,created_at').order('created_at',{ascending:false}).limit(500);data=r.data;error=r.error;}
+      if(links.error){error=links.error;} else {const ids=[...new Set((links.data||[]).map(x=>x.patient_id))];if(ids.length){const r=await sb.from('patients').select('id,file_number,full_name,phone,sex,department_id,is_active,created_at').in('id',ids).order('created_at',{ascending:false}).limit(5000);data=r.data;error=r.error;}else data=[];}
+    } else {const r=await sb.from('patients').select('id,file_number,full_name,phone,sex,department_id,is_active,created_at').order('created_at',{ascending:false}).limit(5000);data=r.data;error=r.error;}
     if(error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل المرضى: ${esc(dbMsg(error))}</div><p class="muted small">قد تكون سياسة RLS أو أسماء الأعمدة بحاجة إلى مراجعة.</p>`;return;}
     state.patients=data||[];
     $('sectionBody').innerHTML=state.patients.length?`<div class="table-wrap"><table><thead><tr><th>كود المريض</th><th>اسم المريض</th><th>الهاتف</th><th>النوع</th><th>القسم الأساسي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${state.patients.map(p=>`<tr><td>${esc(p.file_number??'—')}</td><td>${esc(p.full_name)}</td><td>${esc(p.phone||'—')}</td><td>${esc(({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'—')}</td><td>${esc(deptName(p.department_id))}</td><td><span class="badge">${p.is_active===false?'غير نشط':'نشط'}</span></td><td><div class="toolbar"><button class="btn secondary" data-open-patient="${esc(p.id)}" type="button">فتح الملف</button>${isRole('admin','secretary')?`<button class="btn ghost" data-edit-patient="${esc(p.id)}" type="button">تعديل</button>`:''}${isAdmin()?`<button class="btn danger" data-delete="patient" data-id="${esc(p.id)}" data-name="${esc(p.full_name)}" type="button">حذف</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد ملفات مرضى حتى الآن. يمكنك إضافة أول مريض.</div>';
@@ -1271,7 +1357,7 @@ async function ensureSupabaseLoaded(){
   }
   async function voidPackagePaymentById(paymentId,after){
     if(!isAdmin()){alert('حذف الدفعات متاح للمدير الإداري فقط.');return;}
-    const reason=prompt('اكتب سبب حذف دفعة الباقة (مطلوب):');
+    const reason=await askReason('سبب حذف دفعة الباقة',{title:'حذف دفعة باقة'});
     if(reason===null)return;
     if(reason.trim().length<3){alert('سبب الحذف يجب ألا يقل عن 3 أحرف.');return;}
     if(!confirm('الحذف هنا محاسبي: سيتم تسجيل قيد عكسي وإلغاء الدفعة من إجمالي المدفوع، مع الاحتفاظ بسجلها. لا يمكن الحذف بعد استخدام جلسات من الباقة. هل تريد المتابعة؟'))return;
@@ -1287,11 +1373,11 @@ async function ensureSupabaseLoaded(){
     const actions=`<button class="btn secondary" id="backFromPatientFile" type="button">رجوع</button>${isRole('admin','secretary')?'<button class="btn" id="editFromPatientFile" type="button">تعديل الملف</button>':''}`;
     const wire=()=>{$('backFromPatientFile')?.addEventListener('click',()=>showPage(backTo));$('editFromPatientFile')?.addEventListener('click',()=>patientForm(null,patientId));};
     setPage('ملف المريض','<div class="empty">جارٍ تحميل ملف المريض…</div>',actions);wire();
-    let aq=sb.from('sanad_calendar_appointments').select('id,department_id,therapist_id,appointment_at,duration_minutes,status,appointment_type,package_id,session_price,collected_amount,payment_method').eq('patient_id',patientId).order('appointment_at',{ascending:false}).limit(500);
+    let aq=sb.from('sanad_calendar_appointments').select('id,department_id,therapist_id,appointment_at,duration_minutes,status,appointment_type,package_id,session_price,collected_amount,payment_method').eq('patient_id',patientId).order('appointment_at',{ascending:false}).limit(3000);
     if(state.profile.role==='technical_manager')aq=aq.in('department_id',state.managerDepartments);
     const none={data:[],error:null};
     const clinicalEnabled=['admin','technical_manager','therapist'].includes(state.profile.role);
-    let clinicalSessionsQuery=sb.from('therapy_sessions').select('id,department_id,session_date,duration_minutes,treatment_provided,patient_response,home_program,therapist_id,calendar_appointment_id,voided_at,void_reason').eq('patient_id',patientId).order('session_date',{ascending:false}).limit(300);
+    let clinicalSessionsQuery=sb.from('therapy_sessions').select('id,department_id,session_date,duration_minutes,treatment_provided,patient_response,home_program,therapist_id,calendar_appointment_id,voided_at,void_reason').eq('patient_id',patientId).order('session_date',{ascending:false}).limit(2000);
     if(['technical_manager','therapist'].includes(state.profile.role))clinicalSessionsQuery=clinicalSessionsQuery.in('department_id',state.managerDepartments);
     const [pRes,lRes,aRes,kRes,payRes,medicalRes,sessionsRes,accountChargesRes,accountReceiptsRes,refundsRes]=await Promise.all([
       sb.from('patients').select('id,file_number,full_name,phone,sex,department_id,date_of_birth,guardian_name,address,notes,is_active,created_at').eq('id',patientId).maybeSingle(),
@@ -1627,7 +1713,7 @@ async function ensureSupabaseLoaded(){
   }
   async function cancelAppointment(id){
     if(!isRole('admin','secretary','receptionist'))return;
-    const reason=prompt('اكتب سبب الاعتذار أو الإلغاء (اختياري):','اعتذار المريض');
+    const reason=await askReason('سبب الاعتذار أو الإلغاء (اختياري)',{title:'إلغاء الموعد',required:false,value:'اعتذار المريض',danger:false});
     if(reason===null)return;
     if(!confirm('تأكيد إلغاء الموعد؟ سيتم تطبيق سياسة الاعتذار تلقائيًا وتسجيل هل يُحسب الاعتذار أم لا.'))return;
     const {data,error}=await sb.rpc('sanad_cancel_appointment_with_policy',{p_appointment_id:id,p_reason:reason.trim()||null});
@@ -1641,7 +1727,7 @@ async function ensureSupabaseLoaded(){
     try{await refreshCalendarTherapists();}catch(e){setPage('إضافة موعد',`<div class="notice error">${esc(e.message)}</div>`);return;}
     let existing=null;
     if(editId){const {data,error}=await sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,appointment_at,duration_minutes,status,notes,appointment_type,package_id,session_price,assessment_price').eq('id',editId).maybeSingle();if(error||!data){setPage('تعديل الموعد',`<div class="notice error">تعذر تحميل الموعد: ${esc(error?.message||'الموعد غير موجود')}</div>`);return;}existing=data;}
-    const pRes=await sb.from('patients').select('id,full_name,department_id,sex').eq('is_active',true).order('full_name').limit(1000);
+    const pRes=await sb.from('patients').select('id,full_name,department_id,sex').eq('is_active',true).order('full_name').limit(5000);
     if(pRes.error){setPage('إضافة موعد',`<div class="notice error">تعذر تحميل قائمة المرضى: ${esc(dbMsg(pRes.error))}</div>`);return;}
     const patients=pRes.data||[];
     const roomsRes=await sb.from('sanad_rooms').select('id,name,department_id').eq('is_active',true).order('name');
@@ -2183,7 +2269,7 @@ async function ensureSupabaseLoaded(){
     if(!isRole('admin','secretary')){setPage('الباقات والتحصيل','<div class="notice error">إدارة الباقات والتحصيل متاحة للمدير الإداري والسكرتارية فقط.</div>');return;}
     setPage('الباقات والتحصيل','<div class="empty">جارٍ تحميل الباقات…</div>','<button class="btn" id="addPackageBtn" type="button">+ إنشاء باقة جديدة</button>');
     $('addPackageBtn')?.addEventListener('click',packageForm);
-    const {data,error}=await sb.from('sanad_package_summary').select('*').order('purchased_at',{ascending:false}).limit(500);
+    const {data,error}=await sb.from('sanad_package_summary').select('*').order('purchased_at',{ascending:false}).limit(3000);
     if(error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل الباقات: ${esc(dbMsg(error))}</div><p class="muted small">تأكد من صلاحيات قراءة الباقات وView الملخص.</p>`;return;}
     const rows=data||[];
     let activeApprovals=[];
@@ -2201,12 +2287,12 @@ async function ensureSupabaseLoaded(){
     $('sectionBody').querySelectorAll('[data-package-settle]').forEach(b=>b.addEventListener('click',()=>packageSettlementForm(b.dataset.packageSettle)));
     $('sectionBody').querySelectorAll('[data-package-history]').forEach(b=>b.addEventListener('click',()=>packagePaymentHistory(b.dataset.packageHistory)));
     $('sectionBody').querySelectorAll('[data-edit-package]').forEach(b=>b.addEventListener('click',()=>editPackageForm(b.dataset.editPackage)));
-    $('sectionBody').querySelectorAll('[data-approve-package]').forEach(b=>b.addEventListener('click',async()=>{const reason=prompt('اكتب سبب موافقة المدير على استخدام هذه الباقة قبل سدادها بالكامل:');if(reason===null)return;if(reason.trim().length<3){alert('يجب كتابة سبب واضح لا يقل عن 3 أحرف.');return;}b.disabled=true;const result=await sb.rpc('sanad_approve_package_usage_before_full_payment',{p_package_id:b.dataset.approvePackage,p_reason:reason.trim()});if(result.error){b.disabled=false;alert('تعذر اعتماد الباقة: '+dbMsg(result.error));return;}alert('تم تسجيل موافقة المدير لهذه الباقة.');await packagesPage();}));
-    $('sectionBody').querySelectorAll('[data-revoke-package-approval]').forEach(b=>b.addEventListener('click',async()=>{const reason=prompt('اكتب سبب إلغاء موافقة استخدام الباقة:');if(reason===null)return;if(reason.trim().length<3){alert('يجب كتابة سبب واضح لا يقل عن 3 أحرف.');return;}b.disabled=true;const result=await sb.rpc('sanad_revoke_package_usage_approval',{p_approval_id:b.dataset.revokePackageApproval,p_reason:reason.trim()});if(result.error){b.disabled=false;alert('تعذر إلغاء الموافقة: '+dbMsg(result.error));return;}alert('تم إلغاء الموافقة.');await packagesPage();}));
+    $('sectionBody').querySelectorAll('[data-approve-package]').forEach(b=>b.addEventListener('click',async()=>{const reason=await askReason('سبب موافقة المدير على استخدام هذه الباقة قبل سدادها بالكامل',{title:'موافقة استخدام الباقة',danger:false});if(reason===null)return;if(reason.trim().length<3){alert('يجب كتابة سبب واضح لا يقل عن 3 أحرف.');return;}b.disabled=true;const result=await sb.rpc('sanad_approve_package_usage_before_full_payment',{p_package_id:b.dataset.approvePackage,p_reason:reason.trim()});if(result.error){b.disabled=false;alert('تعذر اعتماد الباقة: '+dbMsg(result.error));return;}alert('تم تسجيل موافقة المدير لهذه الباقة.');await packagesPage();}));
+    $('sectionBody').querySelectorAll('[data-revoke-package-approval]').forEach(b=>b.addEventListener('click',async()=>{const reason=await askReason('سبب إلغاء موافقة استخدام الباقة',{title:'إلغاء الموافقة'});if(reason===null)return;if(reason.trim().length<3){alert('يجب كتابة سبب واضح لا يقل عن 3 أحرف.');return;}b.disabled=true;const result=await sb.rpc('sanad_revoke_package_usage_approval',{p_approval_id:b.dataset.revokePackageApproval,p_reason:reason.trim()});if(result.error){b.disabled=false;alert('تعذر إلغاء الموافقة: '+dbMsg(result.error));return;}alert('تم إلغاء الموافقة.');await packagesPage();}));
   }
   async function packageForm(){
     if(!isRole('admin','secretary'))return;
-    const [pRes]=await Promise.all([sb.from('patients').select('id,full_name,department_id').eq('is_active',true).order('full_name').limit(1000)]);
+    const [pRes]=await Promise.all([sb.from('patients').select('id,full_name,department_id').eq('is_active',true).order('full_name').limit(5000)]);
     if(pRes.error){setPage('إنشاء باقة',`<div class="notice error">تعذر تحميل المرضى: ${esc(dbMsg(pRes.error))}</div>`);return;}
     const packagePatients=pRes.data||[];
     const depts=state.departments;
@@ -2283,22 +2369,21 @@ async function ensureSupabaseLoaded(){
     const used=Number(p.used_sessions||0);
     const sessionValue=used*Number(p.session_price||0);
     const refund=Math.max(0,Math.round((paid-sessionValue)*100)/100);
-    const reason=prompt('أنت على وشك إلغاء الباقة وتثبيت تسويتها. اكتب سبب التسوية (مطلوب):');
-    if(reason===null)return;
-    if(reason.trim().length<3){alert('سبب التسوية يجب ألا يقل عن 3 أحرف.');return;}
+    const form=await askForm({title:'تسوية الباقة وإلغاؤها',danger:true,submitLabel:'متابعة',
+      intro:'سيتم إلغاء الباقة وتثبيت تسويتها.'+(refund>0?' المبلغ المستحق للرد: '+money(refund)+'.':' لا يوجد مبلغ مستحق للرد.'),
+      fields:[{name:'reason',label:'سبب التسوية',type:'textarea',required:true,min:3}].concat(refund>0?[
+        {name:'method',label:'طريقة رد المبلغ',type:'select',required:true,options:[['','اختر الطريقة…'],['cash','نقدي'],['card','بطاقة'],['transfer','تحويل'],['other','أخرى']]},
+        {name:'reference',label:'الرقم المرجعي لعملية الرد (اختياري)',type:'text'},
+        {name:'proof',label:'وصف إثبات رد المبلغ (مطلوب لو مفيش رقم مرجعي، 5 أحرف على الأقل)',type:'textarea'}]:[]),
+      validate:v=>(refund>0&&!v.reference&&(v.proof||'').length<5)?'اكتب رقمًا مرجعيًا أو وصف إثبات لا يقل عن 5 أحرف.':''});
+    if(!form)return;
+    const reason=form.reason;
     let method=null,reference=null,proof=null;
     if(refund>0){
-      const methodLabel=prompt('طريقة رد المبلغ: اكتب cash أو card أو transfer أو other');
-      if(methodLabel===null)return;
-      method=methodLabel.trim().toLowerCase();
+      method=form.method;
       if(!['cash','card','transfer','other'].includes(method)){alert('طريقة الرد غير صحيحة.');return;}
-      reference=prompt('الرقم المرجعي لعملية الرد (اختياري، اتركه فارغًا لإدخال وصف إثبات):');
-      if(reference===null)return;
-      if(!reference.trim()){
-        proof=prompt('اكتب وصف إثبات رد المبلغ (5 أحرف على الأقل):');
-        if(proof===null)return;
-        if(proof.trim().length<5){alert('وصف الإثبات يجب ألا يقل عن 5 أحرف.');return;}
-      }
+      reference=form.reference||null;
+      proof=reference?null:form.proof;
       if(!confirm('تأكيد نهائي: هل تم رد مبلغ '+money(refund)+' فعليًا بطريقة '+({cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'}[method])+'؟\n\nسيتم إلغاء الباقة وتسجيل حركة الرد.'))return;
     }else if(!confirm('لا يوجد مبلغ مستحق للرد. سيتم توثيق التسوية وإلغاء الباقة دون حركة مالية. هل تريد المتابعة؟'))return;
     const button=$('executePackageSettlement');
@@ -2333,7 +2418,7 @@ async function ensureSupabaseLoaded(){
     $('backPackages').addEventListener('click',packagesPage);
     $('sectionBody').querySelectorAll('[data-void-package-payment]').forEach(btn=>btn.addEventListener('click',async()=>{
       const paymentId=btn.dataset.voidPackagePayment;
-      const reason=prompt('اكتب سبب حذف دفعة الباقة (مطلوب):');
+      const reason=await askReason('سبب حذف دفعة الباقة',{title:'حذف دفعة باقة'});
       if(reason===null)return;
       if(reason.trim().length<3){alert('سبب الإلغاء يجب ألا يقل عن 3 أحرف.');return;}
       if(!confirm('سيتم تسجيل قيد عكسي وإلغاء الدفعة من إجمالي المدفوع، مع الاحتفاظ بسجلها. لا يمكن الإلغاء بعد استخدام جلسات من الباقة. هل تريد المتابعة؟'))return;
@@ -2418,7 +2503,7 @@ async function ensureSupabaseLoaded(){
   }
   async function voidFinancialEntry(id,returnTo='daily'){
     if(!isAdmin()){alert('إلغاء الحركات المالية متاح للمدير الإداري فقط.');return;}
-    const reason=prompt('اكتب سبب حذف الحركة المالية (مطلوب):');
+    const reason=await askReason('سبب حذف الحركة المالية',{title:'حذف حركة مالية'});
     if(!reason||reason.trim().length<3){alert('لم يتم الحذف. اكتب سببًا واضحًا لا يقل عن 3 أحرف.');return;}
     if(!confirm('الحذف هنا محاسبي: سيتم إنشاء قيد عكسي يشيل المبلغ من الإيرادات/المصروفات، وتظهر الحركة الأصلية كملغاة مع سبب الحذف للمراجعة. هل تريد المتابعة؟'))return;
     const result=await sb.rpc('sanad_void_financial_entry',{p_entry_id:id,p_reason:reason.trim()});
