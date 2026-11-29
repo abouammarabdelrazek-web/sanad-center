@@ -1539,6 +1539,111 @@ async function ensureSupabaseLoaded(){
     if(Number.isNaN(d.getTime()))return 'وقت غير محدد';
     return d.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'});
   }
+  /* جدول الأسبوع لكل دكتور: الأيام أعمدة (من السبت) والوقت صفوف، والموعد كتلة بطول مدته */
+  const WG_HOUR_PX=96;
+  const WG_CSS=`
+.wg-scroll{overflow-x:auto;border:1px solid #E3EAF0;border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch}
+.wg{min-width:820px;direction:rtl}
+.wg-body{padding-top:9px}.wg-head,.wg-body{display:grid;grid-template-columns:64px repeat(7,minmax(112px,1fr))}
+.wg-head{background:#102B46;color:#fff;position:sticky;top:0}
+.wg-corner,.wg-dayh{padding:8px 6px;text-align:center;border-left:1px solid rgba(255,255,255,.14);font-size:12px;line-height:1.5}
+.wg-corner{position:sticky;right:0;background:#102B46;z-index:3;display:flex;align-items:center;justify-content:center}
+.wg-dayh b{display:block;font-size:13px}.wg-dayh span{opacity:.85}.wg-dayh small{display:block;opacity:.7;font-size:11px}
+.wg-dayh.today{background:#13A6A6}
+.wg-times{position:sticky;right:0;z-index:2;background:#F4F7FA;border-left:1px solid #E3EAF0;position:relative}
+.wg-times span{position:absolute;right:0;left:0;text-align:center;font-size:11px;color:#708294;transform:translateY(-50%)}
+.wg-times{position:sticky}
+.wg-col{position:relative;border-left:1px solid #E3EAF0;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--hp) - 1px),#E3EAF0 calc(var(--hp) - 1px),#E3EAF0 var(--hp));background-color:#fff}
+.wg-col.today{background-color:#F3FBFB}
+.wg-col.off{background-color:#fafbfc}
+.wg-ev{position:absolute;box-sizing:border-box;overflow:hidden;border-radius:7px;border:1px solid #9ADCDC;border-right:4px solid #13A6A6;background:#E6F7F6;color:#0d3b4a;padding:3px 6px;font-size:11.5px;line-height:1.35;text-align:right;cursor:default;margin:0 1px}
+.wg-ev[data-act]{cursor:pointer}
+.wg-ev:hover{box-shadow:0 4px 12px rgba(16,43,70,.18);z-index:4}
+.wg-ev span{display:block}.wg-ev b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wg-ev .t{font-size:10.5px;color:#456;white-space:nowrap}
+.wg-ev .m{font-size:10.5px;color:#58707f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wg-ev.done{background:#E8F6EE;border-color:#A9D9BD;border-right-color:#1c8a4f}
+.wg-ev.assess{background:#FFF6E0;border-color:#F0D58C;border-right-color:#C98A00}
+.wg-ev.cancelled,.wg-ev.no_show{background:#F1F3F5;border-color:#D5DBE0;border-right-color:#9AA5AF;color:#7b8794}
+.wg-ev.cancelled b,.wg-ev.no_show b{text-decoration:line-through}
+.wg-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#58707f;margin:6px 0 10px}
+.wg-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:5px;vertical-align:-2px;border:1px solid #9ADCDC;background:#E6F7F6}
+.wg-legend i.done{background:#E8F6EE;border-color:#A9D9BD}.wg-legend i.assess{background:#FFF6E0;border-color:#F0D58C}.wg-legend i.cancelled{background:#F1F3F5;border-color:#D5DBE0}
+.wg-table{width:100%;border-collapse:collapse;font-size:13px}.wg-table th{background:#102B46;color:#fff;padding:9px 8px;text-align:right;font-size:12px;white-space:nowrap}.wg-table td{padding:9px 8px;border-bottom:1px solid #E3EAF0;vertical-align:middle}.wg-table tr.done td{background:#F3FAF6}.wg-table tr.cancelled td{background:#F6F7F8;color:#7b8794}.wg-table .nowrap{white-space:nowrap}@media(max-width:600px){.calendar-date-nav{display:flex;flex-wrap:wrap;gap:6px;width:100%}.calendar-date-nav .btn{flex:1 1 auto;white-space:nowrap;padding:9px 8px}.calendar-date-nav .wg-seg{flex:1 1 100%}.wg-seg button{flex:1;white-space:nowrap}.wg-table{font-size:12px}}
+.wg-seg{display:inline-flex;border:1px solid #CFE0E5;border-radius:10px;overflow:hidden}
+.wg-seg button{border:0;background:#fff;padding:8px 14px;color:#0B6578;font-weight:600}
+.wg-seg button.on{background:#102B46;color:#fff}
+@media print{.wg-scroll{overflow:visible;border:1px solid #888}.wg{min-width:0}.wg-head{background:#102B46!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.wg-ev,.wg-dayh.today,.wg-col,.wg-times{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+`;
+  (function(){const st=document.createElement('style');st.id='wgStyle';st.textContent=WG_CSS;document.head.appendChild(st);})();
+  function weekStartOf(day){
+    const d=new Date(String(day)+'T12:00:00Z');
+    if(Number.isNaN(d.getTime()))return cairoDateString();
+    return addDays(String(day),-((d.getUTCDay()+1)%7));
+  }
+  function wgMinutes(v){const t=cairoLocalInput(v);return t?Number(t.slice(11,13))*60+Number(t.slice(14,16)):0;}
+  function wgLayout(events){
+    /* توزيع المواعيد المتداخلة جنبًا إلى جنب */
+    const ev=events.slice().sort((a,b)=>a.s-b.s||a.e-b.e);
+    let cluster=[],lanes=[],clusterEnd=-1;
+    const flush=()=>{cluster.forEach(x=>{x.lanes=lanes.length;});cluster=[];lanes=[];clusterEnd=-1;};
+    for(const x of ev){
+      if(cluster.length&&x.s>=clusterEnd)flush();
+      let i=lanes.findIndex(end=>end<=x.s);
+      if(i<0){i=lanes.length;lanes.push(0);}
+      lanes[i]=x.e;x.lane=i;cluster.push(x);clusterEnd=Math.max(clusterEnd,x.e);
+    }
+    flush();
+    return ev;
+  }
+  function wgRange(allRows){
+    let lo=24*60,hi=0;
+    allRows.forEach(a=>{const s=wgMinutes(a.appointment_at);const dur=Math.max(5,Number(a.duration_minutes||45));const e=Math.min(24*60,s+dur);lo=Math.min(lo,s);hi=Math.max(hi,e);});
+    if(lo>hi){lo=9*60;hi=17*60;}
+    lo=Math.floor(lo/60)*60;hi=Math.ceil(hi/60)*60;
+    if(hi-lo<6*60)hi=Math.min(24*60,lo+6*60);
+    return {lo,hi};
+  }
+  function weekGridHtml(doctorRows,weekStart,range,{editable=false,hourPx=WG_HOUR_PX}={}){
+    const days=[0,1,2,3,4,5,6].map(i=>addDays(weekStart,i));
+    const today=cairoDateString();
+    const px=hourPx/60,H=Math.round((range.hi-range.lo)*px);
+    const byDay=new Map(days.map(d=>[d,[]]));
+    doctorRows.forEach(a=>{
+      const key=cairoLocalInput(a.appointment_at).slice(0,10);if(!byDay.has(key))return;
+      const s=wgMinutes(a.appointment_at);const dur=Math.max(5,Number(a.duration_minutes||45));
+      byDay.get(key).push({a,s,e:Math.min(24*60,s+dur)});
+    });
+    const hours=[];for(let m=range.lo;m<=range.hi;m+=60)hours.push(m);
+    const hh=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+    const head=days.map(d=>{
+      const dt=new Date(d+'T12:00:00Z');
+      const name=dt.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',timeZone:'UTC'});
+      const cnt=byDay.get(d).filter(x=>!['cancelled','no_show'].includes(x.a.status)).length;
+      return `<div class="wg-dayh${d===today?' today':''}"><b>${esc(name)}</b><span>${esc(d.slice(8,10)+'/'+d.slice(5,7))}</span><small>${cnt?cnt+' موعد':'—'}</small></div>`;
+    }).join('');
+    const cols=days.map(d=>{
+      const evs=wgLayout(byDay.get(d)).map(x=>{
+        const a=x.a,top=Math.round((x.s-range.lo)*px),h=Math.max(hourPx<60?20:34,Math.round((x.e-x.s)*px)-2);
+        const w=100/x.lanes,right=x.lane*w;
+        const cls=a.status==='cancelled'?'cancelled':a.status==='no_show'?'no_show':a.status==='completed'?'done':a.appointment_type==='assessment'?'assess':'';
+        const act=editable&&a.status!=='completed'?` data-act="edit" data-id="${esc(a.id)}" tabindex="0" role="button"`:'';
+        const name=a.patients?.full_name||a.patient_name||'—';
+        const meta=[deptName(a.department_id),a.appointment_type==='assessment'?'كشف':'',a.package_id?'باقة':''].filter(Boolean).join(' · ');
+        const title=`${name} — ${hh(x.s)} إلى ${hh(x.e)} — ${statusName(a.status)}${meta?' — '+meta:''}`;
+        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b><span class="t">${hh(x.s)} – ${hh(x.e)}</span>${h>=70?`<span class="m">${esc(meta)}</span>`:''}</div>`;
+      }).join('');
+      return `<div class="wg-col${d===today?' today':''}" style="height:${H}px;--hp:${hourPx}px">${evs}</div>`;
+    }).join('');
+    const times=hours.map(m=>`<span style="top:${Math.round((m-range.lo)*px)}px">${hh(m)}</span>`).join('');
+    return `<div class="wg-scroll"><div class="wg" role="table" aria-label="جدول الأسبوع"><div class="wg-head"><div class="wg-corner">الوقت</div>${head}</div><div class="wg-body"><div class="wg-times" style="height:${H}px">${times}</div>${cols}</div></div></div>`;
+  }
+  function weekGridPrintWindow(win,title,subtitle,doctors,weekStart,range){
+    const sections=doctors.map(d=>`<section class="pg"><h2>${esc(d.name)}</h2><p>${esc(subtitle)}</p>${weekGridHtml(d.rows,weekStart,range,{editable:false,hourPx:Math.max(40,Math.min(96,Math.floor(500/((range.hi-range.lo)/60))))})}</section>`).join('');
+    win.document.open();
+    win.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:0;padding:14px;color:#111}h2{text-align:center;margin:0 0 4px}p{text-align:center;margin:0 0 10px;color:#444;font-size:12px}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto}@page{size:A4 landscape;margin:8mm}${WG_CSS}</style></head><body>${sections||'<p>لا توجد مواعيد في هذا الأسبوع.</p>'}<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>`);
+    win.document.close();
+  }
   async function appointmentsPage(){
     if(!isRole('admin','secretary','receptionist','technical_manager')){setPage('المواعيد والجلسات','<div class="notice error">غير مصرح لك بفتح جداول المواعيد.</div>');return;}
     if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(e){console.warn('تعذر تحميل المعالجين',e);}}
@@ -1548,13 +1653,21 @@ async function ensureSupabaseLoaded(){
     const canManage=isRole('admin','secretary','receptionist');
     const label=new Date(day+'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});
     const isToday=day===cairoDateString();
+    const view=state.calendarView==='day'?'day':'week';
+    const weekStart=weekStartOf(day);
+    const weekEndDay=addDays(weekStart,6);
+    const fmtShort=d=>d.slice(8,10)+'/'+d.slice(5,7);
+    const periodLabel=view==='week'?`الأسبوع من ${fmtShort(weekStart)} إلى ${fmtShort(weekEndDay)} (${weekEndDay.slice(0,4)})`:label;
     const addBtn='<button class="btn" id="addApptBtn" type="button">+ إضافة موعد</button>';
-    setPage('المواعيد والجلسات',`<div class="calendar-simple-toolbar"><div class="calendar-date-nav"><button class="btn secondary" id="prevScheduleDay" type="button">▶ السابق</button><button class="btn ${isToday?'':'ghost'}" id="todaySchedule" type="button">اليوم</button><button class="btn secondary" id="nextScheduleDay" type="button">التالي ◀</button></div><div class="toolbar"><button class="btn secondary" id="printDailySign" type="button">طباعة كشف اليوم والتوقيع</button><button class="btn secondary" id="printRoomGrid" type="button">طباعة جريد الغرف</button><button class="btn secondary" id="printWeeklyDoctor" type="button">طباعة أسبوع الدكتور</button></div><label class="calendar-date-label">التاريخ <input id="scheduleAnchorDate" type="date" value="${day}"></label></div><div id="calendarArchiveNote"></div><div class="calendar-summary" id="scheduleSummary">${esc(label)} — جارٍ التحميل…</div><div class="field" style="max-width:360px;margin:12px 0"><label for="scheduleDoctorFilter">عرض جدول الدكتور</label><select id="scheduleDoctorFilter"><option value="all">كل الدكاترة</option></select></div><div class="calendar-appointments" id="calendarList"></div>`,canManage?addBtn:'');
+    setPage('المواعيد والجلسات',`<div class="calendar-simple-toolbar"><div class="calendar-date-nav"><div class="wg-seg" role="group" aria-label="طريقة العرض"><button type="button" id="viewWeek" class="${view==='week'?'on':''}">أسبوع</button><button type="button" id="viewDay" class="${view==='day'?'on':''}">يوم</button></div><button class="btn secondary" id="prevScheduleDay" type="button">▶ ${view==='week'?'الأسبوع السابق':'السابق'}</button><button class="btn ${isToday?'':'ghost'}" id="todaySchedule" type="button">${view==='week'?'هذا الأسبوع':'اليوم'}</button><button class="btn secondary" id="nextScheduleDay" type="button">${view==='week'?'الأسبوع التالي':'التالي'} ◀</button></div><div class="toolbar"><button class="btn secondary" id="printDailySign" type="button">طباعة كشف اليوم والتوقيع</button><button class="btn secondary" id="printRoomGrid" type="button">طباعة جريد الغرف</button><button class="btn secondary" id="printWeeklyDoctor" type="button">طباعة أسبوع الدكتور</button></div><label class="calendar-date-label">التاريخ <input id="scheduleAnchorDate" type="date" value="${day}"></label></div><div id="calendarArchiveNote"></div><div class="calendar-summary" id="scheduleSummary">${esc(periodLabel)} — جارٍ التحميل…</div><div class="field" style="max-width:360px;margin:12px 0"><label for="scheduleDoctorFilter">عرض جدول الدكتور</label><select id="scheduleDoctorFilter"><option value="all">كل الدكاترة</option></select></div><div class="calendar-appointments" id="calendarList"></div>`,canManage?addBtn:'');
     const list=$('calendarList');
     const goDay=value=>{if(!value)return;state.calendarDate=value;appointmentsPage();};
     $('scheduleAnchorDate').addEventListener('change',e=>goDay(e.target.value));
-    $('prevScheduleDay').addEventListener('click',()=>goDay(addDays(day,-1)));
-    $('nextScheduleDay').addEventListener('click',()=>goDay(addDays(day,1)));
+    const step=view==='week'?7:1;
+    $('prevScheduleDay').addEventListener('click',()=>goDay(addDays(day,-step)));
+    $('nextScheduleDay').addEventListener('click',()=>goDay(addDays(day,step)));
+    $('viewWeek').addEventListener('click',()=>{state.calendarView='week';appointmentsPage();});
+    $('viewDay').addEventListener('click',()=>{state.calendarView='day';appointmentsPage();});
     $('todaySchedule').addEventListener('click',()=>goDay(cairoDateString()));
     $('addApptBtn')?.addEventListener('click',()=>appointmentForm());
     const printDocument=(win,title,subtitle,items)=>{
@@ -1570,25 +1683,22 @@ async function ensureSupabaseLoaded(){
       const assigned=rows.filter(a=>a.room_id||a.sanad_rooms?.name);
       printDocument(win,'جريد الغرف اليومي',label,assigned);
     });
-    $('printWeeklyDoctor')?.addEventListener('click',async()=>{
+    $('printWeeklyDoctor')?.addEventListener('click',()=>{
       const doctorId=$('scheduleDoctorFilter').value;
-      if(doctorId==='all'){alert('اختر دكتورًا محددًا من قائمة عرض جدول الدكتور أولًا.');return;}
       const win=window.open('','_blank');if(!win){alert('اسمح بفتح النوافذ المنبثقة للطباعة.');return;}
-      win.document.write('<p dir="rtl">جارٍ تجهيز كشف الأسبوع…</p>');
-      const start=cairoDayBounds(day).start,end=cairoDayBounds(addDays(day,7)).start;
-      let query=sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,appointment_at,appointment_end_at,duration_minutes,status,appointment_type,patients(full_name)').eq('therapist_id',doctorId).gte('appointment_at',start).lt('appointment_at',end).order('appointment_at',{ascending:true}).limit(500);
-      const {data,error}=await query;
-      if(error){win.close();alert('تعذر تحميل جدول الأسبوع: '+dbMsg(error));return;}
-      printDocument(win,'جدول الدكتور الأسبوعي',`من ${day} إلى ${addDays(day,6)} — ${staffName(doctorId)}`,data||[]);
+      const ids=doctorId==='all'?[...new Set(weekRows.map(a=>a.therapist_id))]:[doctorId];
+      const docs=ids.map(id=>({name:id?staffName(id):'دكتور غير محدد',rows:weekRows.filter(a=>a.therapist_id===id)})).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+      weekGridPrintWindow(win,'جدول الأسبوع للدكتور',`${periodLabel} | مركز سند للعلاج الطبيعي والتأهيل`,docs,weekStart,wgRange(weekRows));
     });
-    const bounds=cairoDayBounds(day);
-    let q=sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status,notes,appointment_type,package_id,session_price,collected_amount,patients(full_name),sanad_rooms(name)').gte('appointment_at',bounds.start).lt('appointment_at',bounds.end).order('appointment_at',{ascending:true}).limit(500);
+    const bounds={start:cairoDayBounds(weekStart).start,end:cairoDayBounds(addDays(weekStart,7)).start};
+    let q=sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status,notes,appointment_type,package_id,session_price,collected_amount,patients(full_name),sanad_rooms(name)').gte('appointment_at',bounds.start).lt('appointment_at',bounds.end).order('appointment_at',{ascending:true}).limit(2000);
     if(state.profile.role==='technical_manager'&&state.managerDepartments.length)q=q.in('department_id',state.managerDepartments);
     const [apptRes,reviewRes]=await Promise.all([q,sb.from('sanad_monthly_schedule_reviews').select('month_start,status,reviewed_at').eq('month_start',monthStart).maybeSingle()]);
     // لو المستخدم انتقل ليوم آخر أو صفحة أخرى أثناء التحميل، لا نرسم نتيجة قديمة
     if(!list.isConnected)return;
-    if(apptRes.error){$('scheduleSummary').textContent=label;list.innerHTML=`<div class="notice error">تعذر تحميل المواعيد: ${esc(dbMsg(apptRes.error))}</div>`;return;}
-    const rows=apptRes.data||[];
+    if(apptRes.error){$('scheduleSummary').textContent=periodLabel;list.innerHTML=`<div class="notice error">تعذر تحميل المواعيد: ${esc(dbMsg(apptRes.error))}</div>`;return;}
+    const weekRows=apptRes.data||[];
+    const rows=view==='week'?weekRows:weekRows.filter(a=>cairoLocalInput(a.appointment_at).slice(0,10)===day);
     const archived=reviewRes.data?.status==='reviewed';
     const editable=canManage&&!archived;
     state.appointments=rows;
@@ -1597,7 +1707,7 @@ async function ensureSupabaseLoaded(){
     $('addApptBtn')?.addEventListener('click',()=>appointmentForm());
     const cancelledCount=rows.filter(a=>a.status==='cancelled').length;
     const noShowCount=rows.filter(a=>a.status==='no_show').length;
-    $('scheduleSummary').textContent=`${label} — ${rows.length-cancelledCount-noShowCount} موعد${cancelledCount?` · ${cancelledCount} ملغي`:''}${noShowCount?` · ${noShowCount} لم يحضر`:''}`;
+    $('scheduleSummary').textContent=`${periodLabel} — ${rows.length-cancelledCount-noShowCount} موعد${cancelledCount?` · ${cancelledCount} ملغي`:''}${noShowCount?` · ${noShowCount} لم يحضر`:''}`;
     const doctorOptions=[...new Map(rows.map(a=>[a.therapist_id,{id:a.therapist_id,name:staffName(a.therapist_id)}])).values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));
     $('scheduleDoctorFilter').innerHTML='<option value="all">كل الدكاترة</option>'+doctorOptions.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join('');
     function renderDailyDoctorSchedules(){
@@ -1605,17 +1715,28 @@ async function ensureSupabaseLoaded(){
       const visible=selected==='all'?rows:rows.filter(a=>a.therapist_id===selected);
       const grouped=new Map();visible.forEach(a=>{const key=a.therapist_id||'unknown';if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(a);});
       const totals={completed:visible.filter(a=>a.status==='completed').length,scheduled:visible.filter(a=>a.status==='scheduled').length,cancelled:visible.filter(a=>a.status==='cancelled').length,no_show:visible.filter(a=>a.status==='no_show').length};
-      $('scheduleSummary').textContent=`${label} — ${visible.length} موعد | مكتمل: ${totals.completed} | مجدول: ${totals.scheduled} | ملغي: ${totals.cancelled} | لم يحضر: ${totals.no_show}`;
-      list.innerHTML=grouped.size?[...grouped.entries()].map(([doctorId,doctorRows])=>{
+      $('scheduleSummary').textContent=`${periodLabel} — ${visible.length} موعد | مكتمل: ${totals.completed} | مجدول: ${totals.scheduled} | ملغي: ${totals.cancelled} | لم يحضر: ${totals.no_show}`;
+      const rangeAll=wgRange(visible);
+      const legend='<div class="wg-legend"><span><i></i>مجدول</span><span><i class="done"></i>مكتمل</span><span><i class="assess"></i>كشف</span><span><i class="cancelled"></i>ملغي / لم يحضر</span>'+(editable?'<span>اضغط على الموعد للتعديل</span>':'')+'</div>';
+      const sortedGroups=[...grouped.entries()].sort((a,b)=>staffName(a[0]).localeCompare(staffName(b[0]),'ar'));
+      if(view==='week'){
+        list.innerHTML=grouped.size?legend+sortedGroups.map(([doctorId,doctorRows])=>{
+          const c=doctorRows.filter(a=>!['cancelled','no_show'].includes(a.status)).length;
+          return `<section class="panel" style="margin:12px 0"><div class="panel-head" style="flex-wrap:wrap"><h3>${esc(doctorId&&doctorId!=='unknown'?staffName(doctorId):'دكتور غير محدد')}</h3><span class="muted small">${c} موعد في الأسبوع</span></div><div class="panel-body" style="padding:10px">${weekGridHtml(doctorRows,weekStart,rangeAll,{editable})}</div></section>`;
+        }).join(''):'<div class="empty">لا توجد مواعيد في هذا الأسبوع.</div>';
+        return;
+      }
+      list.innerHTML=grouped.size?sortedGroups.map(([doctorId,doctorRows])=>{
         const counts={completed:doctorRows.filter(a=>a.status==='completed').length,scheduled:doctorRows.filter(a=>a.status==='scheduled').length,cancelled:doctorRows.filter(a=>a.status==='cancelled').length,no_show:doctorRows.filter(a=>a.status==='no_show').length};
         const cards=doctorRows.map(a=>{
           const start=new Date(a.appointment_at);const end=a.appointment_end_at?new Date(a.appointment_end_at):new Date(start.getTime()+Number(a.duration_minutes||45)*60000);
           const isAssess=a.appointment_type==='assessment';const open=a.status==='scheduled';let actions='';
           if(editable){if(open)actions+=isAssess?`<button class="btn secondary" data-act="assess" data-id="${esc(a.id)}" type="button">تأكيد إتمام الكشف</button>`:`<button class="btn secondary" data-act="complete" data-id="${esc(a.id)}" type="button">إتمام الجلسة</button>`;if(a.status!=='completed')actions+=`<button class="btn ghost" data-act="edit" data-id="${esc(a.id)}" type="button">تعديل</button>`;if(a.status==='scheduled'&&!isAssess)actions+=`<button class="btn ghost" data-act="noshow" data-id="${esc(a.id)}" type="button">لم يحضر</button>`;if(a.status==='scheduled')actions+=`<button class="btn danger" data-act="cancel" data-id="${esc(a.id)}" type="button">إلغاء</button>`;if(isRole('admin','secretary')&&a.status==='completed'&&!isAssess)actions+=`<button class="btn danger" data-act="reverse" data-id="${esc(a.id)}" type="button">تصحيح جلسة مكتملة</button>`;if(isAdmin()&&a.status!=='completed')actions+=`<button class="btn danger" data-delete="appointment" data-id="${esc(a.id)}" type="button">حذف</button>`;}
           const badgeClass=['cancelled','no_show'].includes(a.status)?'cancelled':'';const meta=[deptName(a.department_id),(a.duration_minutes??45)+' دقيقة',isAssess?'كشف':'جلسة علاجية',a.package_id?'ضمن باقة':''].filter(Boolean).map(esc).join(' · ');
-          return `<div class="calendar-appointment-card ${a.status==='cancelled'?'cancelled':a.status==='completed'?'done':''}"><div class="calendar-appointment-time">${cairoTime(start)} – ${cairoTime(end)}</div><div class="calendar-appointment-main"><strong>${esc(a.patients?.full_name||'—')}</strong><div class="calendar-appointment-meta">${meta}</div>${a.notes?`<div class="calendar-appointment-meta">${esc(a.notes)}</div>`:''}</div><div class="calendar-appointment-status"><span class="badge ${badgeClass}">${esc(statusName(a.status))}</span></div>${actions?`<div class="calendar-appointment-actions">${actions}</div>`:''}</div>`;
+          const rowCls=a.status==='cancelled'||a.status==='no_show'?'cancelled':a.status==='completed'?'done':'';
+          return `<tr class="wg-row ${rowCls}"><td class="nowrap"><b>${cairoTime(start)}</b> – ${cairoTime(end)}</td><td><strong>${esc(a.patients?.full_name||'—')}</strong>${a.notes?`<div class="muted small">${esc(a.notes)}</div>`:''}</td><td>${meta}</td><td><span class="badge ${badgeClass}">${esc(statusName(a.status))}</span></td><td>${actions?`<div class="calendar-appointment-actions">${actions}</div>`:''}</td></tr>`;
         }).join('');
-        return `<section class="panel" style="margin:12px 0"><div class="panel-head" style="flex-wrap:wrap"><h3>${esc(doctorRows[0]?.therapist_id?staffName(doctorRows[0].therapist_id):'دكتور غير محدد')}</h3><span class="muted small">مكتمل ${counts.completed} · مجدول ${counts.scheduled} · ملغي ${counts.cancelled} · لم يحضر ${counts.no_show}</span></div><div class="panel-body"><div class="calendar-appointments">${cards}</div></div></section>`;
+        return `<section class="panel" style="margin:12px 0"><div class="panel-head" style="flex-wrap:wrap"><h3>${esc(doctorRows[0]?.therapist_id?staffName(doctorRows[0].therapist_id):'دكتور غير محدد')}</h3><span class="muted small">مكتمل ${counts.completed} · مجدول ${counts.scheduled} · ملغي ${counts.cancelled} · لم يحضر ${counts.no_show}</span></div><div class="panel-body" style="padding:0"><div class="table-wrap"><table class="wg-table"><thead><tr><th>الوقت</th><th>المريض</th><th>التفاصيل</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>${cards}</tbody></table></div></div></section>`;
       }).join(''):'<div class="empty">لا توجد مواعيد لهذا الدكتور في هذا اليوم.</div>';
     }
     $('scheduleDoctorFilter').addEventListener('change',renderDailyDoctorSchedules);renderDailyDoctorSchedules();
