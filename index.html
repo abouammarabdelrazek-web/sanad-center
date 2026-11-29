@@ -470,6 +470,11 @@ async function ensureSupabaseLoaded(){
             <div class="field"><label>النسبة %</label><input name="percentage" type="number" min="0" max="100" step=".01" required></div>
             <div class="span-2"><button class="btn" type="submit">إضافة نسبة للقسم</button></div>
           </form>
+          <form id="expenseAllocateForm" class="form-grid" style="margin-top:14px">
+            <div class="field span-2"><label>المصروف المراد توزيعه</label><select name="expense_entry_id" id="expenseToAllocate" required><option value="">جارٍ تحميل المصروفات…</option></select></div>
+            <div class="field span-2"><label>مجموعة نسب التوزيع</label><select name="rule_name" id="expenseRuleName" required><option value="">اختر مجموعة مكتملة</option></select></div>
+            <div class="span-2"><button class="btn" type="submit">توزيع المصروف واعتماده</button></div>
+          </form>
           <div id="expenseRulesSummary" class="small muted">جارٍ تحميل نسب التوزيع…</div>
         </div>
         <div class="dept"><h4>6. قوالب واتساب</h4><p>قوالب التذكير والمتابعة والمديونية قابلة للتعديل. الإرسال الفعلي يتطلب فتح واتساب وموافقة المستخدم.</p>
@@ -520,6 +525,18 @@ async function ensureSupabaseLoaded(){
     }));
     const rules=await sb.from('sanad_department_expense_rules').select('rule_name,department_id,percentage').order('rule_name').order('department_id');
     const ruleRows=rules.data||[];
+    const ruleGroups=Object.entries(ruleRows.reduce((acc,x)=>{(acc[x.rule_name]??=[]).push(x);return acc;},{}));
+    $('expenseRuleName').innerHTML='<option value="">اختر مجموعة مكتملة</option>'+ruleGroups.filter(([name,items])=>items.reduce((s,x)=>s+Number(x.percentage),0)===100).map(([name])=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join('');
+    const expenses=await sb.from('financial_entries').select('id,amount,description,entry_date').eq('entry_type','expense').order('entry_date',{ascending:false}).limit(100);
+    $('expenseToAllocate').innerHTML='<option value="">اختر المصروف</option>'+(expenses.data||[]).map(x=>'<option value="'+x.id+'">'+esc((x.description||'مصروف')+' — '+money(x.amount)+' — '+dateTime(x.entry_date))+'</option>').join('');
+    $('expenseAllocateForm')?.addEventListener('submit',async e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget);
+      if(!confirm('سيتم اعتماد توزيع المصروف على الأقسام وفق النسب المحددة. هل تريد المتابعة؟'))return;
+      const {data,error}=await sb.rpc('sanad_allocate_expense_by_rule',{p_expense_entry_id:f.get('expense_entry_id'),p_rule_name:f.get('rule_name')});
+      if(error){alert('تعذر توزيع المصروف: '+error.message);return;}
+      alert('تم توزيع المصروف واعتماده بنجاح.');
+      advancedOperationsPage();
+    });
     $('expenseRulesSummary').innerHTML=rules.error?'تعذر تحميل النسب: '+esc(rules.error.message):ruleRows.length?Object.entries(ruleRows.reduce((acc,x)=>{(acc[x.rule_name]??=[]).push(x);return acc;},{})).map(([name,items])=>{const total=items.reduce((s,x)=>s+Number(x.percentage),0);return `<div class="manager-card"><b>${esc(name)}</b><div>المجموع: <b>${total.toFixed(2)}%</b> — ${total===100?'مكتمل ويمكن اعتماده':'يجب أن يساوي 100%'}</div><div>${items.map(x=>esc(state.departments.find(d=>d.id===x.department_id)?.name||x.department_id)+': '+Number(x.percentage).toFixed(2)+'%').join(' • ')}</div></div>`;}).join(''):'لا توجد نسب محفوظة بعد.';
     $('expenseRuleForm')?.addEventListener('submit',async e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
