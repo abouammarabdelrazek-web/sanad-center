@@ -431,10 +431,34 @@ async function ensureSupabaseLoaded(){
   }
 
   async function advancedOperationsPage(){
+    if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(e){console.warn('تعذر تحميل الأطباء للجدولة الذكية',e);}}
     setPage('التشغيل المتقدم',`
       <div class="notice success">تم تجهيز قاعدة البيانات الأساسية للوحدات التشغيلية الجديدة مع تفعيل RLS. هذه لوحة إعدادات أولية؛ لن يتم اعتماد أي جدول أو صرف مرتبات تلقائيًا.</div>
       <div class="dept-grid">
         <div class="dept"><h4>1. الجدولة الذكية</h4><p>تم تجهيز حفظ السيناريوهات الثلاثة وعناصر كل سيناريو وسجل المقارنة والاعتماد والتراجع. محرك اقتراح المواعيد وربطه بجدول الانتظار والطباعة يحتاج استكمال.</p></div>
+        <div class="dept"><h4>1. الجدولة الذكية — 3 سيناريوهات</h4>
+          <p>أضف الحالات لقائمة الانتظار وحدد يوم العمل وساعات المركز. النظام ينشئ 3 اقتراحات: أقل فراغ، توزيع أفضل للدكاترة، وأفضل التزام بالمواعيد المفضلة. لا يُضاف شيء للجدول الفعلي إلا بعد الاعتماد.</p>
+          <form id="smartHoursForm" class="form-grid">
+            <div class="field"><label>بداية العمل</label><input name="opening_time" type="time" value="09:00" required></div>
+            <div class="field"><label>نهاية العمل</label><input name="closing_time" type="time" value="21:00" required></div>
+            <div class="field"><label>الفاصل بين المواعيد (دقيقة)</label><input name="slot_interval_minutes" type="number" min="5" max="60" step="5" value="15" required></div>
+            <div><button class="btn secondary" type="submit">حفظ ساعات العمل</button></div>
+          </form>
+          <form id="smartWaitlistForm" class="form-grid">
+            <div class="field span-2"><label>المريض</label><select name="patient_id" id="smartPatient" required><option value="">جارٍ تحميل المرضى…</option></select></div>
+            <div class="field"><label>القسم</label><select name="department_id" required><option value="">اختر القسم</option>${allowedDepartments().map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
+            <div class="field"><label>تاريخ الموعد المطلوب</label><input name="preferred_date" type="date" value="${cairoDateString()}" required></div>
+            <div class="field"><label>مدة الجلسة بالدقائق</label><input name="duration_minutes" type="number" min="5" max="240" value="45" required></div>
+            <div class="field"><label>سعر الجلسة الفردية</label><input name="session_price" type="number" min="0" step=".01" required></div>
+            <div class="field"><label>من وقت مفضل</label><input name="preferred_start" type="time"></div>
+            <div class="field"><label>إلى وقت مفضل</label><input name="preferred_end" type="time"></div>
+            <div class="field"><label>الأولوية</label><select name="priority"><option value="0">عادية</option><option value="1">مرتفعة</option><option value="2">عاجلة</option></select></div>
+            <div class="span-2"><button class="btn" type="submit">إضافة لقائمة الانتظار</button></div>
+          </form>
+          <div id="smartWaitlistSummary" class="small muted"></div>
+          <div class="toolbar"><button class="btn" type="button" id="generateSmartSchedules">إنشاء ومقارنة الجداول الثلاثة</button></div>
+          <div id="smartScenarioResults"></div>
+        </div>
         <div class="dept"><h4>2. جداول الغرف والدكاترة</h4><p>إدارة الغرف وربطها بالأقسام، واختيار الغرفة عند حجز الموعد، وطباعة جريد الغرف اليومي.</p>
           <form id="roomForm" class="form-grid">
             <div class="field"><label>اسم الغرفة</label><input name="name" required></div>
@@ -498,6 +522,115 @@ async function ensureSupabaseLoaded(){
         <div class="dept"><h4>7. التنبيهات</h4><p>تم تجهيز سجل تنبيهات الباقات القريبة من الانتهاء والاعتذارات المتكررة والمديونيات والمتابعات. قواعد التوليد التلقائي ستُربط في المرحلة التالية.</p><div id="operationsNotifications">جارٍ تحميل التنبيهات…</div></div>
         <div class="dept"><h4>8. سجل العمليات والنسخ الاحتياطي والأوفلاين</h4><p>تم تجهيز جداول سجل التغييرات والنسخ الاحتياطية. يلزم ربط مشغلات التدقيق ومهمة النسخ الآمن وتخزين نسخة قراءة محلية قبل إعلان هذه الوظائف جاهزة.</p><button class="btn secondary" id="openOpsAudit" type="button">عرض سجل العمليات</button></div>
       </div>`);
+
+    const settingsRes=await sb.from('sanad_schedule_settings').select('*').eq('id',true).maybeSingle();
+    if(settingsRes.data){
+      const sf=$('smartHoursForm');
+      sf.elements.opening_time.value=String(settingsRes.data.opening_time).slice(0,5);
+      sf.elements.closing_time.value=String(settingsRes.data.closing_time).slice(0,5);
+      sf.elements.slot_interval_minutes.value=settingsRes.data.slot_interval_minutes;
+    }
+    const patientsForWaitlist=await sb.from('patients').select('id,full_name,file_number,department_id,sex').eq('is_active',true).order('full_name').limit(1500);
+    $('smartPatient').innerHTML='<option value="">اختر المريض</option>'+(patientsForWaitlist.data||[]).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+' — ملف '+esc(p.file_number)+'</option>').join('');
+    $('smartHoursForm')?.addEventListener('submit',async e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget);
+      const {error}=await sb.from('sanad_schedule_settings').upsert({id:true,opening_time:f.get('opening_time'),closing_time:f.get('closing_time'),slot_interval_minutes:Number(f.get('slot_interval_minutes')),updated_by:state.user.id,updated_at:new Date().toISOString()},{onConflict:'id'});
+      alert(error?'تعذر حفظ ساعات العمل: '+error.message:'تم حفظ ساعات العمل.');
+    });
+    $('smartWaitlistForm')?.addEventListener('submit',async e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget);
+      const patient=(patientsForWaitlist.data||[]).find(p=>p.id===f.get('patient_id'));
+      const dept=f.get('department_id');
+      if(patient&&dept==='adult_male_pt'&&patient.sex!=='male'){alert('القسم مخصص للمرضى الذكور.');return;}
+      if(patient&&dept==='adult_female_pt'&&patient.sex!=='female'){alert('القسم مخصص للمرضى الإناث.');return;}
+      const payload={patient_id:f.get('patient_id'),department_id:dept,preferred_date:f.get('preferred_date'),duration_minutes:Number(f.get('duration_minutes')),appointment_type:'therapy',session_price:Number(f.get('session_price')),preferred_start:f.get('preferred_start')||null,preferred_end:f.get('preferred_end')||null,priority:Number(f.get('priority')),created_by:state.user.id};
+      if(!payload.session_price||payload.session_price<=0){alert('أدخل سعر الجلسة الفردية.');return;}
+      const {error}=await sb.from('sanad_schedule_waitlist').insert(payload);
+      if(error){alert('تعذر إضافة الحالة: '+error.message);return;}
+      const pending=await sb.from('sanad_schedule_waitlist').select('id',{count:'exact',head:true}).eq('preferred_date',payload.preferred_date).eq('status','waiting');
+      $('smartWaitlistSummary').textContent='تمت إضافة الحالة. عدد الحالات المنتظرة لهذا اليوم: '+(pending.count??'—');
+      e.currentTarget.reset();
+    });
+    const renderScenarioCards=async()=>{
+      const scenarios=await sb.from('sanad_schedule_scenarios').select('id,title,strategy,status,metrics,created_at').order('created_at',{ascending:false}).limit(9);
+      $('smartScenarioResults').innerHTML=scenarios.error?'تعذر تحميل السيناريوهات: '+esc(scenarios.error.message):(scenarios.data||[]).map(s=>`<div class="manager-card"><b>${esc(s.title)}</b><div class="small">${esc(s.strategy)} — ${esc(s.status)}</div><div>${esc(JSON.stringify(s.metrics||{}))}</div><div class="toolbar">${s.status==='compared'||s.status==='draft'?'<button type="button" class="btn" data-approve-scenario="'+s.id+'">اعتماد الجدول</button>':''}<button type="button" class="btn secondary" data-revert-scenario="'+s.id+'">تراجع</button></div></div>`).join('')||'لا توجد سيناريوهات محفوظة بعد.';
+      $('smartScenarioResults').querySelectorAll('[data-approve-scenario]').forEach(b=>b.addEventListener('click',async()=>{
+        if(!confirm('سيتم إنشاء المواعيد الفعلية من السيناريو المحدد. هل تريد الاعتماد؟'))return;
+        const {data,error}=await sb.rpc('sanad_approve_schedule_scenario',{p_scenario_id:b.dataset.approveScenario});
+        if(error){alert('تعذر اعتماد الجدول: '+error.message);return;}
+        alert('تم اعتماد الجدول وإنشاء '+(data||[]).length+' موعد.');
+        renderScenarioCards();
+      }));
+      $('smartScenarioResults').querySelectorAll('[data-revert-scenario]').forEach(b=>b.addEventListener('click',async()=>{
+        const reason=prompt('سبب التراجع عن السيناريو:');if(reason===null||!reason.trim())return;
+        const {error}=await sb.rpc('sanad_revert_schedule_scenario',{p_scenario_id:b.dataset.revertScenario,p_reason:reason.trim()});
+        if(error){alert('تعذر التراجع: '+error.message);return;}
+        renderScenarioCards();
+      }));
+    };
+    await renderScenarioCards();
+    $('generateSmartSchedules')?.addEventListener('click',async()=>{
+      const day=$('smartWaitlistForm').elements.preferred_date.value;
+      const settings=settingsRes.data||{opening_time:'09:00',closing_time:'21:00',slot_interval_minutes:15};
+      const [waitRes,apptRes,roomRes]=await Promise.all([
+        sb.from('sanad_schedule_waitlist').select('id,patient_id,department_id,preferred_date,duration_minutes,preferred_start,preferred_end,priority,appointment_type,package_id,session_price,patients(full_name)').eq('preferred_date',day).eq('status','waiting').order('priority',{ascending:false}).order('created_at'),
+        sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status').gte('appointment_at',cairoDayBounds(day).start).lt('appointment_at',cairoDayBounds(addDays(day,1)).start).not('status','in','(cancelled,no_show)'),
+        sb.from('sanad_rooms').select('id,name,department_id').eq('is_active',true)
+      ]);
+      if(waitRes.error||apptRes.error||roomRes.error){alert('تعذر تحميل بيانات الجدولة: '+(waitRes.error?.message||apptRes.error?.message||roomRes.error?.message));return;}
+      const waiting=waitRes.data||[],base=apptRes.data||[],rooms=roomRes.data||[];
+      if(!waiting.length){alert('لا توجد حالات منتظرة في هذا التاريخ.');return;}
+      const opening=String(settings.opening_time).slice(0,5),closing=String(settings.closing_time).slice(0,5),step=Number(settings.slot_interval_minutes||15);
+      const toMinutes=t=>{const [h,m]=String(t).slice(0,5).split(':').map(Number);return h*60+m;};
+      const startDay=new Date(cairoDayBounds(day).start);
+      const toDate=mins=>new Date(startDay.getTime()+mins*60000);
+      const intervals=rows=>rows.map(x=>({start:new Date(x.appointment_at).getTime(),end:new Date(x.appointment_end_at||new Date(x.appointment_at).getTime()+Number(x.duration_minutes||45)*60000).getTime()}));
+      const gapTotal=rows=>{const xs=intervals(rows).sort((a,b)=>a.start-b.start);let gap=0;for(let i=1;i<xs.length;i++)gap+=Math.max(0,(xs[i].start-xs[i-1].end)/60000);return gap;};
+      const makePlan=strategy=>{
+        const schedule=base.map(x=>({...x})),items=[];
+        const sorted=[...waiting].sort((a,b)=>Number(b.priority||0)-Number(a.priority||0));
+        for(const w of sorted){
+          const doctors=state.therapists.filter(t=>t.department_ids?.includes(w.department_id));
+          const candidates=[];
+          for(const doctor of doctors){
+            const doctorRows=schedule.filter(x=>x.therapist_id===doctor.id&&x.status!=='cancelled'&&x.status!=='no_show');
+            for(let minute=toMinutes(opening);minute+Number(w.duration_minutes)<=toMinutes(closing);minute+=step){
+              const start=toDate(minute),end=new Date(start.getTime()+Number(w.duration_minutes)*60000);
+              const patientConflict=schedule.some(x=>x.patient_id===w.patient_id&&new Date(x.appointment_at)<end&&new Date(x.appointment_end_at||new Date(x.appointment_at).getTime()+Number(x.duration_minutes||45)*60000)>start);
+              if(patientConflict)continue;
+              const doctorConflict=doctorRows.some(x=>new Date(x.appointment_at)<end&&new Date(x.appointment_end_at||new Date(x.appointment_at).getTime()+Number(x.duration_minutes||45)*60000)>start);
+              if(doctorConflict)continue;
+              const room=rooms.find(r=>(!r.department_id||r.department_id===w.department_id)&&!schedule.some(x=>x.room_id===r.id&&new Date(x.appointment_at)<end&&new Date(x.appointment_end_at||new Date(x.appointment_at).getTime()+Number(x.duration_minutes||45)*60000)>start));
+              const before=gapTotal(doctorRows);
+              const after=gapTotal([...doctorRows,{appointment_at:start.toISOString(),appointment_end_at:end.toISOString(),duration_minutes:w.duration_minutes}]);
+              const prefStart=w.preferred_start?toMinutes(w.preferred_start):720,prefEnd=w.preferred_end?toMinutes(w.preferred_end):prefStart+120;
+              const prefPenalty=minute>=prefStart&&minute+Number(w.duration_minutes)<=prefEnd?0:Math.min(Math.abs(minute-prefStart),Math.abs(minute-prefEnd));
+              const score=strategy==='minimum_gaps'?(after-before)*100+minute/10000:strategy==='doctor_distribution'?doctorRows.length*1000+(after-before)*10+minute/10000:prefPenalty*100+doctorRows.length*10+minute/10000;
+              candidates.push({doctor,room,start,end,score,minute});
+            }
+          }
+          candidates.sort((a,b)=>a.score-b.score);
+          const best=candidates[0];if(!best)continue;
+          const item={patient_id:w.patient_id,department_id:w.department_id,therapist_id:best.doctor.id,room_id:best.room?.id||null,appointment_at:best.start.toISOString(),duration_minutes:Number(w.duration_minutes),appointment_type:w.appointment_type||'therapy',package_id:w.package_id,session_price:w.session_price,waitlist_id:w.id};
+          items.push(item);schedule.push({...item,appointment_end_at:best.end.toISOString(),status:'scheduled'});
+        }
+        return {items,metrics:{requested:waiting.length,assigned:items.length,unassigned:waiting.length-items.length,gap_minutes:Math.round(schedule.reduce((sum,x)=>sum,0)*0+state.therapists.reduce((sum,t)=>sum+gapTotal(schedule.filter(x=>x.therapist_id===t.id)),0)),doctor_distribution:state.therapists.map(t=>({doctor:t.full_name,count:items.filter(x=>x.therapist_id===t.id).length})).filter(x=>x.count>0)}};
+      };
+      const strategies=[['minimum_gaps','أقل فراغ','تقليل الفجوات بين مواعيد كل دكتور'],['doctor_distribution','أفضل توزيع للدكاترة','توزيع الحالات بشكل متوازن بين الأطباء'],['best_times','أفضل مواعيد','مراعاة الأوقات المفضلة للمرضى']];
+      for(const [strategy,title,description] of strategies){
+        const plan=makePlan(strategy);
+        const scenario=await sb.from('sanad_schedule_scenarios').insert({scenario_date:day,title,strategy,status:'compared',metrics:{...plan.metrics,description},created_by:state.user.id}).select('id').single();
+        if(scenario.error){alert('تعذر حفظ سيناريو '+title+': '+scenario.error.message);return;}
+        if(plan.items.length){
+          const items=plan.items.map(x=>({...x,scenario_id:scenario.data.id}));
+          const saved=await sb.from('sanad_schedule_scenario_items').insert(items);
+          if(saved.error){alert('تعذر حفظ تفاصيل السيناريو: '+saved.error.message);return;}
+        }
+        await sb.from('sanad_schedule_audit').insert({scenario_id:scenario.data.id,action:'compared',details:plan.metrics,actor_id:state.user.id});
+      }
+      alert('تم إنشاء 3 سيناريوهات ومقارنتها. راجع الأعداد والفجوات ثم اعتمد السيناريو المناسب.');
+      renderScenarioCards();
+    });
     $('roomForm')?.addEventListener('submit',async e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
       const {error}=await sb.from('sanad_rooms').insert({name:String(f.get('name')).trim(),department_id:f.get('department_id')||null});
