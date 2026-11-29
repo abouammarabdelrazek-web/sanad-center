@@ -205,6 +205,7 @@ async function ensureSupabaseLoaded(){
     ['patients','♙','المرضى',['admin','secretary','receptionist','technical_manager','therapist']],
     ['appointments','▦','المواعيد والجلسات',['admin','secretary','receptionist','technical_manager']],
     ['bulkSchedule','▤','توزيع جدول دكتور',['admin','secretary','receptionist']],
+    ['operations','⚙','التشغيل المتقدم',['admin']],
     ['followup','◎','متابعة المرضى',['admin','secretary','receptionist','technical_manager']],
     ['packages','▣','الباقات والتحصيل',['admin','secretary','receptionist']],
     ['debts','ج.م','تحصيل المديونيات',['admin','secretary','accountant']],
@@ -428,6 +429,84 @@ async function ensureSupabaseLoaded(){
     }
     $('stats').innerHTML=items.join('');
   }
+
+  async function advancedOperationsPage(){
+    setPage('التشغيل المتقدم',`
+      <div class="notice success">تم تجهيز قاعدة البيانات الأساسية للوحدات التشغيلية الجديدة مع تفعيل RLS. هذه لوحة إعدادات أولية؛ لن يتم اعتماد أي جدول أو صرف مرتبات تلقائيًا.</div>
+      <div class="dept-grid">
+        <div class="dept"><h4>1. الجدولة الذكية</h4><p>تم تجهيز حفظ السيناريوهات الثلاثة وعناصر كل سيناريو وسجل المقارنة والاعتماد والتراجع. محرك اقتراح المواعيد وربطه بجدول الانتظار والطباعة يحتاج استكمال.</p></div>
+        <div class="dept"><h4>2. جداول الغرف والدكاترة</h4><p>تم تجهيز سجل الغرف وربطها بالأقسام والمواعيد المقترحة. قوالب الطباعة (جريد الغرف/ورقة الأسبوع/كشف التوقيع) ضمن المرحلة التالية.</p></div>
+        <div class="dept"><h4>3. سياسة الاعتذار</h4><p>تعديل قواعد الاعتذار الافتراضية وتسجيل كل حالة إلغاء مع نسخة من القاعدة المطبقة.</p>
+          <form id="cancelPolicyForm" class="form-grid">
+            <div class="field"><label>اعتذار نفس اليوم محسوب؟</label><select name="same_day_counted"><option value="true">نعم</option><option value="false">لا</option></select></div>
+            <div class="field"><label>عدد الأيام السابقة المجانية</label><input name="days_before_free" type="number" min="0" value="2" required></div>
+            <div class="field"><label>موعد القطع في اليوم السابق</label><input name="previous_day_cutoff" type="time" value="20:00" required></div>
+            <div class="span-2"><button class="btn" type="submit">حفظ سياسة الاعتذار</button></div>
+          </form>
+        </div>
+        <div class="dept"><h4>4. مرتبات الدكاترة</h4><p>تسجيل سعر يوم الطبيب حسب القسم وتاريخ السريان، مع سبب التعديل وهوية من أدخله. اعتماد أيام العمل والتسويات التفصيلية تستكمل في شاشة المرتبات.</p>
+          <form id="dailyRateForm" class="form-grid">
+            <div class="field"><label>الدكتور</label><select name="therapist_id" required><option value="">اختر الدكتور</option>${state.therapists.map(t=>`<option value="${t.id}">${esc(t.full_name)}</option>`).join('')}</select></div>
+            <div class="field"><label>القسم</label><select name="department_id" required><option value="">اختر القسم</option>${allowedDepartments().map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
+            <div class="field"><label>سعر اليوم (جنيه)</label><input name="daily_rate" type="number" min="0" step=".01" required></div>
+            <div class="field"><label>يبدأ من تاريخ</label><input name="effective_from" type="date" value="${cairoDateString()}" required></div>
+            <div class="field span-2"><label>سبب تحديد/تعديل السعر</label><input name="reason" required minlength="3"></div>
+            <div class="span-2"><button class="btn" type="submit">حفظ سعر اليوم</button></div>
+          </form>
+        </div>
+        <div class="dept"><h4>5. توزيع مصروفات الأقسام</h4><p>إضافة نسب توزيع، ولا يسمح بإنشاء توزيع معتمد إلا إذا كان مجموع النسب 100% بالضبط.</p>
+          <form id="expenseRuleForm" class="form-grid">
+            <div class="field"><label>اسم مجموعة التوزيع</label><input name="rule_name" required placeholder="مثال: توزيع المصروفات العامة"></div>
+            <div class="field"><label>القسم</label><select name="department_id" required><option value="">اختر القسم</option>${allowedDepartments().map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
+            <div class="field"><label>النسبة %</label><input name="percentage" type="number" min="0" max="100" step=".01" required></div>
+            <div class="span-2"><button class="btn" type="submit">إضافة نسبة للقسم</button></div>
+          </form>
+          <div id="expenseRulesSummary" class="small muted">جارٍ تحميل نسب التوزيع…</div>
+        </div>
+        <div class="dept"><h4>6. قوالب واتساب</h4><p>قوالب التذكير والمتابعة والمديونية قابلة للتعديل. الإرسال الفعلي يتطلب فتح واتساب وموافقة المستخدم.</p>
+          <div id="whatsappTemplatesList">جارٍ تحميل القوالب…</div>
+        </div>
+        <div class="dept"><h4>7. التنبيهات</h4><p>تم تجهيز سجل تنبيهات الباقات القريبة من الانتهاء والاعتذارات المتكررة والمديونيات والمتابعات. قواعد التوليد التلقائي ستُربط في المرحلة التالية.</p><div id="operationsNotifications">جارٍ تحميل التنبيهات…</div></div>
+        <div class="dept"><h4>8. سجل العمليات والنسخ الاحتياطي والأوفلاين</h4><p>تم تجهيز جداول سجل التغييرات والنسخ الاحتياطية. يلزم ربط مشغلات التدقيق ومهمة النسخ الآمن وتخزين نسخة قراءة محلية قبل إعلان هذه الوظائف جاهزة.</p><button class="btn secondary" id="openOpsAudit" type="button">عرض سجل العمليات</button></div>
+      </div>`);
+    const policy=await sb.from('sanad_cancellation_policy').select('*').eq('id',true).maybeSingle();
+    if(policy.data){
+      const f=$('cancelPolicyForm');
+      f.elements.same_day_counted.value=String(policy.data.same_day_counted);
+      f.elements.days_before_free.value=policy.data.days_before_free;
+      f.elements.previous_day_cutoff.value=String(policy.data.previous_day_cutoff).slice(0,5);
+    }
+    $('cancelPolicyForm')?.addEventListener('submit',async e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget);
+      const payload={id:true,same_day_counted:f.get('same_day_counted')==='true',days_before_free:Number(f.get('days_before_free')),previous_day_cutoff:f.get('previous_day_cutoff'),updated_by:state.user.id,updated_at:new Date().toISOString()};
+      const {error}=await sb.from('sanad_cancellation_policy').upsert(payload,{onConflict:'id'});
+      alert(error?'تعذر حفظ السياسة: '+error.message:'تم حفظ سياسة الاعتذار.');
+    });
+    $('dailyRateForm')?.addEventListener('submit',async e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget);
+      const payload={therapist_id:f.get('therapist_id'),department_id:f.get('department_id'),daily_rate:Number(f.get('daily_rate')),effective_from:f.get('effective_from'),reason:f.get('reason').trim(),created_by:state.user.id};
+      const {error}=await sb.from('sanad_therapist_daily_rates').upsert(payload,{onConflict:'therapist_id,department_id,effective_from'});
+      alert(error?'تعذر حفظ سعر اليوم: '+error.message:'تم حفظ سعر اليوم وسبب التعديل.');
+      if(!error)e.currentTarget.reset();
+    });
+    const rules=await sb.from('sanad_department_expense_rules').select('rule_name,department_id,percentage').order('rule_name').order('department_id');
+    const ruleRows=rules.data||[];
+    $('expenseRulesSummary').innerHTML=rules.error?'تعذر تحميل النسب: '+esc(rules.error.message):ruleRows.length?Object.entries(ruleRows.reduce((acc,x)=>{(acc[x.rule_name]??=[]).push(x);return acc;},{})).map(([name,items])=>{const total=items.reduce((s,x)=>s+Number(x.percentage),0);return `<div class="manager-card"><b>${esc(name)}</b><div>المجموع: <b>${total.toFixed(2)}%</b> — ${total===100?'مكتمل ويمكن اعتماده':'يجب أن يساوي 100%'}</div><div>${items.map(x=>esc(state.departments.find(d=>d.id===x.department_id)?.name||x.department_id)+': '+Number(x.percentage).toFixed(2)+'%').join(' • ')}</div></div>`;}).join(''):'لا توجد نسب محفوظة بعد.';
+    $('expenseRuleForm')?.addEventListener('submit',async e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget);
+      const payload={rule_name:f.get('rule_name').trim(),department_id:f.get('department_id'),percentage:Number(f.get('percentage')),created_by:state.user.id};
+      const {error}=await sb.from('sanad_department_expense_rules').insert(payload);
+      if(error){alert('تعذر إضافة النسبة: '+error.message);return;}
+      advancedOperationsPage();
+    });
+    const templates=await sb.from('sanad_whatsapp_templates').select('id,title,body,template_key,is_active').order('template_key');
+    $('whatsappTemplatesList').innerHTML=templates.error?'تعذر تحميل القوالب: '+esc(templates.error.message):(templates.data||[]).map(t=>`<div class="manager-card"><b>${esc(t.title)}</b><p class="small">${esc(t.body)}</p><button class="btn secondary" type="button" data-edit-wa="${t.id}">تعديل القالب</button></div>`).join('')||'لا توجد قوالب.';
+    $('whatsappTemplatesList').querySelectorAll('[data-edit-wa]').forEach(b=>b.addEventListener('click',async()=>{const t=templates.data.find(x=>x.id===b.dataset.editWa);const title=prompt('اسم القالب',t.title);if(title===null)return;const body=prompt('نص القالب. المتغيرات: {patient_name} {date} {time} {balance} {phone}',t.body);if(body===null)return;const {error}=await sb.from('sanad_whatsapp_templates').update({title,body,updated_by:state.user.id,updated_at:new Date().toISOString()}).eq('id',t.id);alert(error?'تعذر التعديل: '+error.message:'تم تحديث القالب.');if(!error)advancedOperationsPage();}));
+    const notifications=await sb.from('sanad_operational_notifications').select('id,title,notification_type,status,created_at').eq('status','open').order('created_at',{ascending:false}).limit(20);
+    $('operationsNotifications').innerHTML=notifications.error?'تعذر تحميل التنبيهات: '+esc(notifications.error.message):(notifications.data||[]).map(n=>`<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line)">• ${esc(n.title)} — ${esc(n.notification_type)}</div>`).join('')||'لا توجد تنبيهات مفتوحة حاليًا.';
+    $('openOpsAudit')?.addEventListener('click',()=>showPage('audit'));
+  }
+
   async function showPage(page){
     if(!visibleMenu().some(x=>x[0]===page)) page='overview';
     state.page=page;
@@ -440,6 +519,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='patients') await patientsPage();
       else if(page==='appointments') await appointmentsPage();
       else if(page==='bulkSchedule') await bulkSchedulePage();
+      else if(page==='operations') await advancedOperationsPage();
       else if(page==='packages') await packagesPage();
       else if(page==='debts') await patientDebtsPage();
       else if(page==='finances') await financesPage();
