@@ -180,6 +180,8 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
 @media(max-width:520px){.dept-page-banner{padding:15px}.dept-page-banner h2{font-size:18px}.dept-page-kpis{gap:7px}.dept-page-kpis>div{padding:10px}.dept-page-kpis b{font-size:18px}}
 .topbar .mobile-menu-btn{margin-inline-end:10px}.top-actions{margin-inline-start:auto}.topbar .brand{margin-inline-start:0}
 .logout-bar{display:flex;justify-content:center;margin:12px 0 28px}.logout-bar #logoutBtn{min-width:200px;padding:12px 22px;font-weight:700}
+.sidebar #logoutBtn{display:flex;width:100%;justify-content:center;margin-top:14px;padding:12px 14px;font-weight:700}.sidebar #logoutBtn.hidden{display:none!important}
+@media(max-width:850px){.sidebar #logoutBtn{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22)}}
 </style>
 </head>
 <body>
@@ -201,7 +203,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
-    <div class="logout-bar"><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
+    <div id="logoutHome" hidden><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
 </div>
@@ -666,10 +668,12 @@ async function ensureSupabaseLoaded(){
     await showPage(hashPage||'overview');
   }
   function renderNav(){
+    const logoutEl=$('logoutBtn');
     $('sidebar').innerHTML=visibleMenu().map(([id,icon,originalLabel])=>{
       const label=id==='overview'&&!isAdmin()?'الرئيسية':originalLabel;
       return `<button class="navbtn ${state.page===id?'active':''}" data-page="${id}" type="button"><span class="navicon">${icon}</span><span>${label}</span></button>`;
     }).join('');
+    if(logoutEl)$('sidebar').appendChild(logoutEl);
     $('sidebar').querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.remove('nav-open');$('mobileMenuBtn')?.setAttribute('aria-expanded','false');if(b.dataset.page==='departments')state.selectedDepartment=null;showPage(b.dataset.page);}));
   }
   function setPage(title,body,actions=''){ $('sectionTitle').textContent=title;$('sectionBody').innerHTML=body;$('sectionActions').innerHTML=actions; }
