@@ -178,13 +178,16 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
 #smartScenarioResults .manager-card .small{line-height:1.8;color:#718394}
 #smartScenarioResults .manager-card .toolbar{margin-top:10px}
 @media(max-width:520px){.dept-page-banner{padding:15px}.dept-page-banner h2{font-size:18px}.dept-page-kpis{gap:7px}.dept-page-kpis>div{padding:10px}.dept-page-kpis b{font-size:18px}}
+.topbar .mobile-menu-btn{margin-inline-end:10px}.top-actions{margin-inline-start:auto}.topbar .brand{margin-inline-start:0}
+.logout-bar{display:flex;justify-content:center;margin:12px 0 28px}.logout-bar #logoutBtn{min-width:200px;padding:12px 22px;font-weight:700}
 </style>
 </head>
 <body>
 <div class="shell">
 <header class="topbar">
+  <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="فتح القائمة" aria-expanded="false">☰</button>
   <div class="brand"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><div><h1>مركز سند</h1><p>للعلاج الطبيعي والتأهيل</p></div></div>
-  <div class="top-actions"><span id="rolePill" class="pill hidden"></span><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button><button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="فتح القائمة" aria-expanded="false">☰</button></div>
+  <div class="top-actions"><span id="rolePill" class="pill hidden"></span></div>
 </header>
 <section id="loginView" class="login-wrap">
   <div class="login-card"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><h2>تسجيل الدخول</h2><p class="intro">لوحة إدارة مركز سند للعلاج الطبيعي والتأهيل</p>
@@ -198,6 +201,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
+    <div class="logout-bar"><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
 </div>
