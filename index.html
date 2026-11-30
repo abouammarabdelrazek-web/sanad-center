@@ -306,6 +306,50 @@ async function ensureSupabaseLoaded(){
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_u6mAjtA5nkFWfc47AeKfDw_6_3Kj_u2';
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   /* PERF-01: أي استعلام فيه limit أكبر من 1000 يُجلب على صفحات (range) بدل ما يتقص بصمت عند حد الخادم */
+  /* المحاسب يقرأ من Views محدودة (sanad_acc_*) بدل الجداول الأصلية. لا يؤثر على باقي الأدوار. */
+  function installAccountantViews(client){
+    const MAP={patients:'sanad_acc_patients',therapy_sessions:'sanad_acc_therapy_sessions',sanad_employees:'sanad_acc_employees',sanad_calendar_appointments:'sanad_acc_appointments',sanad_audit_logs:'sanad_acc_audit_logs',
+      sanad_appointment_followup:'sanad_acc_appointment_followup',sanad_department_patient_overview:'sanad_acc_department_patient_overview',sanad_management_daily_overview:'sanad_acc_management_daily_overview',
+      sanad_management_monthly_overview:'sanad_acc_management_monthly_overview',sanad_management_package_overview:'sanad_acc_management_package_overview',sanad_package_summary:'sanad_acc_package_summary',
+      sanad_patient_account_statement:'sanad_acc_patient_account_statement',sanad_patient_followup:'sanad_acc_patient_followup',sanad_therapist_work_summary:'sanad_acc_therapist_work_summary'};
+    const PATIENT_COLS=['id','file_number','full_name','phone','department_id','is_active'];
+    const origFrom=client.from.bind(client);
+    client.from=function(table){
+      let role=null;try{role=state.profile?.role;}catch(e){}
+      if(role!=='accountant'||!MAP[table])return origFrom(table);
+      const qb=origFrom(MAP[table]);const origSelect=qb.select.bind(qb);
+      qb.select=function(cols,opts){
+        let c=cols,embed=false;
+        if(typeof c==='string'){
+          if(/patients\s*\(/.test(c)){embed=/patients\s*\(([^)]*)\)/.exec(c)[1];c=c.replace(/,?\s*patients\s*\([^)]*\)/,'');}
+          if(table==='patients'&&c!=='*')c=c.split(',').map(x=>x.trim()).filter(x=>PATIENT_COLS.includes(x)).join(',');
+        }
+        const b=origSelect(c,opts);
+        if(embed){
+          const ot=b.then.bind(b);
+          b.then=function(res,rej){
+            return ot(async r=>{
+              try{
+                const rows=Array.isArray(r.data)?r.data:(r.data?[r.data]:[]);
+                const ids=[...new Set(rows.map(x=>x.patient_id).filter(Boolean))];
+                if(ids.length){
+                  const map={};
+                  for(let i=0;i<ids.length;i+=150){
+                    const pr=await origFrom('sanad_acc_patients').select('id,full_name,file_number').in('id',ids.slice(i,i+150));
+                    (pr.data||[]).forEach(x=>{map[x.id]=x;});
+                  }
+                  rows.forEach(x=>{x.patients=map[x.patient_id]||null;});
+                }
+              }catch(e){console.warn('patient names unavailable');}
+              return r;
+            }).then(res,rej);
+          };
+        }
+        return b;
+      };
+      return qb;
+    };
+  }
   function installAutoPaging(client){
     const PAGE=1000;
     const probe=client.from('patients').select('id');
@@ -378,6 +422,7 @@ async function ensureSupabaseLoaded(){
   }
   try{installAutoPaging(sb);}catch(e){console.warn('autopaging unavailable');}
   try{installDoubleSubmitGuard(sb);}catch(e){console.warn('double-submit guard unavailable');}
+  try{installAccountantViews(sb);}catch(e){console.warn('accountant views unavailable');}
   const $ = id => document.getElementById(id);
   const state = {user:null, profile:null, departments:[], managerDepartments:[], staff:[], page:'overview', patients:[], appointments:[], employees:[], therapists:[], finances:[], selectedDepartment:null, financeOffset:0, financeHasMore:false, financeYear:new Date().getFullYear(), financeMonth:new Date().getMonth(), managementDate:null, managementMonth:null, calendarDate:null};
   const roleNames = {admin:'مدير إداري', secretary:'سكرتارية', receptionist:'سكرتارية', accountant:'محاسب', technical_manager:'مدير قسم', therapist:'دكتور / معالج'};
@@ -2547,7 +2592,7 @@ async function ensureSupabaseLoaded(){
       ['الباقات والمدفوعات',[['patient_packages','الباقات'],['sanad_package_summary','ملخص الباقات'],['package_payments','مدفوعات الباقات'],['package_session_usage','استهلاك جلسات الباقات'],['package_settlements','تسويات الباقات'],['patient_account_charges','مستحقات المرضى'],['patient_account_receipts','إيصالات المرضى'],['patient_account_payment_allocations','توزيع المدفوعات'],['patient_payment_corrections','تصحيحات المدفوعات'],['patient_session_refunds','مرتجعات الجلسات'],['sanad_patient_account_statement','كشف حساب المريض'],['sanad_patient_account_summary','ملخص حساب المريض']]],
       ['الإيرادات والمصروفات والخزينة',[['financial_entries','الحركات المالية'],['financial_closings','الإقفالات المالية'],['treasury_accounts','حسابات الخزينة'],['sanad_treasury_balances','أرصدة الخزينة'],['sanad_financial_daily_summary','ملخص مالي يومي'],['sanad_financial_monthly_summary','ملخص مالي شهري']]],
       ['الجلسات (السعر والمدة والعدد)',[['therapy_sessions','الجلسات','id,patient_id,department_id,therapist_id,session_date,duration_minutes,calendar_appointment_id,voided_at,void_reason'],['sanad_therapist_work_summary','ملخص عمل المعالجين']]],
-      ['الموظفون والمرتبات وأسعار اليوم',[['departments','الأقسام'],['sanad_employees','الموظفون'],['sanad_employee_departments','أقسام الموظفين'],['sanad_therapist_daily_rates','أسعار يوم المعالجين'],['sanad_therapist_payroll_days','أيام المرتبات'],['sanad_payroll_adjustments','تسويات المرتبات']]],
+      ['الموظفون والمرتبات وأسعار اليوم',[['departments','الأقسام'],['sanad_employees','الموظفون'],['sanad_therapist_daily_rates','أسعار يوم المعالجين'],['sanad_therapist_payroll_days','أيام المرتبات'],['sanad_payroll_adjustments','تسويات المرتبات']]],
       ['سجل العمليات',[['sanad_audit_logs','سجل العمليات']]]
     ];
     const groups=SAFE.map(([label,items])=>({label,items:items.map(x=>x[0])}));
