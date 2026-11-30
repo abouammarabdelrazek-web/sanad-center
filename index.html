@@ -1656,6 +1656,7 @@ async function ensureSupabaseLoaded(){
 .wg-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:5px;vertical-align:-2px;border:1px solid #9ADCDC;background:#E6F7F6}
 .wg-legend i.done{background:#E8F6EE;border-color:#A9D9BD}.wg-legend i.assess{background:#FFF6E0;border-color:#F0D58C}.wg-legend i.cancelled{background:#F1F3F5;border-color:#D5DBE0}
 .wg-table{width:100%;border-collapse:collapse;font-size:13px}.wg-table th{background:#102B46;color:#fff;padding:9px 8px;text-align:right;font-size:12px;white-space:nowrap}.wg-table td{padding:9px 8px;border-bottom:1px solid #E3EAF0;vertical-align:middle}.wg-table tr.done td{background:#F3FAF6}.wg-table tr.cancelled td{background:#F6F7F8;color:#7b8794}.wg-table .nowrap{white-space:nowrap}@media(max-width:600px){.calendar-date-nav{display:flex;flex-wrap:wrap;gap:6px;width:100%}.calendar-date-nav .btn{flex:1 1 auto;white-space:nowrap;padding:9px 8px}.calendar-date-nav .wg-seg{flex:1 1 100%}.wg-seg button{flex:1;white-space:nowrap}.wg-table{font-size:12px}}
+.fg-btn{position:absolute;right:5px;bottom:2px;border:0;border-radius:5px;background:#C98A00;color:#fff;font-size:9px;font-weight:700;padding:2px 5px;cursor:pointer;line-height:1.2}
 .dg-scroll{overflow:auto;max-height:78vh;border:1px solid #E3EAF0;border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch}
 .dg{display:block}.dg .wg-head{position:sticky;top:0;z-index:5}.dg .wg-body{padding-top:0}
 .dg .wg-corner,.dg .wg-dayh{padding:5px 3px;font-size:11px;line-height:1.3}.dg .wg-dayh b{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dg .wg-dayh small{font-size:10px}
@@ -1730,6 +1731,76 @@ async function ensureSupabaseLoaded(){
     const times=hours.map(m=>`<span style="top:${Math.round((m-range.lo)*px)}px">${hh(m)}</span>`).join('');
     return `<div class="wg-scroll"><div class="wg" role="table" aria-label="جدول الأسبوع"><div class="wg-head"><div class="wg-corner">الوقت</div>${head}</div><div class="wg-body"><div class="wg-times" style="height:${H}px">${times}</div>${cols}</div></div></div>`;
   }
+  /* ---------- ملء فراغ موعد ملغي: ترحيل جلسة أو من قائمة الانتظار (لا شيء يتغير إلا بتأكيد) ---------- */
+  async function fillGapModal(apptId){
+    if(!isRole('admin','secretary','receptionist'))return;
+    const gap=(state.appointments||[]).find(a=>a.id===apptId);
+    if(!gap||!['cancelled','no_show'].includes(gap.status))return;
+    const gStart=new Date(gap.appointment_at),dur=Number(gap.duration_minutes||45),gEnd=new Date(gStart.getTime()+dur*60000);
+    const gDay=cairoLocalInput(gap.appointment_at).slice(0,10);
+    const hh=v=>cairoLocalInput(v).slice(11,16);
+    const dayName=d=>new Date(d+'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'numeric',timeZone:'UTC'});
+    const wrap=document.createElement('div');
+    wrap.style.cssText='position:fixed;inset:0;background:rgba(15,30,29,.55);z-index:60;display:grid;place-items:center;padding:12px;overflow:auto';
+    wrap.innerHTML=`<div style="background:#fff;border-radius:16px;max-width:680px;width:100%;padding:16px 18px;max-height:92vh;overflow:auto" role="dialog" aria-modal="true"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px"><h3 style="margin:0">ملء الفراغ</h3><button class="btn ghost" id="fgClose" type="button">إغلاق</button></div><p class="muted" style="margin:0 0 10px"><strong>${esc(staffName(gap.therapist_id))}</strong> — ${esc(dayName(gDay))} من ${hh(gap.appointment_at)} إلى ${hh(gEnd.toISOString())} — ${esc(deptName(gap.department_id))}<br><span class="small">الموعد الملغي: ${esc(gap.patients?.full_name||'—')}. لن يتغير أي شيء إلا بعد تأكيدك.</span></p><div id="fgMsg"></div><div id="fgBody"><div class="empty">جارٍ البحث عن اقتراحات…</div></div></div>`;
+    document.body.appendChild(wrap);
+    const close=()=>wrap.remove();
+    wrap.addEventListener('click',e=>{if(e.target===wrap)close();});
+    wrap.querySelector('#fgClose').addEventListener('click',close);
+    const box=wrap.querySelector('#fgMsg');
+    const winEnd=cairoDayBounds(addDays(gDay,8)).start;
+    const [wl,cand]=await Promise.all([
+      sb.from('sanad_schedule_waitlist').select('id,patient_id,department_id,preferred_date,duration_minutes,preferred_start,preferred_end,priority,appointment_type,package_id,session_price,patients(full_name)').eq('department_id',gap.department_id).eq('status','waiting').order('priority',{ascending:false}).limit(60),
+      sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status,appointment_type,package_id,patients(full_name)').eq('department_id',gap.department_id).eq('status','scheduled').gt('appointment_at',gap.appointment_at).lt('appointment_at',winEnd).order('appointment_at',{ascending:true}).limit(120)
+    ]);
+    const waiting=(wl.data||[]).filter(w=>w.department_id===gap.department_id&&Number(w.duration_minutes||0)<=dur).sort((a,b)=>(Number(b.preferred_date===gDay)-Number(a.preferred_date===gDay))||Number(b.priority||0)-Number(a.priority||0)).slice(0,8);
+    const moves=(cand.data||[]).filter(a=>a.department_id===gap.department_id&&a.status==='scheduled'&&a.id!==gap.id&&Number(a.duration_minutes||0)<=dur&&new Date(a.appointment_at)>gStart&&new Date(a.appointment_at)<new Date(winEnd))
+      .map(a=>({a,day:cairoLocalInput(a.appointment_at).slice(0,10),same:a.therapist_id===gap.therapist_id}))
+      .sort((x,y)=>(x.day===gDay?0:1)-(y.day===gDay?0:1)||(x.same?0:1)-(y.same?0:1)||new Date(x.a.appointment_at)-new Date(y.a.appointment_at)).slice(0,10);
+    const row=(title,sub,btn)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #E3EAF0"><div><strong>${esc(title)}</strong><div class="muted small">${sub}</div></div>${btn}</div>`;
+    const wHtml=waiting.length?waiting.map(w=>row(w.patients?.full_name||'—',`أولوية ${Number(w.priority||0)} · ${Number(w.duration_minutes||0)} دقيقة${w.preferred_date?' · يفضل '+esc(dayName(w.preferred_date)):''}`,`<button class="btn secondary" data-fg-wait="${esc(w.id)}" type="button">تعيين</button>`)).join(''):'<div class="empty">لا توجد حالات في قائمة الانتظار لهذا القسم.</div>';
+    const mHtml=moves.length?moves.map(({a,day,same})=>row(a.patients?.full_name||'—',`${day===gDay?'<b>نفس اليوم</b>':esc(dayName(day))} ${hh(a.appointment_at)} · ${same?'نفس الدكتور':esc(staffName(a.therapist_id))}`,`<button class="btn secondary" data-fg-move="${esc(a.id)}" type="button">ترحيل هنا</button>`)).join(''):'<div class="empty">لا توجد جلسات مجدولة في نفس القسم خلال 7 أيام تناسب هذا الفراغ.</div>';
+    const body=wrap.querySelector('#fgBody');
+    body.innerHTML=(wl.error||cand.error?`<div class="notice error">تعذر تحميل بعض الاقتراحات: ${esc(dbMsg(wl.error||cand.error))}</div>`:'')+`<h4 style="margin:10px 0 2px">ترحيل جلسة مريض آخر (نفس القسم)</h4>${mHtml}<h4 style="margin:14px 0 2px">من قائمة الانتظار</h4>${wHtml}`;
+    async function clash(patientId,movingId){
+      let tq=sb.from('sanad_calendar_appointments').select('id').eq('therapist_id',gap.therapist_id).not('status','in','(cancelled,no_show)').lt('appointment_at',gEnd.toISOString()).gt('appointment_end_at',gStart.toISOString()).limit(1);
+      if(movingId)tq=tq.neq('id',movingId);
+      const t=await tq;if(t.error)throw new Error(dbMsg(t.error));
+      if(t.data?.length)return 'الدكتور عنده موعد آخر في هذا الوقت.';
+      let pq=sb.from('sanad_calendar_appointments').select('id').eq('patient_id',patientId).not('status','in','(cancelled,no_show)').lt('appointment_at',gEnd.toISOString()).gt('appointment_end_at',gStart.toISOString()).limit(1);
+      if(movingId)pq=pq.neq('id',movingId);
+      const p=await pq;if(p.error)throw new Error(dbMsg(p.error));
+      if(p.data?.length)return 'المريض عنده موعد آخر في نفس الوقت.';
+      return '';
+    }
+    body.querySelectorAll('[data-fg-move]').forEach(b=>b.addEventListener('click',async()=>{
+      const m=moves.find(x=>x.a.id===b.dataset.fgMove)?.a;if(!m)return;
+      if(!confirm(`ترحيل ${m.patients?.full_name||'المريض'} من ${dayName(cairoLocalInput(m.appointment_at).slice(0,10))} ${hh(m.appointment_at)} إلى ${dayName(gDay)} ${hh(gap.appointment_at)} مع ${staffName(gap.therapist_id)}؟`))return;
+      b.disabled=true;
+      try{
+        const why=await clash(m.patient_id,m.id);if(why){msg(box,why);b.disabled=false;return;}
+        const end=new Date(gStart.getTime()+Number(m.duration_minutes||dur)*60000);
+        const u=await sb.from('sanad_calendar_appointments').update({therapist_id:gap.therapist_id,room_id:gap.room_id||null,appointment_at:gStart.toISOString(),appointment_end_at:end.toISOString()}).eq('id',m.id).eq('status','scheduled');
+        if(u.error)throw new Error(dbMsg(u.error));
+        const v=await sb.from('sanad_calendar_appointments').select('id,appointment_at,therapist_id').eq('id',m.id).maybeSingle();
+        if(v.error||!v.data||Date.parse(v.data.appointment_at)!==gStart.getTime()||v.data.therapist_id!==gap.therapist_id)throw new Error('لم يتأكد الحفظ. راجع صلاحية تعديل المواعيد.');
+        close();alert('تم الترحيل. الموعد القديم صار فراغًا جديدًا، يمكنك ملؤه بنفس الطريقة إن كان لإلغاء الحالة.');await appointmentsPage();
+      }catch(e){msg(box,'تعذر الترحيل: '+(e.message||'خطأ'));b.disabled=false;}
+    }));
+    body.querySelectorAll('[data-fg-wait]').forEach(b=>b.addEventListener('click',async()=>{
+      const w=waiting.find(x=>x.id===b.dataset.fgWait);if(!w)return;
+      if(!confirm(`حجز ${w.patients?.full_name||'المريض'} يوم ${dayName(gDay)} الساعة ${hh(gap.appointment_at)} مع ${staffName(gap.therapist_id)}؟`))return;
+      b.disabled=true;
+      try{
+        const why=await clash(w.patient_id,null);if(why){msg(box,why);b.disabled=false;return;}
+        const end=new Date(gStart.getTime()+Number(w.duration_minutes||dur)*60000);
+        const ins=await sb.from('sanad_calendar_appointments').insert({patient_id:w.patient_id,department_id:gap.department_id,therapist_id:gap.therapist_id,room_id:gap.room_id||null,appointment_at:gStart.toISOString(),duration_minutes:Number(w.duration_minutes||dur),appointment_end_at:end.toISOString(),status:'scheduled',appointment_type:w.appointment_type||'therapy',package_id:w.package_id||null,session_price:w.session_price,created_by:state.user.id}).select('id').single();
+        if(ins.error)throw new Error(dbMsg(ins.error));
+        const up=await sb.from('sanad_schedule_waitlist').update({status:'scheduled'}).eq('id',w.id);
+        close();alert(up.error?'تم حجز الموعد، لكن تعذر تحديث حالة قائمة الانتظار. احذف الحالة من قائمة الانتظار يدويًا.':'تم حجز الموعد وإزالة الحالة من قائمة الانتظار.');await appointmentsPage();
+      }catch(e){msg(box,'تعذر الحجز: '+(e.message||'خطأ'));b.disabled=false;}
+    }));
+  }
   function dayGridHtml(groups,day,range,{editable=false,hourPx=44}={}){
     const px=hourPx/60,H=Math.round((range.hi-range.lo)*px);
     const hh=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -1743,7 +1814,7 @@ async function ensureSupabaseLoaded(){
         const act=editable&&a.status!=='completed'?` data-act="edit" data-id="${esc(a.id)}" tabindex="0" role="button"`:'';
         const name=a.patients?.full_name||a.patient_name||'—';
         const title=`${name} — ${hh(x.s)} إلى ${hh(x.e)} — ${statusName(a.status)} — ${deptName(a.department_id)}`;
-        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b>${h>=30?`<span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>`:''}</div>`;
+        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b>${h>=30?`<span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>`:''}${editable&&(a.status==='cancelled'||a.status==='no_show')?`<button type="button" class="fg-btn" data-act="fill" data-id="${esc(a.id)}" title="اقتراحات لملء هذا الفراغ">املأ الفراغ</button>`:''}</div>`;
       }).join('');
       return `<div class="wg-col" style="height:${H}px;--hp:${hourPx}px">${evs}</div>`;
     }).join('');
@@ -1953,7 +2024,7 @@ async function ensureSupabaseLoaded(){
     list.addEventListener('click',e=>{
       const b=e.target.closest('[data-act]');if(!b)return;
       const id=b.dataset.id;
-      ({edit:()=>appointmentForm(id),cancel:()=>cancelAppointment(id),complete:()=>completeTherapyAppointment(id),assess:()=>completeAssessment(id),noshow:()=>markAppointmentNoShow(id),reverse:()=>reverseCompletedSession(id)})[b.dataset.act]?.();
+      ({edit:()=>appointmentForm(id),cancel:()=>cancelAppointment(id),complete:()=>completeTherapyAppointment(id),assess:()=>completeAssessment(id),noshow:()=>markAppointmentNoShow(id),reverse:()=>reverseCompletedSession(id),fill:()=>fillGapModal(id)})[b.dataset.act]?.();
     });
   }
   async function bulkSchedulePage(){
