@@ -306,6 +306,50 @@ async function ensureSupabaseLoaded(){
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_u6mAjtA5nkFWfc47AeKfDw_6_3Kj_u2';
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   /* PERF-01: أي استعلام فيه limit أكبر من 1000 يُجلب على صفحات (range) بدل ما يتقص بصمت عند حد الخادم */
+  /* المحاسب يقرأ من Views محدودة (sanad_acc_*) بدل الجداول الأصلية. لا يؤثر على باقي الأدوار. */
+  function installAccountantViews(client){
+    const MAP={patient_departments:'sanad_acc_patient_departments',sanad_patient_account_summary:'sanad_acc_patient_account_summary',patients:'sanad_acc_patients',therapy_sessions:'sanad_acc_therapy_sessions',sanad_employees:'sanad_acc_employees',sanad_calendar_appointments:'sanad_acc_appointments',sanad_audit_logs:'sanad_acc_audit_logs',
+      sanad_appointment_followup:'sanad_acc_appointment_followup',sanad_department_patient_overview:'sanad_acc_department_patient_overview',sanad_management_daily_overview:'sanad_acc_management_daily_overview',
+      sanad_management_monthly_overview:'sanad_acc_management_monthly_overview',sanad_management_package_overview:'sanad_acc_management_package_overview',sanad_package_summary:'sanad_acc_package_summary',
+      sanad_patient_account_statement:'sanad_acc_patient_account_statement',sanad_patient_followup:'sanad_acc_patient_followup',sanad_therapist_work_summary:'sanad_acc_therapist_work_summary'};
+    const PATIENT_COLS=['id','file_number','full_name','phone','department_id','is_active'];
+    const origFrom=client.from.bind(client);
+    client.from=function(table){
+      let role=null;try{role=state.profile?.role;}catch(e){}
+      if(role!=='accountant'||!MAP[table])return origFrom(table);
+      const qb=origFrom(MAP[table]);const origSelect=qb.select.bind(qb);
+      qb.select=function(cols,opts){
+        let c=cols,embed=false;
+        if(typeof c==='string'){
+          if(/patients\s*\(/.test(c)){embed=/patients\s*\(([^)]*)\)/.exec(c)[1];c=c.replace(/,?\s*patients\s*\([^)]*\)/,'');}
+          if(table==='patients'&&c!=='*')c=c.split(',').map(x=>x.trim()).filter(x=>PATIENT_COLS.includes(x)).join(',');
+        }
+        const b=origSelect(c,opts);
+        if(embed){
+          const ot=b.then.bind(b);
+          b.then=function(res,rej){
+            return ot(async r=>{
+              try{
+                const rows=Array.isArray(r.data)?r.data:(r.data?[r.data]:[]);
+                const ids=[...new Set(rows.map(x=>x.patient_id).filter(Boolean))];
+                if(ids.length){
+                  const map={};
+                  for(let i=0;i<ids.length;i+=150){
+                    const pr=await origFrom('sanad_acc_patients').select('id,full_name,file_number').in('id',ids.slice(i,i+150));
+                    (pr.data||[]).forEach(x=>{map[x.id]=x;});
+                  }
+                  rows.forEach(x=>{x.patients=map[x.patient_id]||null;});
+                }
+              }catch(e){console.warn('patient names unavailable');}
+              return r;
+            }).then(res,rej);
+          };
+        }
+        return b;
+      };
+      return qb;
+    };
+  }
   function installAutoPaging(client){
     const PAGE=1000;
     const probe=client.from('patients').select('id');
@@ -343,7 +387,42 @@ async function ensureSupabaseLoaded(){
     };
     return true;
   }
+  /* حماية من تكرار الإرسال: نفس العملية المالية بنفس البيانات خلال 6 ثوانٍ تُرفض في المتصفح (ضغطتان سريعتان أو Enter مرتين) */
+  function installDoubleSubmitGuard(client){
+    const WINDOW_MS=6000,seen=new Map();
+    const RPCS=new Set(['sanad_calendar_complete_appointment','sanad_apply_patient_payment','sanad_record_package_payment','sanad_close_financial_day','sanad_void_financial_entry','sanad_cancel_appointment_with_policy']);
+    const TABLES=new Set(['financial_entries','package_payments','patient_packages','patient_account_receipts','patient_session_refunds']);
+    const dupError={data:null,error:{message:'تم إرسال نفس العملية قبل لحظات. تحقق من السجل قبل إعادة المحاولة.'}};
+    const isDup=key=>{
+      const now=Date.now();seen.forEach((t,k)=>{if(now-t>WINDOW_MS)seen.delete(k);});
+      if(seen.has(key))return true;seen.set(key,now);return false;
+    };
+    const origRpc=client.rpc.bind(client);
+    client.rpc=function(name,args,opts){
+      if(RPCS.has(name)&&isDup('rpc|'+name+'|'+JSON.stringify(args||{})))return Promise.resolve(dupError);
+      return origRpc(name,args,opts);
+    };
+    const origFrom=client.from.bind(client);
+    client.from=function(table){
+      const qb=origFrom(table);
+      if(!TABLES.has(table)||typeof qb.insert!=='function')return qb;
+      const origInsert=qb.insert.bind(qb);
+      qb.insert=function(rows,opts){
+        const b=origInsert(rows,opts);const key='ins|'+table+'|'+JSON.stringify(rows);
+        const origThen=b.then.bind(b);let checked=false,dup=false;
+        b.then=function(res,rej){
+          if(!checked){checked=true;dup=isDup(key);}
+          return dup?Promise.resolve(dupError).then(res,rej):origThen(res,rej);
+        };
+        return b;
+      };
+      return qb;
+    };
+    return client;
+  }
   try{installAutoPaging(sb);}catch(e){console.warn('autopaging unavailable');}
+  try{installDoubleSubmitGuard(sb);}catch(e){console.warn('double-submit guard unavailable');}
+  try{installAccountantViews(sb);}catch(e){console.warn('accountant views unavailable');}
   const $ = id => document.getElementById(id);
   const state = {user:null, profile:null, departments:[], managerDepartments:[], staff:[], page:'overview', patients:[], appointments:[], employees:[], therapists:[], finances:[], selectedDepartment:null, financeOffset:0, financeHasMore:false, financeYear:new Date().getFullYear(), financeMonth:new Date().getMonth(), managementDate:null, managementMonth:null, calendarDate:null};
   const roleNames = {admin:'مدير إداري', secretary:'سكرتارية', receptionist:'سكرتارية', accountant:'محاسب', technical_manager:'مدير قسم', therapist:'دكتور / معالج'};
@@ -364,7 +443,7 @@ async function ensureSupabaseLoaded(){
     ['dailyFinance','ج.م','حركة مالية اليوم',['admin','secretary','receptionist']],
     ['financialClosing','▣','الإقفال المالي',['admin']],
     ['finances','ج.م','التقارير المالية',['admin','accountant']],
-    ['accountantData','▤','كل الجداول — عرض فقط',['accountant']],
+    ['accountantData','▤','البيانات المالية — عرض فقط',['accountant']],
     ['scheduleReview','▣','مراجعة وأرشفة جدول الشهر',['accountant']],
     ['therapistWork','◷','حساب عمل المعالجين',['admin','accountant','technical_manager']],
     ['audit','▤','سجل العمليات',['admin']],
@@ -684,7 +763,7 @@ async function ensureSupabaseLoaded(){
     $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden'); $('rolePill').classList.remove('hidden');
     $('rolePill').textContent=roleNames[state.profile.role]||state.profile.role;
     $('welcomeTitle').textContent='أهلًا، '+(state.profile.full_name||'فريق مركز سند');
-    $('welcomeSub').textContent=state.profile.role==='secretary'||state.profile.role==='receptionist'?'مساحة عمل السكرتارية — المهام اليومية فقط.':state.profile.role==='technical_manager'?'مساحة عمل المدير الفني — الأقسام المسندة فقط.':state.profile.role==='therapist'?'مساحة عمل المعالج — القسم أو الأقسام المسندة فقط.':state.profile.role==='accountant'?'مساحة عمل المحاسب — مشاهدة جميع بيانات النظام والتقارير.': 'لديك صلاحية إدارة المركز بالكامل.';
+    $('welcomeSub').textContent=state.profile.role==='secretary'||state.profile.role==='receptionist'?'مساحة عمل السكرتارية — المهام اليومية فقط.':state.profile.role==='technical_manager'?'مساحة عمل المدير الفني — الأقسام المسندة فقط.':state.profile.role==='therapist'?'مساحة عمل المعالج — القسم أو الأقسام المسندة فقط.':state.profile.role==='accountant'?'مساحة عمل المحاسب — البيانات المالية والتقارير.': 'لديك صلاحية إدارة المركز بالكامل.';
     renderNav();
     const hashPage=(/[#&]page=([a-zA-Z0-9_-]+)/.exec(location.hash)||[])[1];
     await showPage(hashPage||'overview');
@@ -1149,6 +1228,14 @@ async function ensureSupabaseLoaded(){
       sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,appointment_at,duration_minutes,status,appointment_type,patients(full_name)').gte('appointment_at',bounds.start).lt('appointment_at',bounds.end).order('appointment_at',{ascending:true}).limit(1000),
       sb.from('financial_entries').select('entry_type,amount').gte('entry_date',today).lt('entry_date',cairoDateString(addDays(today,1)))
     ]);
+    const cntQ=()=>sb.from('sanad_calendar_appointments').select('id',{count:'exact',head:true}).gte('appointment_at',bounds.start).lt('appointment_at',bounds.end);
+    const depts=state.departments||[];
+    const [cTotal,cDone,cCancel,cNoShow,deptPat,deptApp]=await Promise.all([
+      cntQ(),cntQ().eq('status','completed'),cntQ().eq('status','cancelled'),cntQ().eq('status','no_show'),
+      Promise.all(depts.map(d=>sb.from('patient_departments').select('patient_id',{count:'exact',head:true}).eq('department_id',d.id))),
+      Promise.all(depts.map(d=>cntQ().eq('department_id',d.id)))
+    ]);
+    const cntOk=[cTotal,cDone,cCancel,cNoShow].every(x=>!x.error&&typeof x.count==='number');
     const appointments=appointmentsRes.data||[];
     const income=(financeRes.data||[]).filter(x=>x.entry_type==='income').reduce((n,x)=>n+Number(x.amount||0),0);
     const expenses=(financeRes.data||[]).filter(x=>x.entry_type==='expense').reduce((n,x)=>n+Number(x.amount||0),0);
@@ -1156,16 +1243,16 @@ async function ensureSupabaseLoaded(){
     const cancelled=appointments.filter(x=>x.status==='cancelled'||x.status==='no_show').length;
     const kpis=[
       ['إجمالي المرضى',patientsRes.error?'—':(patientsRes.count??0),'♙','blue'],
-      ['مواعيد اليوم',appointmentsRes.error?'—':appointments.length,'▦','teal'],
-      ['جلسات مكتملة',appointmentsRes.error?'—':completed,'✓','green'],
-      ['اعتذارات / غياب',appointmentsRes.error?'—':cancelled,'×','rose']
+      ['مواعيد اليوم',cntOk?(cTotal.count??0):(appointmentsRes.error?'—':appointments.length),'▦','teal'],
+      ['جلسات مكتملة',cntOk?(cDone.count??0):(appointmentsRes.error?'—':completed),'✓','green'],
+      ['اعتذارات / غياب',cntOk?((cCancel.count??0)+(cNoShow.count??0)):(appointmentsRes.error?'—':cancelled),'×','rose']
     ];
     $('sanadKpis').innerHTML=kpis.map(x=>'<div class="sanad-kpi '+x[3]+'"><span class="sanad-kpi-icon">'+x[2]+'</span><div><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div></div>').join('');
     $('sanadTodaySchedule').innerHTML=appointmentsRes.error?'<div class="notice error">تعذر تحميل جدول اليوم: '+esc(dbMsg(appointmentsRes.error))+'</div>':appointments.length?appointments.slice(0,9).map(a=>{
       const dept=state.departments.find(d=>d.id===a.department_id)?.name||'قسم غير محدد';
       return '<div class="sanad-appointment-row"><time>'+cairoTime(new Date(a.appointment_at))+'</time><div><b>'+esc(a.patients?.full_name||'مريض')+'</b><small>'+esc(dept)+' • '+esc(staffName(a.therapist_id))+'</small></div><span class="badge '+(a.status==='completed'?'':'pending')+'">'+esc(statusName(a.status))+'</span></div>';
     }).join(''):'<div class="empty">لا توجد مواعيد مسجلة لهذا اليوم.</div>';
-    $('sanadDeptTiles').innerHTML=state.departments.map((d,i)=>'<button type="button" class="sanad-dept-tile dept-tone-'+(i%6)+'" data-department="'+esc(d.id)+'"><span>'+['✦','◈','◎','✚','♫','◉'][i%6]+'</span><b>'+esc(d.name)+'</b><small>فتح مساحة القسم ←</small></button>').join('')||'<div class="empty">لا توجد أقسام متاحة.</div>';
+    $('sanadDeptTiles').innerHTML=state.departments.map((d,i)=>'<button type="button" class="sanad-dept-tile dept-tone-'+(i%6)+'" data-department="'+esc(d.id)+'"><span>'+['✦','◈','◎','✚','♫','◉'][i%6]+'</span><b>'+esc(d.name)+'</b><small>'+(deptPat[i]?.error?'—':(deptPat[i]?.count??0))+' مريض • '+(deptApp[i]?.error?'—':(deptApp[i]?.count??0))+' موعد اليوم</small></button>').join('')||'<div class="empty">لا توجد أقسام متاحة.</div>';
     $('sanadFinanceSummary').innerHTML=financeRes.error?'<div class="notice error">تعذر تحميل ملخص المالية: '+esc(dbMsg(financeRes.error))+'</div>':'<div class="sanad-money-line"><span>الإيرادات</span><b class="positive">'+money(income)+'</b></div><div class="sanad-money-line"><span>المصروفات</span><b class="negative">'+money(expenses)+'</b></div><div class="sanad-money-total"><span>صافي الحركة اليوم</span><strong>'+money(income-expenses)+'</strong></div><small class="muted">وفق القيود المالية المسجلة بتاريخ اليوم</small>';
     $('sectionBody').querySelectorAll('[data-department]').forEach(b=>b.addEventListener('click',()=>{state.selectedDepartment=b.dataset.department;showPage('departments');}));
     $('sectionBody').querySelectorAll('[data-shortcut]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.shortcut)));
@@ -1190,7 +1277,7 @@ async function ensureSupabaseLoaded(){
       const extra=role==='technical_manager'?shortcut('followup','متابعة المرضى','متابعة مرضى ومواعيد الأقسام المسندة إليك'):'';
       setPage(role==='technical_manager'?'مساحة عمل المدير الفني':'مساحة عمل المعالج',`<p class="muted" style="margin-top:0">أهلًا ${esc(state.profile.full_name||'بك')}. تظهر هنا الأقسام المسندة لحسابك فقط.</p><div class="dept-grid">${deptHtml}${extra}</div>`);
     }else if(role==='accountant'){
-      setPage('مساحة عمل المحاسب',`<p class="muted">لديك صلاحية مشاهدة جميع جداول وبيانات النظام والتقارير. الإجراء الإضافي الوحيد هو اعتماد مراجعة وأرشفة جدول شهر سابق؛ ولا تملك صلاحيات إضافة أو تعديل أو حذف بقية البيانات.</p><div class="dept-grid">${shortcut('finances','الإيرادات والمصروفات','التقارير والتحليلات المالية')}${shortcut('accountantData','كل جداول النظام','استعراض جميع الجداول والـ Views دون تعديل')}${shortcut('scheduleReview','مراجعة وأرشفة جدول الشهر','اعتماد مراجعة شهر سابق وقفل تعديل مواعيده')}${shortcut('therapistWork','حساب عمل المعالجين','الجلسات المكتملة والملغاة وعدم الحضور')}</div>`);
+      setPage('مساحة عمل المحاسب',`<p class="muted">لديك صلاحية مشاهدة البيانات المالية والباقات والمدفوعات والخزينة والمرتبات وسجل العمليات، وأسماء وهواتف المرضى فقط (بدون الملفات الطبية). الإجراء الإضافي الوحيد هو اعتماد مراجعة وأرشفة جدول شهر سابق؛ ولا تملك صلاحيات إضافة أو تعديل أو حذف بقية البيانات.</p><div class="dept-grid">${shortcut('finances','الإيرادات والمصروفات','التقارير والتحليلات المالية')}${shortcut('accountantData','البيانات المالية والجداول','استعراض البيانات المالية دون تعديل')}${shortcut('scheduleReview','مراجعة وأرشفة جدول الشهر','اعتماد مراجعة شهر سابق وقفل تعديل مواعيده')}${shortcut('therapistWork','حساب عمل المعالجين','الجلسات المكتملة والملغاة وعدم الحضور')}</div>`);
     }else{
       if(role==='admin') adminDashboardPage().catch(err=>setPage('لوحة التحكم',`<div class="notice error">تعذر تحميل لوحة التحكم: ${esc(err?.message||'خطأ غير معروف')}</div>`));
       else{
@@ -2499,25 +2586,24 @@ async function ensureSupabaseLoaded(){
 
   async function accountantDataPage(){
     if(!isRole('accountant')){setPage('كل الجداول','<div class="notice error">هذه الصفحة مخصصة للمحاسب للعرض فقط.</div>');return;}
-    const groups=[
-      {label:'المرضى والملفات الطبية',items:['patients','patient_medical_records','patient_departments','patient_department_settings']},
-      {label:'المواعيد والجلسات',items:['appointments','therapy_sessions','sanad_calendar_appointments','sanad_calendar_status_history']},
-      {label:'الباقات وحسابات المرضى',items:['patient_packages','package_session_usage','package_payments','package_settlements','sanad_package_usage_approvals','patient_account_charges','patient_account_receipts','patient_account_payment_allocations','patient_payment_corrections','patient_session_refunds']},
-      {label:'الإيرادات والمصروفات والخزينة',items:['financial_entries','financial_closings','treasury_accounts']},
-      {label:'الموظفون والأقسام والصلاحيات',items:['departments','sanad_employees','sanad_employee_departments','sanad_therapist_daily_rates','sanad_therapist_payroll_days','sanad_payroll_adjustments','staff_profiles','staff_department_access','sanad_monthly_schedule_reviews']},
-      {label:'التقارير والملخصات',items:['sanad_appointment_followup','sanad_department_patient_overview','sanad_financial_daily_summary','sanad_financial_monthly_summary','sanad_management_daily_overview','sanad_management_monthly_overview','sanad_management_package_overview','sanad_package_summary','sanad_patient_account_receipts','sanad_patient_account_statement','sanad_patient_account_summary','sanad_patient_followup','sanad_therapist_work_summary','sanad_treasury_balances']},
-      {label:'الرقابة وسجل العمليات',items:['sanad_audit_logs']}
+    /* قائمة ثابتة بقرار صاحب المركز: المالية، المرضى (الاسم والهاتف فقط)، الباقات، المدفوعات، الخزينة، الجلسات (دون ملاحظات علاجية)، المرتبات والموظفون، سجل العمليات، أسعار اليوم. لا ملفات طبية ولا حسابات دخول. */
+    const SAFE=[
+      ['المرضى (الاسم والهاتف)',[['patients','المرضى','id,file_number,full_name,phone']]],
+      ['الباقات والمدفوعات',[['patient_packages','الباقات'],['sanad_package_summary','ملخص الباقات'],['package_payments','مدفوعات الباقات'],['package_session_usage','استهلاك جلسات الباقات'],['package_settlements','تسويات الباقات'],['patient_account_charges','مستحقات المرضى'],['patient_account_receipts','إيصالات المرضى'],['patient_account_payment_allocations','توزيع المدفوعات'],['patient_payment_corrections','تصحيحات المدفوعات'],['patient_session_refunds','مرتجعات الجلسات'],['sanad_patient_account_statement','كشف حساب المريض'],['sanad_patient_account_summary','ملخص حساب المريض']]],
+      ['الإيرادات والمصروفات والخزينة',[['financial_entries','الحركات المالية'],['financial_closings','الإقفالات المالية'],['treasury_accounts','حسابات الخزينة'],['sanad_treasury_balances','أرصدة الخزينة'],['sanad_financial_daily_summary','ملخص مالي يومي'],['sanad_financial_monthly_summary','ملخص مالي شهري']]],
+      ['الجلسات (السعر والمدة والعدد)',[['therapy_sessions','الجلسات','id,patient_id,department_id,therapist_id,session_date,duration_minutes,calendar_appointment_id,voided_at,void_reason'],['sanad_therapist_work_summary','ملخص عمل المعالجين']]],
+      ['الموظفون والمرتبات وأسعار اليوم',[['departments','الأقسام'],['sanad_employees','الموظفون'],['sanad_therapist_daily_rates','أسعار يوم المعالجين'],['sanad_therapist_payroll_days','أيام المرتبات'],['sanad_payroll_adjustments','تسويات المرتبات']]],
+      ['سجل العمليات',[['sanad_audit_logs','سجل العمليات']]]
     ];
-    /* SEC-03: المحاسب لا يقرأ الملفات الطبية ولا حسابات الموظفين. (سجل العمليات وجلسات العلاج والموظفين وأسعار الجلسات مسموحة بقرار صاحب المركز) */
-    const ACCOUNTANT_BLOCKED=new Set(['patient_medical_records','staff_profiles','staff_department_access']);
-    const ACCOUNTANT_COLUMNS={patients:'id,file_number,full_name,phone'}; /* المريض: الاسم والهاتف فقط */
-    groups.forEach(g=>{g.items=g.items.filter(x=>!ACCOUNTANT_BLOCKED.has(x));});
+    const groups=SAFE.map(([label,items])=>({label,items:items.map(x=>x[0])}));
+    const ACCOUNTANT_COLUMNS=Object.fromEntries(SAFE.flatMap(g=>g[1]).filter(x=>x[2]).map(x=>[x[0],x[2]]));
+    const TABLE_LABELS=Object.fromEntries(SAFE.flatMap(g=>g[1]).map(x=>[x[0],x[1]]));
     const objects=groups.flatMap(g=>g.items);
     let selected=objects[0],offset=0;
-    setPage('كل الجداول — عرض فقط',`<p class="muted">استعراض مباشر لبيانات جداول وواجهات العرض الموجودة في مخطط public. هذه الصفحة لا تحتوي على أوامر إضافة أو تعديل أو حذف. صلاحيات قاعدة البيانات هي المرجع النهائي.</p>
+    setPage('البيانات المالية — عرض فقط',`<p class="muted">استعراض مباشر لقائمة محددة من البيانات المالية والإدارية (بدون الملفات الطبية). هذه الصفحة لا تحتوي على أوامر إضافة أو تعديل أو حذف. صلاحيات قاعدة البيانات هي المرجع النهائي.</p>
       <div class="toolbar" style="margin:12px 0">
         <label for="accountantTable">الجدول / التقرير</label>
-        <select id="accountantTable">${groups.map(g=>`<optgroup label="${g.label}">${g.items.map(x=>`<option value="${x}">${x}</option>`).join('')}</optgroup>`).join('')}</select>
+        <select id="accountantTable">${groups.map(g=>`<optgroup label="${g.label}">${g.items.map(x=>`<option value="${x}">${esc(TABLE_LABELS[x]||x)}</option>`).join('')}</optgroup>`).join('')}</select>
         <button class="btn secondary" id="accountantLoad" type="button">عرض البيانات</button>
       </div>
       <div id="accountantTableMeta" class="muted small"></div><div id="accountantTableResults"><div class="empty">اختر جدولًا لعرض بياناته.</div></div>
@@ -2527,7 +2613,7 @@ async function ensureSupabaseLoaded(){
         <button class="btn ghost" id="accountantNext" type="button" disabled>التالي</button>
       </div>`);
     const load=async()=>{
-      selected=$('accountantTable').value;if(ACCOUNTANT_BLOCKED.has(selected)||!objects.includes(selected)){$('accountantTableResults').innerHTML='<div class="notice error">هذا الجدول غير متاح.</div>';return;}
+      selected=$('accountantTable').value;if(!objects.includes(selected)){$('accountantTableResults').innerHTML='<div class="notice error">هذا الجدول غير متاح.</div>';return;}
       const host=$('accountantTableResults'),meta=$('accountantTableMeta');
       host.innerHTML='<div class="empty">جارٍ تحميل البيانات…</div>';
       const {data,error,count}=await sb.from(selected).select(ACCOUNTANT_COLUMNS[selected]||'*',{count:'exact'}).range(offset,offset+99);
