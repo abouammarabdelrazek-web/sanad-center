@@ -2903,13 +2903,14 @@ async function ensureSupabaseLoaded(){
       // 2 revenue by dept
       sec.push(H('الإيراد والتحصيل حسب القسم')+tbl(['القسم','جلسات','إيراد مكتسب','محصل نقداً','متوسط السعر','مرتبات','صافي'],ks.map(x=>[x.department_name||'—',fx(x.completed_sessions,0),fx(x.earned_revenue),fx(x.income),x.avg_session_price==null?'—':fx(x.avg_session_price),fx(x.payroll_cost),fx(x.net_result)]),['الإجمالي',fx(T.done,0),fx(T.earn),fx(T.inc),'—',fx(T.pay),fx(T.net)])+'<p class="note">الفرق بين «مكتسب» و«محصل» هو ما لم يُدفع بعد: '+mny(T.earn-T.inc)+(T.earn>0?' أي '+pc((T.earn-T.inc)/T.earn)+' من قيمة العمل المنجز.':'.')+'</p>');
       // 3 expenses + shared sensitivity
-      const wmap={};(rules.data||[]).forEach(r=>{if(!r.department_id)return;const kk=Object.keys(r).find(c=>/weight|percent|share|ratio/i.test(c));if(kk)wmap[r.department_id]=(wmap[r.department_id]||0)+n(r[kk]);});
+      const wmap={};(rules.data||[]).forEach(r=>{if(!r.department_id)return;const w=n(r.weight);if(w>0)wmap[r.department_id]=(wmap[r.department_id]||0)+w;});
       const wTot=ks.reduce((a,x)=>a+(wmap[x.department_id]||0),0);
       let s3=H('المصروفات المسجلة والمصروفات المشتركة');
       s3+='<p>سجل المصروفات في هذا الشهر يحتوي '+exps.length+' قيد بقيمة '+mny(expSum)+(exps.length&&expRev===exps.length?'، كلها قيود عكسية':'')+'. المصروفات المباشرة المحتسبة على الأقسام '+mny(T.dir)+'، والمشتركة الموزعة '+mny(T.al)+'. '+(exps.length===0||T.al===0?'معنى ذلك أن أي «ربح قسم» الآن مبالغ فيه بقيمة نصيب القسم من الإيجار والكهرباء والمستلزمات.':'')+'</p>';
       if(wTot>0){const sh=amt=>ks.map(x=>{const w=wmap[x.department_id]||0,part=amt*w/wTot;return [x.department_name||'—',fx(w),fx(part),fx(n(x.net_result)-part)];});
         s3+='<p>يُوزّع المصروف المشترك على الأقسام بالأوزان المسجلة (المجموع '+fx(wTot)+'). الجدول يوضح نصيب كل قسم وصافيه لو كان المصروف المشترك الشهري 100 ألف جنيه، ثم النتيجة الإجمالية عند 50 و100 و150 ألفاً.</p>'+tbl(['القسم','الوزن','نصيبه من 100 ألف','الصافي بعد 100 ألف'],sh(100000),['الإجمالي',fx(wTot),fx(100000),fx(T.net-100000)])
           +'<p class="note">صافي المركز بعد مصروف مشترك 50 ألف: '+mny(T.net-50000)+'، بعد 100 ألف: '+mny(T.net-100000)+'، بعد 150 ألف: '+mny(T.net-150000)+'. نقطة التعادل عند مصروفات مشتركة '+mny(T.net)+' شهرياً.</p>';}
+      else s3+='<p class="note">جداول توزيع المصروفات المشتركة بالأوزان تحتاج صلاحية المدير الإداري، ولم تُقرأ هنا'+(T.al>0?'. المصروفات المشتركة الموزعة فعلاً على الأقسام ظاهرة في عمود الصافي أعلاه.':'.')+'</p>';
       sec.push(s3);
       // 4 doctors
       const revBy={};apps.filter(a=>a.status==='completed').forEach(a=>{const key=a.therapist_id+'|'+a.department_id;revBy[key]=(revBy[key]||0)+n(a.session_price);});
