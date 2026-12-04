@@ -446,6 +446,7 @@ async function ensureSupabaseLoaded(){
     ['accountantData','▤','البيانات المالية — عرض فقط',['accountant']],
     ['scheduleReview','▣','مراجعة وأرشفة جدول الشهر',['accountant']],
     ['therapistWork','◷','حساب عمل المعالجين',['admin','accountant','technical_manager']],
+    ['deptPnl','ج.م','مرتبات الأطباء وربح الأقسام',['admin','accountant']],
     ['audit','▤','سجل العمليات',['admin']],
     ['backup','⬇','النسخ الاحتياطي',['admin']],
     ['departments','▤','الأقسام',['admin','secretary','receptionist','technical_manager','therapist']],
@@ -1188,6 +1189,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='audit') await auditLogPage();
       else if(page==='backup') await backupPage();
       else if(page==='therapistWork') await therapistWorkPage();
+      else if(page==='deptPnl') await departmentPnlPage();
       else if(page==='staffAccess') await staffAccessPage();
       else if(page==='alerts') await alertsPage();
       else if(page==='doctors') await doctorsPage();
@@ -1252,7 +1254,8 @@ async function ensureSupabaseLoaded(){
       const dept=state.departments.find(d=>d.id===a.department_id)?.name||'قسم غير محدد';
       return '<div class="sanad-appointment-row"><time>'+cairoTime(new Date(a.appointment_at))+'</time><div><b>'+esc(a.patients?.full_name||'مريض')+'</b><small>'+esc(dept)+' • '+esc(staffName(a.therapist_id))+'</small></div><span class="badge '+(a.status==='completed'?'':'pending')+'">'+esc(statusName(a.status))+'</span></div>';
     }).join(''):'<div class="empty">لا توجد مواعيد مسجلة لهذا اليوم.</div>';
-    $('sanadDeptTiles').innerHTML=state.departments.map((d,i)=>'<button type="button" class="sanad-dept-tile dept-tone-'+(i%6)+'" data-department="'+esc(d.id)+'"><span>'+['✦','◈','◎','✚','♫','◉'][i%6]+'</span><b>'+esc(d.name)+'</b><small>'+(deptPat[i]?.error?'—':(deptPat[i]?.count??0))+' مريض • '+(deptApp[i]?.error?'—':(deptApp[i]?.count??0))+' موعد اليوم</small></button>').join('')||'<div class="empty">لا توجد أقسام متاحة.</div>';
+    $('sanadDeptTiles').innerHTML=state.departments.map((d,i)=>'<button type="button" class="sanad-dept-tile dept-tone-'+(i%6)+'" data-department="'+esc(d.id)+'"><span>'+['✦','◈','◎','✚','♫','◉'][i%6]+'</span><b>'+esc(d.name)+'</b><small>'+(deptPat[i]?.error?'—':(deptPat[i]?.count??0))+' مريض • '+(deptApp[i]?.error?'—':(deptApp[i]?.count??0))+' موعد اليوم</small><small class="dept-avg" data-dept-avg="'+esc(d.id)+'">متوسط الجلسة: …</small></button>').join('')||'<div class="empty">لا توجد أقسام متاحة.</div>';
+    loadDeptSessionAverages(today.slice(0,7)).then(r=>{document.querySelectorAll('[data-dept-avg]').forEach(el=>{const x=r.data?.[el.dataset.deptAvg];el.textContent=r.error?'متوسط الجلسة: —':'متوسط الجلسة: '+(x?money(Math.round(x.avg)):'—');});}).catch(()=>{});
     $('sanadFinanceSummary').innerHTML=financeRes.error?'<div class="notice error">تعذر تحميل ملخص المالية: '+esc(dbMsg(financeRes.error))+'</div>':'<div class="sanad-money-line"><span>الإيرادات</span><b class="positive">'+money(income)+'</b></div><div class="sanad-money-line"><span>المصروفات</span><b class="negative">'+money(expenses)+'</b></div><div class="sanad-money-total"><span>صافي الحركة اليوم</span><strong>'+money(income-expenses)+'</strong></div><small class="muted">وفق القيود المالية المسجلة بتاريخ اليوم</small>';
     $('sectionBody').querySelectorAll('[data-department]').forEach(b=>b.addEventListener('click',()=>{state.selectedDepartment=b.dataset.department;showPage('departments');}));
     $('sectionBody').querySelectorAll('[data-shortcut]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.shortcut)));
@@ -2633,6 +2636,92 @@ async function ensureSupabaseLoaded(){
     $('accountantPrev').addEventListener('click',()=>{offset=Math.max(0,offset-100);load();});
     $('accountantNext').addEventListener('click',()=>{offset+=100;load();});
     await load();
+  }
+  // ===== مرتبات الأقسام والأرباح + شيت المرضى =====
+  function crc32(u8){let c,t=crc32.t;if(!t){t=crc32.t=[];for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}}let crc=0xFFFFFFFF;for(let i=0;i<u8.length;i++)crc=t[(crc^u8[i])&255]^(crc>>>8);return (crc^0xFFFFFFFF)>>>0;}
+  function makeXlsx(sheetName,rows){
+    const enc=new TextEncoder();const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+    const col=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;};
+    const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>'+rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{const ref=col(ci)+(ri+1);if(typeof v==='number'&&isFinite(v))return '<c r="'+ref+'"><v>'+v+'</v></c>';if(v===null||v===undefined||v==='')return '';return '<c r="'+ref+'" t="inlineStr"'+(ri===0?' s="1"':'')+'><is><t xml:space="preserve">'+xe(v)+'</t></is></c>';}).join('')+'</row>').join('')+'</sheetData></worksheet>';
+    const files=[
+      ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+      ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+xe(sheetName).slice(0,31)+'" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>'],
+      ['xl/worksheets/sheet1.xml',sheet]];
+    const parts=[],cd=[];let off=0;
+    const w32=(a,v)=>a.push(v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255),w16=(a,v)=>a.push(v&255,(v>>>8)&255);
+    files.forEach(([name,txt])=>{const nb=enc.encode(name),data=enc.encode(txt),crc=crc32(data);
+      const h=[];w32(h,0x04034b50);w16(h,20);w16(h,0x0800);w16(h,0);w16(h,0);w16(h,0x21);w32(h,crc);w32(h,data.length);w32(h,data.length);w16(h,nb.length);w16(h,0);
+      parts.push(new Uint8Array(h),nb,data);
+      const c=[];w32(c,0x02014b50);w16(c,20);w16(c,20);w16(c,0x0800);w16(c,0);w16(c,0);w16(c,0x21);w32(c,crc);w32(c,data.length);w32(c,data.length);w16(c,nb.length);w16(c,0);w16(c,0);w16(c,0);w16(c,0);w32(c,0);w32(c,off);
+      cd.push(new Uint8Array(c),nb);off+=h.length+nb.length+data.length;});
+    const cdLen=cd.reduce((n,x)=>n+x.length,0),e=[];w32(e,0x06054b50);w16(e,0);w16(e,0);w16(e,files.length);w16(e,files.length);w32(e,cdLen);w32(e,off);w16(e,0);
+    return new Blob([...parts,...cd,new Uint8Array(e)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+  function downloadXlsx(filename,sheetName,rows){const blob=makeXlsx(sheetName,rows);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  function monthBoundsOf(month){const [y,m]=month.split('-').map(Number);const ny=m===12?y+1:y,nm=m===12?1:m+1;const s=`${y}-${String(m).padStart(2,'0')}-01`,n=`${ny}-${String(nm).padStart(2,'0')}-01`;return {start:cairoDayBounds(s).start,end:cairoDayBounds(n).start};}
+  async function loadDeptSessionAverages(month){
+    const r=await sb.from('sanad_department_kpi_monthly').select('department_id,avg_session_price,completed_sessions').eq('report_month',month+'-01').limit(200);
+    if(r.error)return {error:r.error};
+    const out={};(r.data||[]).forEach(x=>{if(x.avg_session_price!==null&&x.avg_session_price!==undefined)out[x.department_id]={avg:Number(x.avg_session_price),n:x.completed_sessions};});
+    return {data:out};
+  }
+  async function departmentPnlPage(){
+    if(!isRole('admin','accountant')){setPage('مرتبات الأطباء وربح الأقسام','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب.</div>');return;}
+    const canEdit=isRole('admin');
+    const nowM=cairoDateString().slice(0,7);
+    setPage('مرتبات الأطباء وربح الأقسام','<div class="empty">جارٍ التحميل…</div>');
+    const depts=state.departments||[];const dn=id=>depts.find(d=>d.id===id)?.name||'—';
+    const therapistOpts=(state.therapists||[]).filter(t=>t.is_active!==false);
+    const ratesRes=await sb.from('sanad_therapist_rates').select('id,therapist_id,department_id,rate_type,rate,effective_from,reason,created_at').order('effective_from',{ascending:false}).limit(2000);
+    const rates=ratesRes.data||[];
+    setPage('مرتبات الأطباء وربح الأقسام',`
+      <div class="schedule-filters"><label>الشهر <input type="month" id="pnlMonth" value="${nowM}"></label><button class="btn" id="pnlGo" type="button">عرض</button><button class="btn secondary" id="pnlXlsx" type="button">تصدير المرتبات Excel</button></div>
+      <div id="pnlOut"><div class="empty">جارٍ الحساب…</div></div>
+      <section class="card" style="margin-top:16px"><h3>سعر الدكتور${canEdit?' (يمكن تغييره لاحقًا ويُعاد حساب المرتب)':''}</h3>${ratesRes.error?'<div class="notice error">تعذر تحميل الأسعار: '+esc(dbMsg(ratesRes.error))+'</div>':''}
+      ${canEdit?`<form id="rateForm" class="schedule-filters"><label>الدكتور<select name="therapist_id" required>${therapistOpts.map(t=>'<option value="'+t.id+'">'+esc(t.full_name)+'</option>').join('')}</select></label><label>القسم<select name="department_id" required>${depts.map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join('')}</select></label><label>الحساب بـ<select name="rate_type"><option value="hour">الساعة</option><option value="session">الجلسة</option></select></label><label>السعر (ج.م)<input type="number" name="rate" min="0.01" step="0.01" required></label><label>يسري من<input type="date" name="effective_from" value="${cairoDateString()}" required></label><label>السبب<input name="reason" required placeholder="مثال: سعر جديد"></label><button class="btn" type="submit">حفظ السعر</button></form><div id="rateMsg"></div>`:''}
+      <div class="table-wrap"><table><thead><tr><th>الدكتور</th><th>القسم</th><th>النوع</th><th>السعر</th><th>يسري من</th><th>السبب</th></tr></thead><tbody>${rates.map(r=>'<tr><td>'+esc(staffName(r.therapist_id)!=='غير محدد'?staffName(r.therapist_id):r.therapist_id)+'</td><td>'+esc(dn(r.department_id))+'</td><td>'+(r.rate_type==='session'?'بالجلسة':'بالساعة')+'</td><td>'+money(r.rate)+'</td><td>'+esc(String(r.effective_from).slice(0,10))+'</td><td>'+esc(r.reason||'')+'</td></tr>').join('')||'<tr><td colspan="6">لا توجد أسعار بعد.</td></tr>'}</tbody></table></div></section>
+      <section class="card" style="margin-top:16px"><h3>شيت المرضى (Excel)</h3><p class="muted small">لكل مريض: عدد الجلسات، عدد الاعتذارات (ملغي + لم يحضر)، وسعر الجلسة داخل الباقة.</p><button class="btn" id="shGo" type="button">تصدير شيت المرضى</button><div id="shMsg"></div></section>`);
+    $('rateForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const rate=Number(f.get('rate')),reason=String(f.get('reason')||'').trim();if(!(rate>0)||!reason){msg($('rateMsg'),'أدخل سعرًا أكبر من صفر وسبب التعديل.');return;}
+      const payload={therapist_id:f.get('therapist_id'),department_id:f.get('department_id'),rate_type:f.get('rate_type'),rate,effective_from:f.get('effective_from'),reason,created_by:state.user.id};
+      const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('sanad_therapist_rates').insert(payload);btn.disabled=false;
+      if(error){msg($('rateMsg'),error.code==='23505'?'يوجد سعر لنفس الدكتور والقسم بنفس التاريخ. اختر تاريخًا آخر.':'تعذر حفظ السعر: '+dbMsg(error));return;}departmentPnlPage();});
+    let lastRows=null;
+    const calc=async()=>{
+      const month=($('pnlMonth').value||nowM)+'-01';
+      $('pnlOut').innerHTML='<div class="empty">جارٍ الحساب…</div>';
+      const [kp,sal]=await Promise.all([
+        sb.from('sanad_department_kpi_monthly').select('*').eq('report_month',month).limit(200),
+        sb.from('sanad_therapist_salary_monthly').select('*').eq('report_month',month).limit(2000)]);
+      const bad=[kp,sal].find(x=>x.error);if(bad){$('pnlOut').innerHTML='<div class="notice error">تعذر التحميل: '+esc(dbMsg(bad.error))+'<br>تأكد من تطبيق عروض التقارير الجديدة في قاعدة البيانات.</div>';return;}
+      const n=v=>Number(v||0);
+      const ks=(kp.data||[]).slice().sort((a,b)=>String(a.department_name).localeCompare(String(b.department_name),'ar'));
+      const ss=(sal.data||[]).slice().sort((a,b)=>String(a.department_name).localeCompare(String(b.department_name),'ar')||String(a.therapist_name).localeCompare(String(b.therapist_name),'ar'));
+      const expectedBy={};ss.forEach(s=>{expectedBy[s.department_id]=(expectedBy[s.department_id]||0)+n(s.expected_amount);});
+      const gap=ks.filter(k=>(expectedBy[k.department_id]||0)>n(k.payroll_expense)+n(k.payroll_adjustments)+0.005);
+      const unrated=ss.filter(s=>s.expected_amount===null||s.expected_amount===undefined);
+      const tot=ks.reduce((a,k)=>({inc:a.inc+n(k.income),ex:a.ex+n(k.direct_expenses)+n(k.allocated_expenses),pay:a.pay+n(k.payroll_expense)+n(k.payroll_adjustments),net:a.net+n(k.net_result)}),{inc:0,ex:0,pay:0,net:0});
+      lastRows=[['الدكتور','القسم','الجلسات المكتملة','ساعات العمل','نوع السعر','السعر','المرتب المحسوب','مرتب معتمد','اعتذارات']].concat(ss.map(s=>[s.therapist_name||'—',s.department_name||dn(s.department_id),n(s.completed_sessions),n(s.worked_hours),s.rate_type==='session'?'بالجلسة':s.rate_type==='hour'?'بالساعة':'',s.rate===null?'':n(s.rate),s.expected_amount===null?'':n(s.expected_amount),n(s.total_salary),'']));
+      $('pnlOut').innerHTML=`
+        <h3>الربح والخسارة لكل قسم — ${esc(month.slice(0,7))}</h3>
+        <div class="table-wrap"><table><thead><tr><th>القسم</th><th>الصافي</th><th>الإيراد</th><th>مصروفات القسم</th><th>المصروفات المشتركة (حصته)</th><th>مرتبات معتمدة</th><th>مرتبات محسوبة بالساعات</th><th>متوسط سعر الجلسة</th></tr></thead><tbody>${ks.map(k=>'<tr><td><b>'+esc(k.department_name||dn(k.department_id))+'</b></td><td class="'+(n(k.net_result)>=0?'positive':'negative')+'"><b>'+money(k.net_result)+'</b> '+(n(k.net_result)>=0?'ربح':'خسارة')+'</td><td>'+money(k.income)+'</td><td>'+money(k.direct_expenses)+'</td><td>'+money(k.allocated_expenses)+'</td><td>'+money(n(k.payroll_expense)+n(k.payroll_adjustments))+'</td><td>'+money(expectedBy[k.department_id]||0)+'</td><td>'+(k.avg_session_price===null?'—':money(k.avg_session_price))+'</td></tr>').join('')||'<tr><td colspan="8">لا توجد بيانات لهذا الشهر.</td></tr>'}<tr><td><b>الإجمالي</b></td><td class="${tot.net>=0?'positive':'negative'}"><b>${money(tot.net)}</b></td><td>${money(tot.inc)}</td><td colspan="2">${money(tot.ex)}</td><td>${money(tot.pay)}</td><td></td><td></td></tr></tbody></table></div>
+        <p class="muted small">الإيراد هو المحصل في دفتر الحسابات. الصافي = الإيراد − مصروفات القسم − حصته الموزعة من المصروفات المشتركة − المرتبات المعتمدة. المصروف المشترك الموزع يُحتسب مرة واحدة عبر التوزيع فقط.</p>
+        ${gap.length?'<div class="notice error">مرتبات محسوبة بالساعات أكبر من المرتبات المعتمدة في: '+gap.map(k=>esc(k.department_name||dn(k.department_id))).join('، ')+'. الصافي أعلاه لا يشملها حتى تُنشأ وتُعتمد أيام المرتبات.</div>':''}
+        ${kp.data?.some(k=>n(k.manual_salary_entries)>0)?'<div class="notice error">يوجد مرتبات مسجلة يدويًا في المصروفات (بند مرتبات وأجور). راجعها حتى لا تُحسب مرتين.</div>':''}
+        ${unrated.length?'<div class="notice error">'+unrated.length+' دكتور بدون سعر محدد: لم يُحسب مرتبه.</div>':''}
+        <h3>مرتب كل دكتور</h3><div class="table-wrap"><table><thead><tr><th>الدكتور</th><th>القسم</th><th>جلسات مكتملة</th><th>ساعات العمل</th><th>السعر</th><th>المرتب المحسوب</th><th>معتمد (مع التسويات)</th></tr></thead><tbody>${ss.map(s=>'<tr><td>'+esc(s.therapist_name||'—')+'</td><td>'+esc(s.department_name||dn(s.department_id))+'</td><td>'+n(s.completed_sessions)+'</td><td>'+n(s.worked_hours).toFixed(2)+'</td><td>'+(s.rate===null?'<span class="muted">لا يوجد سعر</span>':money(s.rate)+(s.rate_type==='session'?' / جلسة':' / ساعة'))+'</td><td>'+(s.expected_amount===null?'—':'<b>'+money(s.expected_amount)+'</b>')+'</td><td>'+money(s.total_salary)+'</td></tr>').join('')||'<tr><td colspan="7">لا توجد جلسات.</td></tr>'}</tbody></table></div>`;
+    };
+    $('pnlGo').addEventListener('click',calc);$('pnlMonth').addEventListener('change',calc);
+    $('pnlXlsx').addEventListener('click',async()=>{await calc();if(lastRows)downloadXlsx(`sanad-salaries-${$('pnlMonth').value}.xlsx`,'المرتبات',lastRows);});
+    $('shGo').addEventListener('click',async e=>{const btn=e.currentTarget;btn.disabled=true;msg($('shMsg'),'جارٍ التجهيز…','success');
+      try{const r=await sb.from(isRole('accountant')?'sanad_acc_patient_session_sheet':'sanad_patient_session_sheet').select('*').order('full_name',{ascending:true}).limit(20000);if(r.error)throw r.error;
+        const out=[['اسم المريض','رقم الملف','القسم','عدد الجلسات المكتملة','عدد الاعتذارات (ملغي)','لم يحضر','إجمالي الاعتذارات','سعر الجلسة داخل الباقة','الباقة','متوسط سعر الجلسات المنفذة']];
+        (r.data||[]).forEach(x=>out.push([x.full_name||'—',x.file_number||'',x.department_name||'',Number(x.completed_sessions||0),Number(x.cancelled_sessions||0),Number(x.no_show_sessions||0),Number(x.cancelled_sessions||0)+Number(x.no_show_sessions||0),x.package_session_price===null||x.package_session_price===undefined?'':Number(x.package_session_price),x.package_name||'',x.avg_session_price===null||x.avg_session_price===undefined?'':Number(x.avg_session_price)]));
+        downloadXlsx(`sanad-patients-sessions-${cairoDateString()}.xlsx`,'المرضى',out);msg($('shMsg'),`تم تصدير ${out.length-1} مريض.`,'success');
+      }catch(err){msg($('shMsg'),'تعذر التصدير: '+dbMsg(err));}finally{btn.disabled=false;}});
+    await calc();
   }
   async function therapistWorkPage(){
     if(!isRole('admin','technical_manager','accountant')){setPage('حساب عمل المعالجين','<div class="notice error">هذا التقرير متاح للمدير الإداري والمحاسب ومدير القسم.</div>');return;}
