@@ -2177,7 +2177,8 @@ async function ensureSupabaseLoaded(){
     for(const w of wr.data){
       if(w.department_id==='adult_male_pt'&&w.patients?.sex&&w.patients.sex!=='male')continue;
       if(w.department_id==='adult_female_pt'&&w.patients?.sex&&w.patients.sex!=='female')continue;
-      if(w.preferred_start&&w.preferred_end&&!(startMin>=toMin(w.preferred_start)&&startMin+Number(w.duration_minutes)<=toMin(w.preferred_end)))continue;
+      if(w.preferred_start&&startMin<toMin(w.preferred_start))continue;
+      if(w.preferred_end&&startMin+Number(w.duration_minutes)>toMin(w.preferred_end))continue;
       const wEnd=new Date(start.getTime()+Number(w.duration_minutes)*60000);
       const pc=await sb.from('sanad_calendar_appointments').select('id').eq('patient_id',w.patient_id).not('status','in','(cancelled,no_show)').lt('appointment_at',wEnd.toISOString()).gt('appointment_end_at',start.toISOString()).limit(1);
       if(pc.error||pc.data?.length)continue;
