@@ -3059,7 +3059,7 @@ async function ensureSupabaseLoaded(){
         const btn=mv.querySelector('button[type=submit]');btn.disabled=true;let err=null;
         if(type==='purchase'){const cost=Number(f.get('cost')||it.unit_cost||0);const r=await sb.rpc('sanad_record_stock_purchase',{p_item_id:it.item_id,p_qty:qty,p_unit_cost:cost,p_book_expense:!!f.get('book'),p_payment_method:'cash',p_notes:f.get('notes')||null});err=r.error;}
         else{const row={item_id:it.item_id,movement_type:type,qty:type==='use'?-Math.abs(qty):qty,unit_cost:n(it.unit_cost),department_id:type==='use'?(f.get('dept')||it.department_id||null):null,notes:f.get('notes')||null,created_by:state.user.id};const r=await sb.from('inventory_movements').insert(row);err=r.error;}
-        btn.disabled=false;if(err){msg($('stMsg'),'لم يتم الحفظ: '+dbMsg(err));return;}await stockPage();});
+        btn.disabled=false;if(err){const m=dbMsg(err);msg($('stMsg'),(type==='purchase'&&f.get('book')?'لم يتم الحفظ. إذا كان اليوم مقفلًا ماليًا لا يمكن تسجيل مصروف فيه، فاحفظ الشراء بدون خيار «سجّل كمصروف». التفاصيل: ':'لم يتم الحفظ: ')+m);return;}await stockPage();});
     }
     $('stNew')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const row={name:String(f.get('name')).trim(),kind:f.get('kind'),unit:String(f.get('unit')||'قطعة').trim(),department_id:f.get('dept')||null,unit_cost:Number(f.get('cost')||0),min_qty:Number(f.get('min')||0),created_by:state.user.id};
       const r=await sb.from('inventory_items').insert(row);if(r.error){msg($('stNewMsg'),r.error.code==='23505'?'يوجد صنف بنفس الاسم والقسم.':'لم يتم الحفظ: '+dbMsg(r.error));return;}await stockPage();});
