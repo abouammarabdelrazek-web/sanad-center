@@ -101,7 +101,7 @@ th,.sheet-head{background:#F0F6F9;color:#496577}
 .calendar-simple-toolbar{background:#F3F8FB;border-color:#DCE8ED}
 .login-wrap{background:radial-gradient(ellipse at 50% 25%,rgba(21,150,172,.10),transparent 48%)}
 .login-card{box-shadow:0 18px 48px rgba(11,53,84,.10)}
-.stat{box-shadow:0 6px 20px rgba(11,53,84,.055)}
+.dchip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;margin:2px 2px;white-space:nowrap}.dlegend{margin:8px 0 12px;line-height:2.1}.stat{box-shadow:0 6px 20px rgba(11,53,84,.055)}
 @media(prefers-reduced-motion:no-preference){
   .btn,.navbtn,.stat,.dept,.calendar-appointment-card{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
   .stat:hover,.dept:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(11,53,84,.09)}
@@ -448,10 +448,12 @@ async function ensureSupabaseLoaded(){
     ['accountantData','▤','البيانات المالية — عرض فقط',['accountant']],
     ['scheduleReview','▣','مراجعة وأرشفة جدول الشهر',['accountant']],
     ['therapistWork','◷','حساب عمل المعالجين',['admin','accountant','technical_manager']],
+    ['expenses','ج.م','المصروفات',['admin','accountant']],
     ['deptPnl','ج.م','مرتبات الأطباء وربح الأقسام',['admin','accountant']],
     ['capacity','◔','الطاقة الاستيعابية',['admin','accountant']],
     ['audit','▤','سجل العمليات',['admin']],
     ['backup','⬇','النسخ الاحتياطي',['admin']],
+    ['sharedPatients','◐','المرضى المشتركون',['admin','secretary','receptionist','technical_manager']],
     ['departments','▤','الأقسام',['admin','secretary','receptionist','technical_manager','therapist']],
     ['staffAccess','♧','ملفات الموظفين والأطباء',['admin']],
     ['alerts','🔔','التنبيهات',['admin','secretary','receptionist','technical_manager']],
@@ -1193,6 +1195,8 @@ async function ensureSupabaseLoaded(){
       else if(page==='backup') await backupPage();
       else if(page==='therapistWork') await therapistWorkPage();
       else if(page==='deptPnl') await departmentPnlPage();
+      else if(page==='expenses') await expensesPage();
+      else if(page==='sharedPatients') await sharedPatientsPage();
       else if(page==='capacity') await capacityPage();
       else if(page==='staffAccess') await staffAccessPage();
       else if(page==='alerts') await alertsPage();
@@ -1286,7 +1290,7 @@ async function ensureSupabaseLoaded(){
     }else if(role==='accountant'){
       setPage('مساحة عمل المحاسب',`<p class="muted">لديك صلاحية مشاهدة البيانات المالية والباقات والمدفوعات والخزينة والمرتبات وسجل العمليات، وأسماء وهواتف المرضى فقط (بدون الملفات الطبية). الإجراء الإضافي الوحيد هو اعتماد مراجعة وأرشفة جدول شهر سابق؛ ولا تملك صلاحيات إضافة أو تعديل أو حذف بقية البيانات.</p><div class="dept-grid">${shortcut('finances','الإيرادات والمصروفات','التقارير والتحليلات المالية')}${shortcut('accountantData','البيانات المالية والجداول','استعراض البيانات المالية دون تعديل')}${shortcut('scheduleReview','مراجعة وأرشفة جدول الشهر','اعتماد مراجعة شهر سابق وقفل تعديل مواعيده')}${shortcut('therapistWork','حساب عمل المعالجين','الجلسات المكتملة والملغاة وعدم الحضور')}</div>`);
     }else{
-      if(role==='admin') adminDashboardPage().then(()=>showOverdueDebtsBanner()).catch(err=>setPage('لوحة التحكم',`<div class="notice error">تعذر تحميل لوحة التحكم: ${esc(err?.message||'خطأ غير معروف')}</div>`));
+      if(role==='admin') adminDashboardPage().then(()=>{showUnclosedDaysBanner();showOverdueDebtsBanner();}).catch(err=>setPage('لوحة التحكم',`<div class="notice error">تعذر تحميل لوحة التحكم: ${esc(err?.message||'خطأ غير معروف')}</div>`));
       else{
         const depts=allowedDepartments();
         const deptHtml=`<div class="dept-grid">${depts.map(d=>`<button class="dept dept-open" data-department="${esc(d.id)}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${esc(d.name)}</h4><p>اضغط لعرض مرضى القسم وجدوله</p></button>`).join('')}</div>`;
@@ -1295,6 +1299,106 @@ async function ensureSupabaseLoaded(){
     }
     $('sectionBody').querySelectorAll('[data-department]').forEach(b=>b.addEventListener('click',()=>{state.selectedDepartment=b.dataset.department;showPage('departments');}));
     $('sectionBody').querySelectorAll('[data-shortcut]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.shortcut)));
+  }
+  const DEPT_COLORS=['#0F766E','#D97706','#6D5BD0','#DC2626','#2563EB','#DB2777','#65A30D','#0891B2','#7C3AED','#B45309'];
+  function deptColor(id){const i=(state.departments||[]).findIndex(d=>d.id===id);return DEPT_COLORS[(i<0?0:i)%DEPT_COLORS.length];}
+  function deptChip(id,extra){const d=(state.departments||[]).find(x=>x.id===id);const c=deptColor(id);return '<span class="dchip" style="background:'+c+'1A;color:'+c+';border:1px solid '+c+'66">'+esc(d?d.name:id)+(extra?' · '+esc(extra):'')+'</span>';}
+  function deptLegend(ids){const list=(ids||(state.departments||[]).map(d=>d.id));return '<div class="dlegend"><b>دليل الألوان:</b> '+list.map(id=>deptChip(id)).join(' ')+'</div>';}
+  async function loadPatientDeptMap(patientIds){
+    const map={};const add=(p,d)=>{if(p&&d)(map[p]??=new Set()).add(d);};
+    const ids=[...new Set(patientIds)];
+    for(let i=0;i<ids.length;i+=150){
+      const part=ids.slice(i,i+150);
+      const [l,p]=await Promise.all([sb.from('patient_departments').select('patient_id,department_id').in('patient_id',part).limit(5000),sb.from('patients').select('id,department_id').in('id',part).limit(1000)]);
+      if(l.error)throw new Error(dbMsg(l.error));
+      (l.data||[]).forEach(x=>add(x.patient_id,x.department_id));(p.data||[]).forEach(x=>add(x.id,x.department_id));
+    }
+    return map;
+  }
+  async function sharedPatientsPage(){
+    if(!isRole('admin','secretary','receptionist','technical_manager')){setPage('المرضى المشتركون','<div class="notice error">غير مصرح لك بعرض هذه الصفحة.</div>');return;}
+    const nowM=cairoDateString().slice(0,7),mine=allowedDepartments().map(d=>d.id),limited=['technical_manager','therapist'].includes(state.profile?.role);
+    setPage('المرضى المشتركون',`<p class="muted" style="margin-top:0">مرضى مسجلون في أكثر من قسم، مع الأقسام وعدد الجلسات المكتملة في الشهر المختار لكل قسم. ${limited?'تظهر هنا حالات أقسامك فقط.':''}</p>
+      <div class="schedule-filters"><label>الشهر <input type="month" id="spMonth" value="${nowM}"></label><label>قسم<select id="spDept"><option value="">كل الأقسام</option>${allowedDepartments().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join('')}</select></label></div>
+      <div id="spLegend"></div><div id="spOut"><div class="empty">جارٍ التحميل…</div></div>`);
+    $('spLegend').innerHTML=deptLegend();
+    const load=async()=>{
+      try{
+        const month=$('spMonth').value||nowM,b=monthBoundsOf(month),filt=$('spDept').value;$('spOut').innerHTML='<div class="empty">جارٍ التحميل…</div>';
+        const lr=await sb.from('patient_departments').select('patient_id,department_id').limit(20000);if(lr.error)throw new Error(dbMsg(lr.error));
+        const map={};(lr.data||[]).forEach(x=>(map[x.patient_id]??=new Set()).add(x.department_id));
+        let ids=Object.keys(map).filter(p=>map[p].size>=2&&(!limited||[...map[p]].some(d=>mine.includes(d)))&&(!filt||map[p].has(filt)));
+        if(!ids.length){$('spOut').innerHTML='<div class="empty">لا يوجد مرضى مشتركون بين أقسام'+(filt?' مع هذا القسم':'')+'.</div>';return;}
+        const pats=[],cnt={};
+        for(let i=0;i<ids.length;i+=150){const part=ids.slice(i,i+150);
+          const [pr,ar]=await Promise.all([sb.from('patients').select('id,file_number,full_name,phone,is_active').in('id',part).limit(1000),sb.from('sanad_calendar_appointments').select('patient_id,department_id').eq('status','completed').gte('appointment_at',b.start).lt('appointment_at',b.end).in('patient_id',part).limit(10000)]);
+          if(pr.error)throw new Error(dbMsg(pr.error));(pr.data||[]).forEach(p=>pats.push(p));
+          (ar.data||[]).forEach(a=>{const k=a.patient_id+'|'+a.department_id;cnt[k]=(cnt[k]||0)+1;});}
+        pats.sort((a,c)=>(map[c.id].size-map[a.id].size)||String(a.full_name).localeCompare(String(c.full_name),'ar'));
+        $('spOut').innerHTML=`<div class="stats"><div class="stat"><div class="label">مرضى مشتركون</div><div class="value">${pats.length}</div></div><div class="stat"><div class="label">في 3 أقسام أو أكثر</div><div class="value">${pats.filter(p=>map[p.id].size>=3).length}</div></div></div>
+        <div id="spHost"><div class="table-wrap"><table><thead><tr><th>كود</th><th>المريض</th><th>الهاتف</th><th>الأقسام (وجلسات الشهر)</th><th>عدد الأقسام</th><th></th></tr></thead><tbody>${pats.map(p=>'<tr><td>'+esc(p.file_number??'—')+'</td><td>'+esc(p.full_name)+(p.is_active===false?' <span class="badge">غير نشط</span>':'')+'</td><td>'+esc(p.phone||'—')+'</td><td>'+[...map[p.id]].map(d=>deptChip(d,(cnt[p.id+'|'+d]||0)+' جلسة')).join(' ')+'</td><td>'+map[p.id].size+'</td><td><button class="btn secondary" data-open-patient="'+esc(p.id)+'" type="button">فتح الملف</button></td></tr>').join('')}</tbody></table></div></div>`;
+        attachTableSearch('spHost','ابحث في المرضى المشتركين…');
+        $('spOut').querySelectorAll('[data-open-patient]').forEach(btn=>btn.addEventListener('click',()=>patientFilePage(btn.dataset.openPatient)));
+      }catch(e){$('spOut').innerHTML='<div class="notice error">تعذر التحميل: '+esc(e.message||e)+'</div>';}
+    };
+    $('spMonth').addEventListener('change',load);$('spDept').addEventListener('change',load);await load();
+  }
+  async function expensesPage(){
+    if(!isRole('admin','accountant')){setPage('المصروفات','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب.</div>');return;}
+    const canEdit=isRole('admin'),depts=state.departments||[],nowM=cairoDateString().slice(0,7),today=cairoDateString();
+    const dn=id=>depts.find(d=>d.id===id)?.name||'—';
+    const SHARED_RULE='مصروفات مشتركة';
+    setPage('المصروفات',`
+      <div class="schedule-filters"><label>الشهر <input type="month" id="exMonth" value="${nowM}"></label></div>
+      ${canEdit?`<section class="card"><h3>تسجيل مصروف</h3>
+      <form id="exForm"><div class="form-grid">
+        <div class="field"><label>التاريخ *</label><input name="entry_date" type="date" value="${today}" required></div>
+        <div class="field"><label>البند *</label><select name="category" required><option value="">اختر البند</option>${expenseCategories.map(x=>'<option>'+esc(x)+'</option>').join('')}</select></div>
+        <div class="field"><label>المبلغ بالجنيه *</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
+        <div class="field"><label>يخص *</label><select name="scope" required><option value="__shared">مصروف مشترك (يوزع على الأقسام بالأوزان)</option>${depts.map(d=>'<option value="'+esc(d.id)+'">قسم: '+esc(d.name)+'</option>').join('')}<option value="__center">عام للمركز (بدون توزيع)</option></select></div>
+        <div class="field"><label>طريقة الدفع</label><select name="payment_method"><option value="cash">نقدي</option><option value="bank_transfer">تحويل</option><option value="card">بطاقة</option><option value="">غير محدد</option></select></div>
+        <div class="field"><label>البيان / المورّد</label><input name="description" maxlength="200" placeholder="مثال: إيجار نوفمبر، شركة الكهرباء"></div>
+      </div><p class="muted small">المصروف المشترك (إيجار، كهرباء، مياه، إنترنت...) يتوزع تلقائياً على الأقسام بالأوزان المسجلة في «التشغيل المتقدم» ويظهر في ربح كل قسم. مصروف القسم يُحسب على القسم مباشرة.</p>
+      <button class="btn" type="submit">حفظ المصروف</button><div id="exMsg"></div></form></section>`:''}
+      <div id="exOut"><div class="empty">جارٍ التحميل…</div></div>`);
+    const rpcAllocate=async id=>sb.rpc('sanad_allocate_expense_by_rule',{p_expense_entry_id:id,p_rule_name:SHARED_RULE});
+    $('exForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),scope=f.get('scope'),amount=Number(f.get('amount'));
+      if(!(amount>0)){msg($('exMsg'),'أدخل مبلغاً أكبر من صفر.');return;}
+      if(!confirm('تسجيل مصروف '+money(amount)+' ('+f.get('category')+') '+(scope==='__shared'?'ويوزع على الأقسام بالأوزان؟':scope==='__center'?'عام للمركز بدون توزيع؟':'على قسم '+dn(scope)+'؟')))return;
+      const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;
+      const payload={entry_type:'expense',amount,entry_date:new Date(new Date(cairoDayBounds(f.get('entry_date')).start).getTime()+12*60*60*1000).toISOString(),category:f.get('category'),department_id:(scope==='__shared'||scope==='__center')?null:scope,payment_method:f.get('payment_method')||null,description:f.get('description')||null,created_by:state.user.id};
+      const ins=await sb.from('financial_entries').insert(payload).select('id').maybeSingle();
+      if(ins.error){btn.disabled=false;msg($('exMsg'),'لم يتم الحفظ: '+dbMsg(ins.error));return;}
+      if(scope==='__shared'){
+        const id=ins.data?.id;const al=id?await rpcAllocate(id):{error:{message:'لم يرجع رقم المصروف'}};
+        if(al.error){btn.disabled=false;msg($('exMsg'),'تم تسجيل المصروف لكن لم يُوزع على الأقسام ('+dbMsg(al.error)+'). اضغط «وزّع» بجانبه في القائمة.');await load();return;}
+      }
+      btn.disabled=false;e.currentTarget.reset();msg($('exMsg'),'تم تسجيل المصروف'+(scope==='__shared'?' وتوزيعه على الأقسام.':'.'),'success');await load();});
+    const load=async()=>{
+      const month=$('exMonth').value||nowM,b=monthBoundsOf(month);$('exOut').innerHTML='<div class="empty">جارٍ التحميل…</div>';
+      const [er,rr]=await Promise.all([
+        sb.from('financial_entries').select('id,amount,category,description,department_id,entry_date,reversal_of,payment_method').eq('entry_type','expense').gte('entry_date',b.start).lt('entry_date',b.end).order('entry_date',{ascending:false}).limit(5000),
+        sb.from('sanad_expense_allocation_runs').select('expense_entry_id,status').eq('status','approved').limit(5000)]);
+      if(er.error){$('exOut').innerHTML='<div class="notice error">تعذر التحميل: '+esc(dbMsg(er.error))+'</div>';return;}
+      const rows=er.data||[],allocated=new Set((rr.data||[]).map(x=>x.expense_entry_id)),allocKnown=!rr.error;
+      const n=v=>Number(v||0);
+      const kind=x=>x.reversal_of?'rev':allocated.has(x.id)?'shared':x.department_id?'dept':'center';
+      const tot=rows.reduce((a,x)=>a+n(x.amount),0);
+      const by={};rows.forEach(x=>{const c=x.category||'غير محدد';by[c]=(by[c]||0)+n(x.amount);});
+      const byK={shared:0,dept:0,center:0,rev:0};rows.forEach(x=>{byK[kind(x)]+=n(x.amount);});
+      const unalloc=rows.filter(x=>kind(x)==='center'&&!x.reversal_of);
+      const reversed=new Set(rows.filter(x=>x.reversal_of).map(x=>x.reversal_of));
+      const lab={shared:'مشترك (موزع)',dept:'قسم',center:'عام / غير موزع',rev:'عكس / إلغاء'};
+      $('exOut').innerHTML=`<div class="stats"><div class="stat"><div class="label">إجمالي المصروفات</div><div class="value">${money(tot)}</div></div><div class="stat"><div class="label">مصروفات أقسام</div><div class="value">${money(byK.dept)}</div></div><div class="stat"><div class="label">مشترك موزع</div><div class="value">${money(byK.shared)}</div></div><div class="stat"><div class="label">عام / غير موزع</div><div class="value">${money(byK.center)}</div></div></div>
+      ${!rows.length?'<div class="notice error">لا توجد مصروفات مسجلة في هذا الشهر، لذلك أرباح الأقسام الآن بدون إيجار أو كهرباء أو مستلزمات.</div>':''}
+      ${unalloc.length&&allocKnown?'<div class="notice error">'+unalloc.length+' مصروف عام (بدون توزيع) لا يظهر في ربح أي قسم'+(canEdit?'. اضغط «وزّع» بجانب المصروف المشترك.':'.')+'</div>':''}
+      <h3>حسب البند</h3><div class="table-wrap"><table><thead><tr><th>البند</th><th>المبلغ</th></tr></thead><tbody>${Object.entries(by).sort((a,c)=>c[1]-a[1]).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+money(v)+'</td></tr>').join('')||'<tr><td colspan="2">—</td></tr>'}</tbody></table></div>
+      <h3>قيود المصروفات</h3><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>البند</th><th>البيان</th><th>يخص</th><th>المبلغ</th><th></th></tr></thead><tbody>${rows.map(x=>{const k=kind(x);return '<tr><td>'+esc(cairoLocalInput(x.entry_date).slice(0,10))+'</td><td>'+esc(x.category||'—')+'</td><td>'+esc(x.description||'—')+'</td><td>'+(k==='dept'?esc(dn(x.department_id)):lab[k])+'</td><td>'+money(x.amount)+'</td><td>'+(canEdit&&!x.reversal_of&&!reversed.has(x.id)?(k==='center'&&allocKnown?'<button class="btn secondary" data-alloc="'+x.id+'" type="button">وزّع</button> ':'')+'<button class="btn secondary" data-void="'+x.id+'" type="button">إلغاء</button>':reversed.has(x.id)?'ملغى':'')+'</td></tr>';}).join('')||'<tr><td colspan="6">لا توجد مصروفات.</td></tr>'}</tbody></table></div>
+      <p class="muted small">الصافي في «مرتبات الأطباء وربح الأقسام» والتقارير = الإيراد المكتسب − المرتبات − مصروفات القسم − نصيبه من المشترك الموزع.</p>`;
+      $('exOut').querySelectorAll('[data-alloc]').forEach(btn=>btn.addEventListener('click',async()=>{if(!confirm('توزيع هذا المصروف على الأقسام بالأوزان المسجلة؟'))return;btn.disabled=true;const r=await rpcAllocate(btn.dataset.alloc);if(r.error){alert('تعذر التوزيع: '+dbMsg(r.error));btn.disabled=false;return;}await load();}));
+      $('exOut').querySelectorAll('[data-void]').forEach(btn=>btn.addEventListener('click',()=>voidFinancialEntry(btn.dataset.void,load)));
+    };
+    $('exMonth').addEventListener('change',load);await load();
   }
   async function departmentsPage(){
     if(!isRole('admin','secretary','receptionist','technical_manager','therapist')){setPage('الأقسام','<div class="notice error">غير مصرح لك بعرض ملفات الأقسام.</div>');return;}
@@ -1322,6 +1426,8 @@ async function ensureSupabaseLoaded(){
         if(result.error)throw new Error(dbMsg(result.error));
         rows=result.data||[];
       }
+      let pdMap={};try{pdMap=await loadPatientDeptMap(rows.map(p=>p.id));}catch(_){pdMap={};}
+      const others=p=>[...(pdMap[p.id]||[])].filter(d=>d!==selected.id);
       const doctors=state.therapists.filter(x=>x.department_ids.includes(selected.id));
       const start=cairoDayBounds().start;
       const future=new Date(Date.now()+31*86400000);
@@ -1341,10 +1447,11 @@ async function ensureSupabaseLoaded(){
         }).join('')}</tbody></table></div>`:'<div class="empty">لا توجد مواعيد قادمة مسجلة لهذا الطبيب خلال الـ 30 يومًا القادمة.</div>';
         return `<section class="card" style="margin:12px 0;padding:14px"><h4 style="margin:0 0 10px">د. ${esc(doc.full_name)}${doc.job_title?' — '+esc(doc.job_title):''}</h4>${table}</section>`;
       }).join(''):'<div class="empty">لا يوجد أطباء مرتبطون بهذا القسم حتى الآن.</div>';
-      const patientHtml=rows.length?`<div id="departmentPatientsHost"><div class="table-wrap"><table id="departmentPatientsTable"><thead><tr><th>كود المريض</th><th>اسم المريض</th><th>الهاتف</th><th>النوع</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.file_number??'—')}</td><td>${esc(p.full_name)}</td><td>${esc(p.phone||'—')}</td><td>${esc(({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'—')}</td><td><span class="badge">${p.is_active===false?'غير نشط':'نشط'}</span></td><td>${isRole('admin','secretary','receptionist','technical_manager')?`<button class="btn secondary" data-open-patient="${esc(p.id)}" type="button">فتح الملف</button>`:'—'}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="empty">لا يوجد مرضى مسجلون في هذا القسم حتى الآن.</div>';
+      const patientHtml=rows.length?`<div id="departmentPatientsHost"><div class="table-wrap"><table id="departmentPatientsTable"><thead><tr><th>كود المريض</th><th>اسم المريض</th><th>الهاتف</th><th>النوع</th><th>الحالة</th><th>أقسام أخرى</th><th>إجراء</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.file_number??'—')}</td><td>${esc(p.full_name)}</td><td>${esc(p.phone||'—')}</td><td>${esc(({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'—')}</td><td><span class="badge">${p.is_active===false?'غير نشط':'نشط'}</span></td><td>${others(p).map(d=>deptChip(d)).join(' ')||'<span class="muted small">—</span>'}</td><td>${isRole('admin','secretary','receptionist','technical_manager')?`<button class="btn secondary" data-open-patient="${esc(p.id)}" type="button">فتح الملف</button>`:'—'}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="empty">لا يوجد مرضى مسجلون في هذا القسم حتى الآن.</div>';
       const deptIndex=Math.max(0,state.departments.findIndex(d=>d.id===selected.id));
-      $('sectionBody').innerHTML=`<div class="dept-page-banner dept-tone-${deptIndex%6}"><div><span class="sanad-eyebrow">DEPARTMENT WORKSPACE</span><h2>${esc(selected.name)}</h2><p>مساحة تشغيل مستقلة للقسم — الأطباء والمواعيد وملفات المرضى</p></div><div class="dept-page-symbol">${['✦','◈','◎','✚','♫','◉'][deptIndex%6]}</div></div><div class="dept-page-kpis"><div><small>المرضى المسجلون</small><b>${rows.length}</b></div><div><small>الأطباء المرتبطون</small><b>${doctors.length}</b></div><div><small>المواعيد خلال 30 يومًا</small><b>${schedules.length}</b></div></div><h3>الأطباء وجداولهم</h3><p class="muted">المواعيد المعروضة خلال 30 يومًا قادمة، مع إخفاء المواعيد الملغاة.</p>${doctorHtml}<h3 style="margin-top:22px">مرضى القسم</h3>${patientHtml}`;
+      $('sectionBody').innerHTML=`<div class="dept-page-banner dept-tone-${deptIndex%6}"><div><span class="sanad-eyebrow">DEPARTMENT WORKSPACE</span><h2>${esc(selected.name)}</h2><p>مساحة تشغيل مستقلة للقسم — الأطباء والمواعيد وملفات المرضى</p></div><div class="dept-page-symbol">${['✦','◈','◎','✚','♫','◉'][deptIndex%6]}</div></div><div class="dept-page-kpis"><div><small>المرضى المسجلون</small><b>${rows.length}</b></div><div><small>الأطباء المرتبطون</small><b>${doctors.length}</b></div><div><small>المواعيد خلال 30 يومًا</small><b>${schedules.length}</b></div></div><h3>الأطباء وجداولهم</h3><p class="muted">المواعيد المعروضة خلال 30 يومًا قادمة، مع إخفاء المواعيد الملغاة.</p>${doctorHtml}<h3 style="margin-top:22px">مرضى القسم</h3>${rows.some(p=>others(p).length)?deptLegend([...new Set(rows.flatMap(others))])+'<p class="muted small">الشارات الملونة = الأقسام الأخرى المسجل فيها المريض. '+rows.filter(p=>others(p).length).length+' مريض مشترك مع أقسام أخرى (<a href="#" id="goShared">عرض كل المرضى المشتركين</a>).</p>':''}${patientHtml}`;
       attachTableSearch('departmentPatientsHost','ابحث داخل مرضى هذا القسم…');
+      $('goShared')?.addEventListener('click',e=>{e.preventDefault();showPage('sharedPatients');});
       $('sectionBody').querySelectorAll('[data-open-patient]').forEach(b=>b.addEventListener('click',()=>patientFilePage(b.dataset.openPatient)));
     }catch(error){
       $('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل بيانات القسم: ${esc(dbMsg(error)||error)}</div>`;
@@ -3145,11 +3252,25 @@ async function ensureSupabaseLoaded(){
     if(pRes.error){setPage('إنشاء باقة',`<div class="notice error">تعذر تحميل المرضى: ${esc(dbMsg(pRes.error))}</div>`);return;}
     const packagePatients=pRes.data||[];
     const depts=state.departments;
-    setPage('إنشاء باقة علاجية',`<p class="muted">كل باقة مرتبطة بقسم واحد فقط. الكشف له سعر مستقل ولا يخصم من عدد الجلسات.</p><form id="packageForm"><div class="form-grid"><div class="field span-2"><label>المريض *</label><select name="patient_id" required><option value="">اختر المريض</option>${packagePatients.map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)}</option>`).join('')}</select></div><div class="field"><label>القسم *</label><select name="department_id" required>${depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></div><div class="field"><label>اسم الباقة *</label><input name="package_name" required maxlength="120" placeholder="مثال: باقة تأهيل 24 جلسة"></div><div class="field"><label>عدد الجلسات *</label><input name="total_sessions" type="number" min="1" step="1" value="12" required></div><div class="field"><label>سعر الجلسة (جنيه) *</label><input name="session_price" type="number" min="0.01" step="0.01" required></div><div class="field"><label>تاريخ انتهاء الباقة (اختياري)</label><input name="expires_at" type="date"></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes"></textarea></div></div><div class="analysis-note" id="packageCalculation">إجمالي الباقة العلاجية = عدد الجلسات × سعر الجلسة. الكشف خدمة مستقلة.</div><div class="toolbar"><button class="btn" type="submit">حفظ الباقة</button><button class="btn ghost" id="cancelPackage" type="button">رجوع</button></div><div id="packageMessage"></div></form>`);
+    setPage('إنشاء باقة علاجية',`<p class="muted">كل باقة مرتبطة بقسم واحد فقط. الكشف له سعر مستقل ولا يخصم من عدد الجلسات.</p><form id="packageForm"><div class="form-grid"><div class="field span-2"><label>المريض *</label><select name="patient_id" required><option value="">اختر المريض</option>${packagePatients.map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)}</option>`).join('')}</select></div><div class="field"><label>القسم *</label><select name="department_id" required>${depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></div><div class="field"><label>نموذج الباقة</label><select id="pkgPreset"><option value="">مخصص</option><option value="12" selected>باقة 12 جلسة</option><option value="24">باقة 24 جلسة</option></select></div><div class="field"><label>خصم الباقة %</label><input id="pkgDiscount" type="number" min="0" max="50" step="0.5" value="0"></div><div class="field"><label>اسم الباقة *</label><input name="package_name" required maxlength="120" placeholder="مثال: باقة تأهيل 24 جلسة"></div><div class="field"><label>عدد الجلسات *</label><input name="total_sessions" type="number" min="1" step="1" value="12" required></div><div class="field"><label>سعر الجلسة (جنيه) *</label><input name="session_price" type="number" min="0.01" step="0.01" required></div><div class="field"><label>تاريخ انتهاء الباقة (اختياري)</label><input name="expires_at" type="date"></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes"></textarea></div></div><div class="analysis-note" id="packageCalculation">إجمالي الباقة العلاجية = عدد الجلسات × سعر الجلسة. الكشف خدمة مستقلة.</div><div class="toolbar"><button class="btn" type="submit">حفظ الباقة</button><button class="btn ghost" id="cancelPackage" type="button">رجوع</button></div><div id="packageMessage"></div></form>`);
     const form=$('packageForm');
     attachPatientSelectSearch(form.elements.patient_id);
     const calc=()=>{const count=Number(form.elements.total_sessions.value||0),price=Number(form.elements.session_price.value||0);$('packageCalculation').textContent=`إجمالي الباقة العلاجية: ${money(count*price)} — ${count} جلسة × ${money(price)} للجلسة. الكشف خدمة مستقلة.`;};
     ['total_sessions','session_price'].forEach(n=>form.elements[n].addEventListener('input',calc));calc();
+    const applyPreset=async(refreshPrice)=>{
+      const pv=$('pkgPreset').value;
+      if(pv){form.elements.total_sessions.value=pv;if(!form.elements.package_name.value||/^باقة \d+ جلسة$/.test(form.elements.package_name.value))form.elements.package_name.value='باقة '+pv+' جلسة';}
+      if(refreshPrice){
+        const pid=form.elements.patient_id.value,did=form.elements.department_id.value;
+        if(pid&&did){const r=await sb.from('patient_department_settings').select('session_price').eq('patient_id',pid).eq('department_id',did).maybeSingle();
+          const base=Number(r.data?.session_price||0),disc=Math.min(50,Math.max(0,Number($('pkgDiscount').value||0)));
+          if(base>0){form.elements.session_price.value=Math.round(base*(1-disc/100)*100)/100;$('packageCalculation').dataset.base='سعر الجلسة الأساسي '+money(base)+(disc?' بعد خصم '+disc+'%':'')+'. ';}else $('packageCalculation').dataset.base='';}
+      }
+      calc();if($('packageCalculation').dataset.base)$('packageCalculation').textContent=$('packageCalculation').dataset.base+$('packageCalculation').textContent;
+    };
+    $('pkgPreset').addEventListener('change',()=>applyPreset(true));$('pkgDiscount').addEventListener('input',()=>applyPreset(true));
+    form.elements.patient_id.addEventListener('change',()=>applyPreset(true));form.elements.department_id.addEventListener('change',()=>applyPreset(true));
+    applyPreset(false);
     $('cancelPackage').addEventListener('click',packagesPage);
     form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const payload={patient_id:f.get('patient_id'),department_id:f.get('department_id'),package_name:f.get('package_name').trim(),assessment_fee:0,total_sessions:Number(f.get('total_sessions')),session_price:Number(f.get('session_price')),expires_at:f.get('expires_at')?new Date(f.get('expires_at')+'T23:59:59').toISOString():null,notes:f.get('notes')||null,created_by:state.user.id};if(payload.total_sessions<1||payload.session_price<=0){msg($('packageMessage'),'أدخل عدد جلسات موجبًا وسعر جلسة أكبر من صفر.');return;}const patient=packagePatients.find(x=>x.id===payload.patient_id);const linked=await sb.from('patient_departments').select('department_id').eq('patient_id',payload.patient_id).eq('department_id',payload.department_id).maybeSingle();if(linked.error){msg($('packageMessage'),'تعذر التحقق من قسم المريض: '+dbMsg(linked.error));return;}if(!linked.data&&patient?.department_id!==payload.department_id){msg($('packageMessage'),'هذا القسم غير مرتبط بملف المريض. أضف المريض للقسم أولًا ثم أنشئ الباقة.');return;}const btn=form.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('patient_packages').insert(payload);btn.disabled=false;if(error){msg($('packageMessage'),'تعذر إنشاء الباقة: '+dbMsg(error));return;}msg($('packageMessage'),'تم إنشاء الباقة بنجاح. يمكنك الآن تسجيل دفعة للمريض.','success');setTimeout(packagesPage,800);});
   }
@@ -3369,6 +3490,24 @@ async function ensureSupabaseLoaded(){
     renderFinanceCategory();
     financeFormEl.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),entryDate=f.get('entry_date');if(secretaryLimited&&entryDate!==today){msg($('financeMessage'),'يمكن للسكرتارية تسجيل الحركات بتاريخ اليوم فقط.');return;}const payload={entry_type:f.get('entry_type'),amount:Number(f.get('amount')),entry_date:new Date(new Date(cairoDayBounds(entryDate).start).getTime()+12*60*60*1000).toISOString(),category:f.get('category').trim(),department_id:f.get('department_id')||null,payment_method:f.get('payment_method')||null,description:f.get('description')||null,created_by:state.user.id};const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('financial_entries').insert(payload);btn.disabled=false;if(error){msg($('financeMessage'),'لم يتم الحفظ: '+dbMsg(error));return;}msg($('financeMessage'),'تم تسجيل الحركة المالية.','success');setTimeout(()=>isRole('accountant')?financesPage():dailyFinancePage(),700);});
   }
+  async function findUnclosedDays(){
+    const today=cairoDateString(),from=cairoDateString(new Date(Date.now()-14*86400000));
+    const [er,cr]=await Promise.all([
+      sb.from('financial_entries').select('entry_date').gte('entry_date',cairoDayBounds(from).start).lt('entry_date',cairoDayBounds(today).start).limit(5000),
+      sb.from('financial_closings').select('closing_date,department_id').gte('closing_date',from).lt('closing_date',today).limit(1000)]);
+    if(er.error||cr.error)return [];
+    const closed=new Set((cr.data||[]).filter(x=>!x.department_id).map(x=>String(x.closing_date).slice(0,10)));
+    const days=new Set((er.data||[]).map(x=>cairoLocalInput(x.entry_date).slice(0,10)));
+    return [...days].filter(d=>d<today&&!closed.has(d)).sort();
+  }
+  async function showUnclosedDaysBanner(){
+    try{
+      const days=await findUnclosedDays();state.unclosedDays=days;
+      const host=$('sectionBody');if(!host||!days.length||state.page!=='overview')return;
+      host.insertAdjacentHTML('afterbegin','<div class="notice error" id="unclosedBanner"><b>أيام لم تُقفل ماليًا ('+days.length+'):</b> '+days.slice(-7).join('، ')+(days.length>7?' …':'')+'<br><span class="small">الإقفال اليومي يثبّت الحركات ويمنع تعديلها. أقفل اليوم الأقدم أولًا.</span> <button class="btn" id="goClosing" type="button" style="margin-top:6px">فتح الإقفال المالي</button></div>');
+      $('goClosing')?.addEventListener('click',()=>showPage('financialClosing'));
+    }catch(_){}
+  }
   async function financialClosingPage(){
     if(!isAdmin()){setPage('الإقفال المالي','<div class="notice error">الإقفال المالي متاح للمدير الإداري فقط.</div>');return;}
     const today=cairoDateString();
@@ -3376,7 +3515,7 @@ async function ensureSupabaseLoaded(){
     setPage('الإقفال المالي',`<p class="muted">معاينة إجمالي الإيرادات والمصروفات قبل إقفال اليوم. الإقفال يمنع إضافة حركات مالية جديدة إلى اليوم/القسم بعد اعتماده.</p>
       <div class="notice">تنبيه: لا تنفّذ الإقفال إلا بعد مراجعة جميع الحركات والتأكد من مطابقة النقدية والتحويلات والبطاقات. لا يمكن تكرار إقفال نفس اليوم والنطاق.</div>
       <div class="form-grid">
-        <div class="field"><label for="closingDate">تاريخ الإقفال</label><input id="closingDate" type="date" value="${today}" max="${today}"></div>
+        <div class="field"><label for="closingDate">تاريخ الإقفال</label><input id="closingDate" type="date" value="${(state.unclosedDays&&state.unclosedDays[0])||today}" max="${today}"></div>
         <div class="field"><label for="closingDepartment">النطاق</label><select id="closingDepartment"><option value="">كل المركز</option>${deptOptions}</select></div>
         <div class="field full"><label for="closingNotes">ملاحظات المطابقة (اختياري)</label><textarea id="closingNotes" rows="2" placeholder="مثال: تمت مطابقة النقدية وإيصالات التحويل"></textarea></div>
       </div>
