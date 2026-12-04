@@ -1286,7 +1286,7 @@ async function ensureSupabaseLoaded(){
     }else if(role==='accountant'){
       setPage('مساحة عمل المحاسب',`<p class="muted">لديك صلاحية مشاهدة البيانات المالية والباقات والمدفوعات والخزينة والمرتبات وسجل العمليات، وأسماء وهواتف المرضى فقط (بدون الملفات الطبية). الإجراء الإضافي الوحيد هو اعتماد مراجعة وأرشفة جدول شهر سابق؛ ولا تملك صلاحيات إضافة أو تعديل أو حذف بقية البيانات.</p><div class="dept-grid">${shortcut('finances','الإيرادات والمصروفات','التقارير والتحليلات المالية')}${shortcut('accountantData','البيانات المالية والجداول','استعراض البيانات المالية دون تعديل')}${shortcut('scheduleReview','مراجعة وأرشفة جدول الشهر','اعتماد مراجعة شهر سابق وقفل تعديل مواعيده')}${shortcut('therapistWork','حساب عمل المعالجين','الجلسات المكتملة والملغاة وعدم الحضور')}</div>`);
     }else{
-      if(role==='admin') adminDashboardPage().catch(err=>setPage('لوحة التحكم',`<div class="notice error">تعذر تحميل لوحة التحكم: ${esc(err?.message||'خطأ غير معروف')}</div>`));
+      if(role==='admin') adminDashboardPage().then(()=>showOverdueDebtsBanner()).catch(err=>setPage('لوحة التحكم',`<div class="notice error">تعذر تحميل لوحة التحكم: ${esc(err?.message||'خطأ غير معروف')}</div>`));
       else{
         const depts=allowedDepartments();
         const deptHtml=`<div class="dept-grid">${depts.map(d=>`<button class="dept dept-open" data-department="${esc(d.id)}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${esc(d.name)}</h4><p>اضغط لعرض مرضى القسم وجدوله</p></button>`).join('')}</div>`;
@@ -3557,19 +3557,13 @@ async function ensureSupabaseLoaded(){
     });
   }
 
-  async function patientDebtsPage(){
-    if(!isRole('admin','secretary','accountant')){
-      setPage('تحصيل المديونيات','<div class="notice error">هذه الصفحة متاحة للمدير والسكرتارية والمحاسب فقط.</div>');return;
-    }
-    setPage('تحصيل المديونيات','<div class="empty">جارٍ تحميل أرصدة المرضى…</div>');
+  async function loadDebtList(){
     const summaryRes=await sb.from('sanad_patient_account_summary').select('patient_id,charge_count,total_charges,total_paid,outstanding_balance').gt('outstanding_balance',0).order('outstanding_balance',{ascending:false}).limit(5000);
     if(summaryRes.error){
-      setPage('تحصيل المديونيات','<div class="notice error">تعذر تحميل المديونيات: '+esc(dbMsg(summaryRes.error))+'</div>');return;
+      return {error:dbMsg(summaryRes.error)};
     }
     const balances=summaryRes.data||[];
-    if(!balances.length){
-      setPage('تحصيل المديونيات','<div class="empty">لا توجد مديونيات مستحقة على المرضى حاليًا.</div>');return;
-    }
+    if(!balances.length)return {list:[]};
     const ids=balances.map(x=>x.patient_id);
     const patients=[],receipts=[],allocations=[],links=[];
     try{
@@ -3588,7 +3582,7 @@ async function ensureSupabaseLoaded(){
         const ar=await sb.from('patient_account_payment_allocations').select('receipt_id,voided_at').in('receipt_id',rids.slice(i,i+100)).limit(5000);
         if(ar.error)throw new Error(dbMsg(ar.error));allocations.push(...(ar.data||[]));
       }
-    }catch(err){setPage('تحصيل المديونيات','<div class="notice error">تعذر استكمال بيانات المديونيات: '+esc(err.message||err)+'</div>');return;}
+    }catch(err){return {error:String(err.message||err)};}
     const active=new Set(allocations.filter(x=>!x.voided_at).map(x=>x.receipt_id));
     const lastPay={};
     receipts.forEach(x=>{if(!active.has(x.id)||!x.payment_date)return;const t=new Date(x.payment_date).getTime();if(!lastPay[x.patient_id]||t>lastPay[x.patient_id])lastPay[x.patient_id]=t;});
@@ -3597,20 +3591,42 @@ async function ensureSupabaseLoaded(){
     const canCollect=isRole('admin','secretary');
     const now=Date.now();
     const list=balances.map(x=>{const p=pById[x.patient_id]||{},lp=lastPay[x.patient_id]||null;return {id:x.patient_id,name:p.full_name||'—',file:p.file_number??'—',phone:p.phone||p.guardian_phone||'',bal:Number(x.outstanding_balance||0),charges:Number(x.total_charges||0),paid:Number(x.total_paid||0),last:lp,days:lp?Math.floor((now-lp)/86400000):null,depts:[...(deptsOf[x.patient_id]||[])],inactive:p.is_active===false};});
-    const total=list.reduce((a,x)=>a+x.bal,0),never=list.filter(x=>x.last===null),late=list.filter(x=>x.days!==null&&x.days>30);
+    return {list};
+  }
+  const DEBT_ALERT_DAYS=7;
+  const isDebtOverdue=x=>x.last===null||(x.days!==null&&x.days>DEBT_ALERT_DAYS);
+  async function showOverdueDebtsBanner(){
+    try{
+      const host=$('sectionBody');if(!host||state.page!=='overview')return;
+      const dl=await loadDebtList();if(dl.error||!dl.list)return;
+      const late=dl.list.filter(isDebtOverdue);if(!late.length||state.page!=='overview')return;
+      host.insertAdjacentHTML('afterbegin','<div class="notice error" id="debtBanner"><b>مديونيات متأخرة:</b> '+late.length+' مريض لم يسددوا منذ أكثر من '+DEBT_ALERT_DAYS+' أيام (أو لم يسددوا أبدًا)، بإجمالي '+money(late.reduce((a,x)=>a+x.bal,0))+'. <button class="btn" id="goDebts" type="button" style="margin-top:6px">فتح المديونيات</button></div>');
+      $('goDebts')?.addEventListener('click',()=>showPage('debts'));
+    }catch(_){}
+  }
+  async function patientDebtsPage(){
+    if(!isRole('admin','secretary','accountant')){
+      setPage('تحصيل المديونيات','<div class="notice error">هذه الصفحة متاحة للمدير والسكرتارية والمحاسب فقط.</div>');return;
+    }
+    setPage('تحصيل المديونيات','<div class="empty">جارٍ تحميل أرصدة المرضى…</div>');
+    const dl=await loadDebtList();
+    if(dl.error){setPage('تحصيل المديونيات','<div class="notice error">تعذر تحميل المديونيات: '+esc(dl.error)+'</div>');return;}
+    const list=dl.list;
+    if(!list.length){setPage('تحصيل المديونيات','<div class="empty">لا توجد مديونيات مستحقة على المرضى حاليًا.</div>');return;}
+    const canCollect=isRole('admin','secretary');
     const waLink=x=>{let ph=String(x.phone).replace(/\D/g,'');if(!ph)return '';if(ph.startsWith('00'))ph=ph.slice(2);else if(ph.startsWith('0'))ph='20'+ph.slice(1);const text='مرحباً '+x.name+'، نذكّركم بوجود رصيد مستحق بمركز سند قدره '+Math.round(x.bal)+' جنيه. برجاء التواصل لتسوية المبلغ. شكراً لكم.';return 'https://wa.me/'+ph+'?text='+encodeURIComponent(text);};
+    const total=list.reduce((a,x)=>a+x.bal,0),never=list.filter(x=>x.last===null),late=list.filter(isDebtOverdue);
     const state2={filter:'all',sort:'bal'};
-    const bucket=x=>x.last===null?'never':x.days>60?'d60':x.days>30?'d30':'ok';
-    const badge=x=>x.last===null?'<span class="badge" style="background:#FEE2E2;color:#B91C1C">لم يسدد أبدًا</span>':x.days>60?'<span class="badge" style="background:#FEE2E2;color:#B91C1C">'+x.days+' يوم</span>':x.days>30?'<span class="badge" style="background:#FEF3C7;color:#B45309">'+x.days+' يوم</span>':'<span class="badge done">'+x.days+' يوم</span>';
+    const badge=x=>x.last===null?'<span class="badge" style="background:#FEE2E2;color:#B91C1C">لم يسدد أبدًا</span>':x.days>DEBT_ALERT_DAYS?'<span class="badge" style="background:#FEE2E2;color:#B91C1C">'+x.days+' يوم</span>':'<span class="badge done">'+x.days+' يوم</span>';
     const render=()=>{
-      let rows=list.filter(x=>state2.filter==='all'||(state2.filter==='never'&&x.last===null)||(state2.filter==='late'&&x.days!==null&&x.days>30));
+      let rows=list.filter(x=>state2.filter==='all'||(state2.filter==='never'&&x.last===null)||(state2.filter==='late'&&isDebtOverdue(x)));
       rows=rows.slice().sort((a,c)=>state2.sort==='days'?((c.days??99999)-(a.days??99999)):c.bal-a.bal);
-      $('debtRows').innerHTML=rows.map(x=>{const wa=waLink(x);return '<tr><td>'+esc(x.name)+(x.inactive?' <span class="badge">غير نشط</span>':'')+'</td><td>'+esc(x.file)+'</td><td>'+esc(x.phone||'—')+'</td><td>'+(esc(x.depts.map(d=>state.departments.find(z=>z.id===d)?.name||'').filter(Boolean).join('، '))||'—')+'</td><td>'+money(x.charges)+'</td><td>'+money(x.paid)+'</td><td><b>'+money(x.bal)+'</b></td><td>'+(x.last?esc(dateTime(new Date(x.last).toISOString())):'—')+'</td><td>'+badge(x)+'</td><td><div class="toolbar"><button class="btn secondary" type="button" data-open-debt-patient="'+esc(x.id)+'">كشف الحساب</button>'+(canCollect?'<button class="btn" type="button" data-collect-debt="'+esc(x.id)+'" data-patient-name="'+esc(x.name)+'" data-balance="'+x.bal+'">تسجيل سداد</button>':'')+(wa?'<a class="btn secondary" target="_blank" rel="noopener" href="'+wa+'">تذكير واتساب</a>':'')+'</div></td></tr>';}).join('')||'<tr><td colspan="10">لا توجد حالات.</td></tr>';
+      $('debtRows').innerHTML=rows.map(x=>{const wa=waLink(x);return '<tr'+(isDebtOverdue(x)?' style="background:#FEF2F2"':'')+'><td>'+esc(x.name)+(x.inactive?' <span class="badge">غير نشط</span>':'')+'</td><td>'+esc(x.file)+'</td><td>'+esc(x.phone||'—')+'</td><td>'+(esc(x.depts.map(d=>state.departments.find(z=>z.id===d)?.name||'').filter(Boolean).join('، '))||'—')+'</td><td>'+money(x.charges)+'</td><td>'+money(x.paid)+'</td><td><b>'+money(x.bal)+'</b></td><td>'+(x.last?esc(dateTime(new Date(x.last).toISOString())):'—')+'</td><td>'+badge(x)+'</td><td><div class="toolbar"><button class="btn secondary" type="button" data-open-debt-patient="'+esc(x.id)+'">كشف الحساب</button>'+(canCollect?'<button class="btn" type="button" data-collect-debt="'+esc(x.id)+'" data-patient-name="'+esc(x.name)+'" data-balance="'+x.bal+'">تسجيل سداد</button>':'')+(wa?'<a class="btn secondary" target="_blank" rel="noopener" href="'+wa+'">تذكير واتساب</a>':'')+'</div></td></tr>';}).join('')||'<tr><td colspan="10">لا توجد حالات.</td></tr>';
       $('debtCount').textContent=rows.length+' من '+list.length+' مريض — '+money(rows.reduce((a,x)=>a+x.bal,0));
       $('sectionBody').querySelectorAll('[data-open-debt-patient]').forEach(b=>b.addEventListener('click',()=>patientFilePage(b.dataset.openDebtPatient)));
       $('sectionBody').querySelectorAll('[data-collect-debt]').forEach(b=>b.addEventListener('click',()=>patientDebtPaymentForm(b.dataset.collectDebt,b.dataset.patientName,Number(b.dataset.balance))));
     };
-    const body='<div class="stats">'+stat('عدد المرضى المدينين',list.length,'أرصدة غير مسددة')+stat('إجمالي المديونيات',money(total),'بعد استبعاد الحركات الملغاة')+stat('لم يسددوا أبدًا',never.length+' ('+money(never.reduce((a,x)=>a+x.bal,0))+')','ليس لهم أي سداد مسجل')+stat('متأخرون أكثر من 30 يومًا',late.length+' ('+money(late.reduce((a,x)=>a+x.bal,0))+')','منذ آخر سداد')+'</div><p class="muted small">المديونيات الناتجة عن الجلسات الفردية، وتتحدث تلقائيًا بعد إتمام الجلسات وتسجيل التحصيل أو عكسه. «مدة التأخير» = الأيام منذ آخر سداد مسجل. زر التذكير يفتح واتساب برسالة جاهزة تراجعها وترسلها بنفسك.</p><div class="schedule-filters"><label>عرض<select id="debtFilter"><option value="all">كل المدينين</option><option value="never">لم يسددوا أبدًا</option><option value="late">متأخرون أكثر من 30 يومًا</option></select></label><label>ترتيب<select id="debtSort"><option value="bal">الأعلى رصيدًا</option><option value="days">الأطول تأخرًا</option></select></label><button class="btn secondary" id="debtXlsx" type="button">تصدير Excel</button><span class="muted small" id="debtCount"></span></div><div class="table-wrap"><table><thead><tr><th>اسم المريض</th><th>رقم الملف</th><th>الهاتف</th><th>الأقسام</th><th>إجمالي المستحق</th><th>المسدد</th><th>الرصيد</th><th>آخر سداد</th><th>مدة التأخير</th><th>إجراء</th></tr></thead><tbody id="debtRows"></tbody></table></div>';
+    const body='<div class="stats">'+stat('عدد المرضى المدينين',list.length,'أرصدة غير مسددة')+stat('إجمالي المديونيات',money(total),'بعد استبعاد الحركات الملغاة')+stat('لم يسددوا أبدًا',never.length+' ('+money(never.reduce((a,x)=>a+x.bal,0))+')','ليس لهم أي سداد مسجل')+stat('متأخرين فوق '+DEBT_ALERT_DAYS+' أيام',late.length+' ('+money(late.reduce((a,x)=>a+x.bal,0))+')','لم يسددوا منذ أكثر من '+DEBT_ALERT_DAYS+' أيام (أو لم يسددوا أبدًا)')+'</div><p class="muted small">المديونيات الناتجة عن الجلسات الفردية، وتتحدث تلقائيًا بعد إتمام الجلسات وتسجيل التحصيل أو عكسه. «مدة التأخير» = الأيام منذ آخر سداد مسجل. الأحمر = لم يسدد منذ أكثر من 7 أيام أو لم يسدد أبدًا. زر التذكير يفتح واتساب برسالة جاهزة تراجعها وترسلها بنفسك.</p><div class="schedule-filters"><label>عرض<select id="debtFilter"><option value="all">كل المدينين</option><option value="never">لم يسددوا أبدًا</option><option value="late">متأخرين فوق 7 أيام</option></select></label><label>ترتيب<select id="debtSort"><option value="bal">الأعلى رصيدًا</option><option value="days">الأطول تأخرًا</option></select></label><button class="btn secondary" id="debtXlsx" type="button">تصدير Excel</button><span class="muted small" id="debtCount"></span></div><div class="table-wrap"><table><thead><tr><th>اسم المريض</th><th>رقم الملف</th><th>الهاتف</th><th>الأقسام</th><th>إجمالي المستحق</th><th>المسدد</th><th>الرصيد</th><th>آخر سداد</th><th>مدة التأخير</th><th>إجراء</th></tr></thead><tbody id="debtRows"></tbody></table></div>';
     setPage('تحصيل المديونيات',body,'<button class="btn secondary" id="refreshDebts" type="button">تحديث الأرصدة</button>');
     $('refreshDebts')?.addEventListener('click',patientDebtsPage);
     $('debtFilter').addEventListener('change',e=>{state2.filter=e.target.value;render();});
