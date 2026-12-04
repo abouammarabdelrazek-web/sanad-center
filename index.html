@@ -2856,6 +2856,160 @@ async function ensureSupabaseLoaded(){
     $('capMonth').addEventListener('change',calc);await calc();
   }
   function C4c(){return '#9CA3AF';}
+  async function monthlyAnalysisReport(month){
+    const win=window.open('','_blank');if(!win){alert('اسمح بفتح النوافذ المنبثقة للطباعة.');return;}
+    win.document.open();win.document.write('<!doctype html><meta charset="utf-8"><body dir="rtl" style="font-family:Tahoma,Arial;padding:30px;font-size:16px">جارٍ تجهيز تقرير التحليل من بيانات المركز…</body>');win.document.close();
+    try{
+      const q=async p=>{try{const r=await p;return r.error?{data:[],err:r.error}:r;}catch(e){return {data:[],err:e};}};
+      const b=monthBoundsOf(month),start=month+'-01';const [_y,_m]=month.split('-').map(Number);const nms=(_m===12?(_y+1)+'-01':_y+'-'+String(_m+1).padStart(2,'0'))+'-01';
+      const [kp,sal,ap,fin,pt,acc,pk,rooms,clos,capG,capD,rules,sets]=await Promise.all([
+        q(sb.from('sanad_department_kpi_monthly').select('*').eq('report_month',start).limit(200)),
+        q(sb.from('sanad_therapist_salary_monthly').select('*').eq('report_month',start).limit(2000)),
+        q(sb.from('sanad_calendar_appointments').select('id,patient_id,therapist_id,department_id,appointment_at,status,session_price,appointment_type').gte('appointment_at',b.start).lt('appointment_at',b.end).limit(20000)),
+        q(sb.from('financial_entries').select('id,entry_type,amount,reversal_of').gte('entry_date',b.start).lt('entry_date',b.end).limit(20000)),
+        q(sb.from('patients').select('id,full_name,phone,created_at').limit(20000)),
+        q(sb.from('sanad_patient_account_summary').select('patient_id,total_charges,total_paid,outstanding_balance').limit(20000)),
+        q(sb.from('sanad_package_summary').select('*').limit(2000)),
+        q(sb.from('sanad_rooms').select('id').limit(500)),
+        q(sb.from('financial_closings').select('id').gte('closing_date',start).lt('closing_date',nms).limit(500)),
+        q(sb.from('sanad_capacity_global').select('*').maybeSingle()),
+        q(sb.from('sanad_capacity_departments').select('*').limit(200)),
+        q(sb.from('sanad_department_expense_rules').select('*').limit(500)),
+        q(sb.from('patient_department_settings').select('patient_id,session_price').limit(20000))
+      ]);
+      const n=v=>Number(v||0);
+      const fx=(v,d=2)=>new Intl.NumberFormat('ar-EG-u-nu-latn',{maximumFractionDigits:d}).format(Number(v||0));
+      const mny=v=>fx(v)+' ج.م';
+      const pc=v=>fx(v*100,1)+'%';
+      const E=esc;
+      const missing=[kp,sal,ap,fin,pt,acc].filter(x=>x.err).length;
+      const ks=(kp.data||[]).filter(k=>n(k.completed_sessions)||n(k.earned_revenue)||n(k.total_expenses)||n(k.cancelled_sessions)||n(k.no_show_sessions)).sort((a,c)=>n(c.earned_revenue)-n(a.earned_revenue));
+      if(!ks.length){win.document.open();win.document.write('<!doctype html><meta charset="utf-8"><body dir="rtl" style="font-family:Tahoma,Arial;padding:30px;font-size:16px">لا توجد بيانات للشهر '+E(month)+'.</body>');win.document.close();return;}
+      const sals=sal.data||[],apps=ap.data||[],fins=fin.data||[],pats=pt.data||[];
+      const T=ks.reduce((a,k)=>({earn:a.earn+n(k.earned_revenue),inc:a.inc+n(k.income),pay:a.pay+n(k.payroll_cost),dir:a.dir+n(k.direct_expenses),al:a.al+n(k.allocated_expenses),net:a.net+n(k.net_result),done:a.done+n(k.completed_sessions),canc:a.canc+n(k.cancelled_sessions)+n(k.no_show_sessions)}),{earn:0,inc:0,pay:0,dir:0,al:0,net:0,done:0,canc:0});
+      const totalAppts=apps.length||T.done+T.canc;
+      const lostVal=ks.reduce((a,k)=>a+(n(k.cancelled_sessions)+n(k.no_show_sessions))*n(k.avg_session_price),0);
+      const lostRate=totalAppts>0?T.canc/totalAppts:0;
+      const exps=fins.filter(x=>x.entry_type==='expense'),expRev=exps.filter(x=>x.reversal_of).length,expSum=exps.reduce((a,x)=>a+n(x.amount),0);
+      const testTh=sals.filter(s=>/تجريبي|وهمي|اختبار/.test(String(s.therapist_name||''))).length;
+      const nTh=new Set(sals.map(s=>s.therapist_id)).size;
+      const testPat=pats.filter(p=>/تجريبي|وهمي|اختبار/.test(String(p.full_name||''))).length;
+      const tbl=(heads,rows,tot)=>'<table><thead><tr>'+heads.map(h=>'<th>'+E(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+E(c)+'</td>').join('')+'</tr>').join('')+(tot?'<tr class="tot">'+tot.map(c=>'<td>'+E(c)+'</td>').join('')+'</tr>':'')+'</tbody></table>';
+      const bl=a=>'<ul>'+a.map(x=>'<li>'+E(x)+'</li>').join('')+'</ul>';
+      const sec=[];let k=0;const H=t=>'<h2>'+(++k)+'. '+E(t)+'</h2>';
+      // 0 limits
+      const lim=[];
+      lim.push('كل الأرقام في هذا التقرير مقروءة من قاعدة بيانات المركز نفسها لحظة الضغط على الزر، وتتحدث تلقائياً لأي شهر تختاره.');
+      if(testPat>0||testTh>0)lim.push('بعض البيانات تجريبية: '+testPat+' مريض و'+testTh+' من '+nTh+' معالج يحملون أسماء تجريبية أو وهمية. فالنتائج تصف شكل التحليل وليست صورة حقيقية للمركز بعد.');
+      lim.push('مرتبات الأطباء محسوبة من الأسعار المسجلة في النظام (ساعات × سعر الساعة أو جلسات × سعر الجلسة)، وهي المرتب المتوقع قبل الاعتماد الفعلي.');
+      if(exps.length===0||expRev===exps.length)lim.push(exps.length===0?'لا توجد مصروفات مسجلة في هذا الشهر، لذلك «الصافي» = الإيراد ناقص مرتبات الأطباء فقط، بدون إيجار أو كهرباء أو مستلزمات.':'لا توجد مصروفات حقيقية مسجلة: المسجل '+exps.length+' قيود عكسية فقط ('+mny(expSum)+'). لذلك «الصافي» = الإيراد ناقص مرتبات الأطباء تقريباً.');
+      lim.push('عدد الغرف المسجلة: '+(rooms.data||[]).length+'، الإغلاقات اليومية المسجلة في الشهر: '+(clos.data||[]).length+'. أحداث الإلغاء التفصيلية لا تظهر في هذا التقرير، والأرقام محسوبة من حالة الموعد نفسه.');
+      if(missing)lim.push('تنبيه: '+missing+' من مصادر البيانات لم تُقرأ بصلاحية هذا الحساب، فبعض الأقسام قد تظهر ناقصة.');
+      sec.push('<div class="warn"><b>قبل أي رقم: ما هي حدود هذا التقرير</b>'+bl(lim)+'</div>');
+      // 1 summary
+      const bal=(acc.data||[]);const out=bal.reduce((a,x)=>a+Math.max(0,n(x.outstanding_balance)),0),owing=bal.filter(x=>n(x.outstanding_balance)>0);
+      const sumRows=[['الإيراد المكتسب (قيمة الجلسات المكتملة)',mny(T.earn)],['المحصل نقداً (قيود الخزينة)',mny(T.inc)],['مرتبات الأطباء المتوقعة',mny(T.pay)],['المصروفات المسجلة (مباشرة + مشتركة)',mny(T.dir+T.al)],['الصافي (بعد المرتبات والمصروفات المسجلة)',mny(T.net)],['نسبة المرتبات من الإيراد',T.earn>0?pc(T.pay/T.earn):'—'],['نسبة التحصيل من الإيراد',T.earn>0?pc(T.inc/T.earn):'—'],['جلسات مكتملة',fx(T.done,0)],['إلغاء + عدم حضور',fx(T.canc,0)+' موعد — '+pc(lostRate)],['قيمة الجلسات الضائعة (تقديري)',mny(lostVal)],['أرصدة مستحقة على المرضى (حتى اليوم)',mny(out)+' على '+owing.length+' مريض']];
+      sec.push(H('الملخص التنفيذي')+tbl(['البند','الرقم'],sumRows)+(T.earn>0?'<p class="note">القراءة السريعة: كل جنيه جلسة مكتملة يترك حوالي '+fx((T.earn-T.pay)/T.earn*100,0)+' قرشاً بعد مرتبات الأطباء. التسريبان الأكبران: الجلسات الضائعة ('+mny(lostVal)+') والأرصدة غير المحصلة ('+mny(out)+').</p>':''));
+      // 2 revenue by dept
+      sec.push(H('الإيراد والتحصيل حسب القسم')+tbl(['القسم','جلسات','إيراد مكتسب','محصل نقداً','متوسط السعر','مرتبات','صافي'],ks.map(x=>[x.department_name||'—',fx(x.completed_sessions,0),fx(x.earned_revenue),fx(x.income),x.avg_session_price==null?'—':fx(x.avg_session_price),fx(x.payroll_cost),fx(x.net_result)]),['الإجمالي',fx(T.done,0),fx(T.earn),fx(T.inc),'—',fx(T.pay),fx(T.net)])+'<p class="note">الفرق بين «مكتسب» و«محصل» هو ما لم يُدفع بعد: '+mny(T.earn-T.inc)+(T.earn>0?' أي '+pc((T.earn-T.inc)/T.earn)+' من قيمة العمل المنجز.':'.')+'</p>');
+      // 3 expenses + shared sensitivity
+      const wmap={};(rules.data||[]).forEach(r=>{if(!r.department_id)return;const w=n(r.weight);if(w>0)wmap[r.department_id]=(wmap[r.department_id]||0)+w;});
+      const wTot=ks.reduce((a,x)=>a+(wmap[x.department_id]||0),0);
+      let s3=H('المصروفات المسجلة والمصروفات المشتركة');
+      s3+='<p>سجل المصروفات في هذا الشهر يحتوي '+exps.length+' قيد بقيمة '+mny(expSum)+(exps.length&&expRev===exps.length?'، كلها قيود عكسية':'')+'. المصروفات المباشرة المحتسبة على الأقسام '+mny(T.dir)+'، والمشتركة الموزعة '+mny(T.al)+'. '+(exps.length===0||T.al===0?'معنى ذلك أن أي «ربح قسم» الآن مبالغ فيه بقيمة نصيب القسم من الإيجار والكهرباء والمستلزمات.':'')+'</p>';
+      if(wTot>0){const sh=amt=>ks.map(x=>{const w=wmap[x.department_id]||0,part=amt*w/wTot;return [x.department_name||'—',fx(w),fx(part),fx(n(x.net_result)-part)];});
+        s3+='<p>يُوزّع المصروف المشترك على الأقسام بالأوزان المسجلة (المجموع '+fx(wTot)+'). الجدول يوضح نصيب كل قسم وصافيه لو كان المصروف المشترك الشهري 100 ألف جنيه، ثم النتيجة الإجمالية عند 50 و100 و150 ألفاً.</p>'+tbl(['القسم','الوزن','نصيبه من 100 ألف','الصافي بعد 100 ألف'],sh(100000),['الإجمالي',fx(wTot),fx(100000),fx(T.net-100000)])
+          +'<p class="note">صافي المركز بعد مصروف مشترك 50 ألف: '+mny(T.net-50000)+'، بعد 100 ألف: '+mny(T.net-100000)+'، بعد 150 ألف: '+mny(T.net-150000)+'. نقطة التعادل عند مصروفات مشتركة '+mny(T.net)+' شهرياً.</p>';}
+      else s3+='<p class="note">جداول توزيع المصروفات المشتركة بالأوزان تحتاج صلاحية المدير الإداري، ولم تُقرأ هنا'+(T.al>0?'. المصروفات المشتركة الموزعة فعلاً على الأقسام ظاهرة في عمود الصافي أعلاه.':'.')+'</p>';
+      sec.push(s3);
+      // 4 doctors
+      const revBy={};apps.filter(a=>a.status==='completed').forEach(a=>{const key=a.therapist_id+'|'+a.department_id;revBy[key]=(revBy[key]||0)+n(a.session_price);});
+      const drows=sals.filter(s=>n(s.completed_sessions)>0||n(s.worked_hours)>0).map(s=>({s,rev:revBy[s.therapist_id+'|'+s.department_id]||0,pay:s.expected_amount==null?null:n(s.expected_amount)})).sort((a,c)=>n(c.pay)-n(a.pay));
+      let s4=H('الأطباء: الساعات والسعر والإيراد');
+      s4+=tbl(['الطبيب','القسم','ساعات','السعر','المرتب','إيراد جلساته','المرتب من إيراده'],drows.map(({s,rev,pay})=>[s.therapist_name||'—',s.department_name||'—',fx(s.worked_hours),s.rate==null?'بلا سعر':fx(s.rate)+(s.rate_type==='session'?' / جلسة':' / ساعة'),pay==null?'—':fx(pay),fx(rev),pay!=null&&rev>0?pc(pay/rev):'—']));
+      const hi=drows.filter(d=>d.pay!=null&&d.rev>0).sort((a,c)=>c.pay/c.rev-a.pay/a.rev);
+      const nr=drows.filter(d=>d.pay==null).length;
+      s4+='<p class="note">'+(hi.length?'أعلى نسبة مرتب من الإيراد: '+(hi[0].s.therapist_name||'—')+' ('+pc(hi[0].pay/hi[0].rev)+')، وأقلها: '+(hi[hi.length-1].s.therapist_name||'—')+' ('+pc(hi[hi.length-1].pay/hi[hi.length-1].rev)+'). ':'')+(nr?nr+' طبيب بدون سعر محدد، لم يُحسب مرتبه. ':'')+'المهم في الجدول عمود «المرتب من إيراده».</p>';
+      sec.push(s4);
+      // 5 utilization & capacity
+      const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];const byD={},byH={};
+      apps.forEach(a=>{const L=cairoLocalInput(a.appointment_at);const dow=new Date(L.slice(0,10)+'T12:00:00Z').getUTCDay(),hr=L.slice(11,13)+':00';const lost=a.status==='cancelled'||a.status==='no_show',done=a.status==='completed';
+        [[byD,dow],[byH,hr]].forEach(([m,key])=>{const x=m[key]??={t:0,d:0,l:0};x.t++;if(done)x.d++;if(lost)x.l++;});});
+      let s5=H('الاستغلال والطاقة الاستيعابية');
+      const cg=capG.data||{},capRows=(capD.data||[]);
+      const brk=n(cg.break_hours_per_doctor??1),dpm=n(cg.days_per_month||26);
+      if(capRows.length){
+        const cr=ks.map(x=>{const r=capRows.find(c=>c.department_id===x.department_id);if(!r||!(n(r.cases_per_hour)>0))return null;const o=String(r.open_time||cg.open_time||'09:00').slice(0,5),c2=String(r.close_time||cg.close_time||'21:00').slice(0,5);const tm=t=>{const [h,m]=t.split(':').map(Number);return h*60+(m||0);};const hd=Math.max(0,(tm(c2)-tm(o))/60-brk);const docs=(r.doctors_override!=null?n(r.doctors_override):0)||new Set(sals.filter(s=>s.department_id===x.department_id).map(s=>s.therapist_id)).size;const cap=docs*hd*dpm*n(r.cases_per_hour);return [x.department_name||'—',fx(docs,0),o+' - '+c2,fx(r.cases_per_hour),fx(cap,0),fx(x.completed_sessions,0),cap>0?pc(n(x.completed_sessions)/cap):'—'];}).filter(Boolean);
+        s5+='<p>الطاقة من إعدادات صفحة «الطاقة الاستيعابية»: كل دكتور يعمل ساعات القسم ناقص '+fx(brk)+' ساعة راحة يومياً، '+fx(dpm,0)+' يوم في الشهر.</p>'+tbl(['القسم','الأطباء','ساعات العمل','حالات/ساعة','الطاقة (حالة)','المنفذ','الاستغلال'],cr);
+      }else s5+='<p>لم تُسجّل إعدادات الطاقة بعد (صفحة «الطاقة الاستيعابية»)، فلا يمكن قياس الاستغلال الحقيقي.</p>';
+      s5+='<p>توزيع المواعيد ('+fx(totalAppts,0)+' موعد) على أيام الأسبوع وساعات اليوم:</p>'+tbl(['اليوم','مواعيد','مكتملة','ضائعة'],days.map((d,i)=>byD[i]?[d,byD[i].t,byD[i].d,byD[i].l]:null).filter(Boolean))+tbl(['الساعة','مواعيد','مكتملة','ضائعة'],Object.keys(byH).sort().map(h=>[h,byH[h].t,byH[h].d,byH[h].l]));
+      sec.push(s5);
+      // 6 price vs cost
+      const pv=ks.filter(x=>n(x.completed_sessions)>0&&n(x.avg_session_price)>0).map(x=>{const price=n(x.avg_session_price),cost=n(x.payroll_cost)/n(x.completed_sessions);return {x,price,cost,m:price-cost,mp:(price-cost)/price};}).sort((a,c)=>c.mp-a.mp);
+      let s6=H('سعر الجلسة مقابل تكلفتها')+tbl(['القسم','سعر الجلسة','تكلفة الجلسة (مرتب فقط)','الهامش','نسبة الهامش'],pv.map(r=>[r.x.department_name||'—',fx(r.price),fx(r.cost),fx(r.m),pc(r.mp)]));
+      if(pv.length>1)s6+='<p class="note">التكلفة هنا هي مرتب الطبيب فقط، بدون نصيب القسم من الإيجار والكهرباء، فالهامش سقفه أعلى من الحقيقة. أضعف قسم: '+(pv[pv.length-1].x.department_name||'—')+' (هامش '+pc(pv[pv.length-1].mp)+')، وأقواها: '+(pv[0].x.department_name||'—')+' ('+pc(pv[0].mp)+').</p>';
+      sec.push(s6);
+      // 7 packages
+      const pks=pk.data||[];let s7=H('اقتصاديات الباقات');
+      if(!pks.length)s7+='<p>لا توجد باقات في النظام.</p>';else{
+        const paid=x=>n(x.total_paid);const tpd=pks.reduce((a,x)=>a+paid(x),0),ts=pks.reduce((a,x)=>a+n(x.total_sessions),0),rs=pks.reduce((a,x)=>a+n(x.remaining_sessions),0);
+        s7+=tbl(['الباقة','المريض','عدد الجلسات','المستخدم','المتبقي','المدفوع'],pks.slice(0,12).map(x=>[x.package_name||'—',x.patient_name||'—',fx(x.total_sessions,0),fx(n(x.total_sessions)-n(x.remaining_sessions),0),fx(x.remaining_sessions,0),fx(paid(x))]))+'<p class="note">'+pks.length+' باقة، إجمالي مدفوعها '+mny(tpd)+'، وجلساتها '+fx(ts,0)+' منها '+fx(rs,0)+' متبقية'+(ts>0&&tpd>0?' (متوسط سعر الجلسة داخل الباقات '+mny(tpd/ts)+' على أساس المدفوع)':'')+'.'+(pks.length<=3?' عدد الباقات قليل، فأثرها على الإيراد صغير.':'')+'</p>';}
+      sec.push(s7);
+      // 8 cancellations
+      sec.push(H('الإلغاء وعدم الحضور')+tbl(['القسم','جلسات ضائعة','قيمتها التقديرية'],ks.map(x=>[x.department_name||'—',fx(n(x.cancelled_sessions)+n(x.no_show_sessions),0),fx((n(x.cancelled_sessions)+n(x.no_show_sessions))*n(x.avg_session_price))]),['الإجمالي',fx(T.canc,0),fx(lostVal)])+'<p class="note">'+fx(T.canc,0)+' موعداً ضائعاً من '+fx(totalAppts,0)+' ('+pc(lostRate)+')، بقيمة تقديرية '+mny(lostVal)+' في الشهر (تُقدّر بمتوسط سعر القسم لأن معظم المواعيد الملغاة بلا سعر مسجل).</p>');
+      // 9 patients
+      const per={},rv={},lostP={};apps.forEach(a=>{if(a.status==='completed'){per[a.patient_id]=(per[a.patient_id]||0)+1;rv[a.patient_id]=(rv[a.patient_id]||0)+n(a.session_price);}else if(a.status==='cancelled'||a.status==='no_show')lostP[a.patient_id]=(lostP[a.patient_id]||0)+1;});
+      const pname=Object.fromEntries(pats.map(p=>[p.id,p]));const ids=Object.keys(per).sort((a,c)=>(rv[c]||0)-(rv[a]||0));
+      const visits=Object.values(per).sort((a,c)=>a-c),med=visits.length?visits[Math.floor(visits.length/2)]:0;
+      const newInMonth=pats.filter(p=>p.created_at&&p.created_at>=b.start&&p.created_at<b.end).length;
+      let s9=H('المرضى والاحتفاظ')+'<p>'+fx(pats.length,0)+' مريض مسجل، منهم '+fx(newInMonth,0)+' سُجّلوا في هذا الشهر، و'+fx(ids.length,0)+' مريض لديهم جلسات مكتملة. زيارات المريض في الشهر: الوسيط '+fx(med,0)+'، والأقصى '+fx(visits[visits.length-1]||0,0)+'، و'+visits.filter(v=>v<=5).length+' مريض لديهم 5 زيارات أو أقل، و'+visits.filter(v=>v>=20).length+' لديهم 20 زيارة أو أكثر.</p>';
+      const row=id=>[pname[id]?.full_name||'—',fx(per[id]||0,0),fx(rv[id]||0),fx(lostP[id]||0,0)];
+      s9+=tbl(['أعلى 5 مرضى','جلسات','قيمة','ضائعة'],ids.slice(0,5).map(row))+tbl(['أقل 5 مرضى','جلسات','قيمة','ضائعة'],ids.slice(-5).map(row));
+      const top20=ids.slice(0,Math.max(1,Math.ceil(ids.length*0.2))),topRev=top20.reduce((a,id)=>a+(rv[id]||0),0),allRev=ids.reduce((a,id)=>a+(rv[id]||0),0);
+      if(allRev>0)s9+='<p class="note">تركّز الإيراد: أعلى 20% من المرضى يمثلون '+mny(topRev)+' من '+mny(allRev)+' ('+pc(topRev/allRev)+').</p>';
+      sec.push(s9);
+      // 10 balances
+      const tc=bal.reduce((a,x)=>a+n(x.total_charges),0),tpd2=bal.reduce((a,x)=>a+n(x.total_paid),0),mx=owing.reduce((a,x)=>Math.max(a,n(x.outstanding_balance)),0);
+      const top10=owing.slice().sort((a,c)=>n(c.outstanding_balance)-n(a.outstanding_balance)).slice(0,10);
+      sec.push(H('الأرصدة المستحقة (حتى اليوم)')+tbl(['البند','القيمة'],[['إجمالي المستحق على المرضى',mny(tc)],['المسدد',mny(tpd2)],['غير المسدد',mny(out)],['نسبة التحصيل',tc>0?pc(tpd2/tc):'—'],['عدد المرضى عليهم رصيد',fx(owing.length,0)+' من '+fx(bal.length,0)],['أكبر رصيد لمريض واحد',mny(mx)]])+tbl(['أعلى 10 أرصدة','الهاتف','الرصيد'],top10.map(x=>[pname[x.patient_id]?.full_name||'—',pname[x.patient_id]?.phone||'—',fx(x.outstanding_balance)]))+(owing.length?'<p class="note">هذا أكبر رقم قابل للتحصيل فوراً: '+mny(out)+' موجودة بالفعل على المرضى. متوسط الرصيد '+mny(out/owing.length)+' لكل مريض.</p>':''));
+      // 11 gaps
+      const doneNoPrice=apps.filter(a=>a.status==='completed'&&!(n(a.session_price)>0)).length,noPrice=apps.filter(a=>!(n(a.session_price)>0)).length,setN=(sets.data||[]),setP=setN.filter(x=>n(x.session_price)>0).length,assess=apps.filter(a=>a.appointment_type==='assessment'&&a.status==='completed').length;
+      const gaps=[];
+      gaps.push(doneNoPrice+' جلسة مكتملة بلا سعر مسجل (إيراد غير محتسب)، و'+noPrice+' موعد بلا سعر إجمالاً (معظمها ملغاة وهذا طبيعي).');
+      gaps.push('جدول أسعار المريض/القسم به '+setN.length+' صف، منها '+setP+' بسعر جلسة'+(setP===0?'. أي لا يوجد سعر افتراضي يُستخدم عند الحجز، والسعر يُكتب يدوياً في كل موعد.':'.'));
+      gaps.push(assess+' تقييم (كشف) مكتمل في الشهر.');
+      if(exps.length===0||expRev===exps.length)gaps.push('لا توجد مصروفات حقيقية مسجلة.');
+      if((rooms.data||[]).length===0)gaps.push('لا توجد غرف مسجلة.');
+      if((clos.data||[]).length===0)gaps.push('لا يوجد إغلاق يومي مسجل في الشهر.');
+      if(testTh>0)gaps.push(testTh+' من '+nTh+' معالج تجريبيون، وأسعارهم تجريبية.');
+      sec.push(H('فجوات في البيانات والتسعير')+bl(gaps));
+      // 12 recommendations
+      const rec=[];
+      if(out>0)rec.push(['حصّل الأرصدة المستحقة ('+fx(out,0)+' ج.م)',fx(out,0)+' ج.م مرة واحدة','رسائل واتساب + تقرير أرصدة أسبوعي']);
+      if(lostRate>0.08&&lostVal>0)rec.push(['قلّل الإلغاء وعدم الحضور من '+fx(lostRate*100,1)+'% إلى 8%','نحو '+fx(lostVal*(lostRate-0.08)/lostRate,0)+' ج.م شهرياً','تأكيد قبل 24 ساعة + عربون للإلغاء المتأخر']);
+      const weak=pv.filter(r=>r.mp<0.3);
+      if(weak.length){const imp=weak.reduce((a,r)=>a+n(r.x.completed_sessions)*(Math.ceil(r.price*1.2/10)*10-r.price),0);rec.push(['سعّر '+weak.map(r=>r.x.department_name).join(' و')+' بزيادة ~20% (مثلاً '+weak.map(r=>fx(Math.ceil(r.price*1.2/10)*10,0)).join(' / ')+' بدل '+weak.map(r=>fx(r.price,0)).join(' / ')+')','نحو '+fx(imp,0)+' ج.م شهرياً','مراجعة السعر مع ثبات الطلب']);}
+      const hp=ks.filter(x=>n(x.earned_revenue)>0&&n(x.payroll_cost)/n(x.earned_revenue)>0.6).sort((a,c)=>n(c.payroll_cost)/n(c.earned_revenue)-n(a.payroll_cost)/n(a.earned_revenue))[0];
+      if(hp)rec.push(['أعد النظر في تكلفة '+hp.department_name+': '+pc(n(hp.payroll_cost)/n(hp.earned_revenue))+' من إيراده مرتبات','كل 10% خفض في المرتب يوفر '+fx(n(hp.payroll_cost)*0.1,0)+' ج.م شهرياً','مراجعة سعر الساعة أو سعر الجلسة']);
+      if(exps.length===0||expRev===exps.length)rec.push(['سجّل المصروفات الحقيقية شهرياً','يصحح كل أرقام الربح','إدخال الإيجار والكهرباء والمستلزمات']);
+      if(pks.length<=3)rec.push(['حوّل المرضى المنتظمين إلى باقات مسبقة الدفع','تحصيل مقدم + تقليل الأرصدة','باقة 12 جلسة بسعر جلسة أقل']);
+      if(doneNoPrice>0||setP===0)rec.push(['سدّ فجوة السعر: '+doneNoPrice+' جلسة بلا سعر + سعر افتراضي لكل مريض','يمنع تسريب إيراد','إعداد السعر في ملف المريض']);
+      if(!capRows.length)rec.push(['سجّل ساعات العمل وعدد الأطباء','يمكّن قياس الاستغلال الحقيقي','صفحة الطاقة الاستيعابية']);
+      if((clos.data||[]).length===0)rec.push(['فعّل الإغلاق اليومي','رقابة مالية يومية','إجراء تشغيلي']);
+      sec.push(H('التوصيات مرتبة بالأثر')+tbl(['#','التوصية','الأثر التقديري','ما يلزم'],rec.map((r,i)=>[String(i+1),...r]))+'<p class="note">الأثر التقديري محسوب من أرقام هذا الشهر ويفترض ثبات عدد الجلسات.</p>');
+      sec.push(H('المنهجية والافتراضات')+bl(['الإيراد المكتسب = سعر الجلسة × عدد الجلسات المكتملة (وليس النقد المحصل).','المحصل = قيود الدخل في السجل المالي (دفعات جلسات ومديونية وباقات وتقييمات).','تكلفة الطبيب = المرتب المتوقع من الساعات أو الجلسات × السعر المسجل، أو المرتب المعتمد إن وجد.','المصروفات المشتركة تُوزّع بالأوزان المسجلة؛ وجداول الحساسية (50/100/150 ألف) توضح الأثر لو سُجّل مصروف مشترك.','قيمة الجلسات الضائعة = متوسط سعر القسم × عدد المواعيد الملغاة وغير الحاضرة.','الأرصدة المستحقة محسوبة حتى تاريخ اليوم وليست خاصة بالشهر وحده.','كل التواريخ بتوقيت القاهرة، والشهر من 1 إلى نهايته.']));
+      const logo=new URL('logo-128.png',location.href).href;
+      const today=new Date().toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'medium'});
+      const [yy,mm]=month.split('-').map(Number);const mn=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][mm-1];
+      const css='@page{size:A4;margin:14mm}body{font-family:Tahoma,Arial,sans-serif;color:#111;margin:0;font-size:12.5px;line-height:1.7}.hd{display:flex;align-items:center;gap:12px}.hd img{width:54px;height:54px;object-fit:contain}.hd b{color:#333;font-size:13px}h1{font-size:30px;color:#0d2a4a;margin:14px 0 2px}.sub{color:#555;margin-bottom:14px;border-bottom:1px solid #ccc;padding-bottom:10px}h2{color:#a01818;font-size:17px;margin:22px 0 8px;break-after:avoid}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #666;padding:5px 7px;text-align:right;font-size:12px}th{background:#dce6f2}tr.tot td{font-weight:bold;background:#f2f5fa}tr{break-inside:avoid}.warn{border-right:4px solid #a01818;padding:6px 12px;margin:10px 0;background:#fff7f7}.warn b{color:#a01818}ul{margin:6px 0;padding:0 20px}li{margin:3px 0}.note{font-weight:bold}p{margin:6px 0}';
+      win.document.open();
+      win.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تحليل شامل للمركز - '+E(month)+'</title><style>'+css+'</style></head><body><div class="hd"><img src="'+logo+'" alt=""><b>مركز سند للعلاج الطبيعي والتأهيل</b></div><h1>تحليل شامل للمركز</h1><div class="sub">'+E(mn+' '+yy)+' — تقرير تفصيلي للإيراد والتحصيل والمصروفات والأطباء والأسعار والأرصدة. تاريخ التقرير: '+E(today)+'</div>'+sec.join('')+'<script>(function(){var i=document.querySelector(".hd img"),d=false;function go(){if(d)return;d=true;setTimeout(function(){window.print();},400);}if(i.complete)go();else{i.onload=go;i.onerror=go;setTimeout(go,2500);}})();<\/script></body></html>');
+      win.document.close();
+    }catch(e){
+      console.error('analysis report failed',e);
+      try{win.document.open();win.document.write('<!doctype html><meta charset="utf-8"><body dir="rtl" style="font-family:Tahoma,Arial;padding:30px;font-size:16px">تعذر تجهيز التقرير: '+esc(e?.message||'خطأ غير معروف')+'</body>');win.document.close();}catch(_){}
+    }
+  }
   async function departmentPnlPage(){
     if(!isRole('admin','accountant')){setPage('مرتبات الأطباء وربح الأقسام','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب.</div>');return;}
     const canEdit=isRole('admin');
@@ -2866,7 +3020,7 @@ async function ensureSupabaseLoaded(){
     const ratesRes=await sb.from('sanad_therapist_rates').select('id,therapist_id,department_id,rate_type,rate,effective_from,reason,created_at').order('effective_from',{ascending:false}).limit(2000);
     const rates=ratesRes.data||[];
     setPage('مرتبات الأطباء وربح الأقسام',`
-      <div class="schedule-filters"><label>الشهر <input type="month" id="pnlMonth" value="${nowM}"></label><button class="btn" id="pnlGo" type="button">عرض</button><button class="btn secondary" id="pnlXlsx" type="button">تصدير المرتبات Excel</button><button class="btn secondary" id="pnlPrint" type="button">طباعة / حفظ PDF</button></div>
+      <div class="schedule-filters"><label>الشهر <input type="month" id="pnlMonth" value="${nowM}"></label><button class="btn" id="pnlGo" type="button">عرض</button><button class="btn secondary" id="pnlXlsx" type="button">تصدير المرتبات Excel</button><button class="btn secondary" id="pnlPrint" type="button">طباعة / حفظ PDF</button><button class="btn secondary" id="pnlAnalysis" type="button">تقرير التحليل الشهري</button></div>
       <div id="pnlOut"><div class="empty">جارٍ الحساب…</div></div>
       <section class="card" style="margin-top:16px"><h3>سعر الدكتور${canEdit?' (يمكن تغييره لاحقًا ويُعاد حساب المرتب)':''}</h3>${ratesRes.error?'<div class="notice error">تعذر تحميل الأسعار: '+esc(dbMsg(ratesRes.error))+'</div>':''}
       ${canEdit?`<form id="rateForm" class="schedule-filters"><label>الدكتور<select name="therapist_id" required>${therapistOpts.map(t=>'<option value="'+t.id+'">'+esc(t.full_name)+'</option>').join('')}</select></label><label>القسم<select name="department_id" required>${depts.map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join('')}</select></label><label>الحساب بـ<select name="rate_type"><option value="hour">الساعة</option><option value="session">الجلسة</option></select></label><label>السعر (ج.م)<input type="number" name="rate" min="0.01" step="0.01" required></label><label>يسري من<input type="date" name="effective_from" value="${cairoDateString()}" required></label><label>السبب<input name="reason" required placeholder="مثال: سعر جديد"></label><button class="btn" type="submit">حفظ السعر</button></form><div id="rateMsg"></div>`:''}
@@ -2901,6 +3055,7 @@ async function ensureSupabaseLoaded(){
     };
     $('pnlGo').addEventListener('click',calc);$('pnlMonth').addEventListener('change',calc);
     $('pnlPrint').addEventListener('click',()=>{const out=$('pnlOut');if(!out||!out.querySelector('table')){alert('اعرض بيانات الشهر أولاً.');return;}if(!out.querySelector('.chart-card')&&!confirm('الرسوم والتحليل لم تكتمل بعد. تطبع الآن بدونها؟'))return;printReportPage('الربح والخسارة ومرتبات الأطباء',$('pnlMonth').value,out.innerHTML);});
+    $('pnlAnalysis').addEventListener('click',()=>monthlyAnalysisReport($('pnlMonth').value||nowM));
     $('pnlXlsx').addEventListener('click',async()=>{await calc();if(lastRows)downloadXlsx(`sanad-salaries-${$('pnlMonth').value}.xlsx`,'المرتبات',lastRows);});
     $('shGo').addEventListener('click',async e=>{const btn=e.currentTarget;btn.disabled=true;msg($('shMsg'),'جارٍ التجهيز…','success');
       try{const [r,st]=await Promise.all([sb.from(isRole('accountant')?'sanad_acc_patient_session_sheet':'sanad_patient_session_sheet').select('*').order('full_name',{ascending:true}).limit(20000),sb.from('patient_department_settings').select('patient_id,department_id,session_price').limit(20000)]);if(r.error)throw r.error;
