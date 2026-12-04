@@ -448,6 +448,7 @@ async function ensureSupabaseLoaded(){
     ['accountantData','▤','البيانات المالية — عرض فقط',['accountant']],
     ['scheduleReview','▣','مراجعة وأرشفة جدول الشهر',['accountant']],
     ['therapistWork','◷','حساب عمل المعالجين',['admin','accountant','technical_manager']],
+    ['stock','▣','المخزون',['admin','accountant','secretary','receptionist','technical_manager']],
     ['deptPnl','ج.م','مرتبات الأطباء وربح الأقسام',['admin','accountant']],
     ['capacity','◔','الطاقة الاستيعابية',['admin','accountant']],
     ['audit','▤','سجل العمليات',['admin']],
@@ -1193,6 +1194,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='backup') await backupPage();
       else if(page==='therapistWork') await therapistWorkPage();
       else if(page==='deptPnl') await departmentPnlPage();
+      else if(page==='stock') await stockPage();
       else if(page==='capacity') await capacityPage();
       else if(page==='staffAccess') await staffAccessPage();
       else if(page==='alerts') await alertsPage();
@@ -3009,6 +3011,58 @@ async function ensureSupabaseLoaded(){
       console.error('analysis report failed',e);
       try{win.document.open();win.document.write('<!doctype html><meta charset="utf-8"><body dir="rtl" style="font-family:Tahoma,Arial;padding:30px;font-size:16px">تعذر تجهيز التقرير: '+esc(e?.message||'خطأ غير معروف')+'</body>');win.document.close();}catch(_){}
     }
+  }
+  async function stockPage(){
+    if(!isRole('admin','accountant','secretary','receptionist','technical_manager')){setPage('المخزون','<div class="notice error">غير مصرح لك بعرض المخزون.</div>');return;}
+    const isA=isRole('admin'),canUse=isRole('admin','secretary','receptionist','technical_manager'),depts=state.departments||[],nowM=cairoDateString().slice(0,7);
+    const dn=id=>id?(depts.find(d=>d.id===id)?.name||id):'مشترك';
+    setPage('المخزون','<div class="empty">جارٍ التحميل…</div>');
+    const [st,cs]=await Promise.all([sb.from('sanad_inventory_stock').select('*').order('name').limit(2000),sb.from('sanad_department_stock_cost_monthly').select('*').eq('report_month',nowM+'-01').limit(200)]);
+    if(st.error){setPage('المخزون','<div class="notice error">جداول المخزون لم تُنشأ بعد في قاعدة البيانات (تحتاج اعتماد ملف SQL): '+esc(dbMsg(st.error))+'</div>');return;}
+    const items=st.data||[],n=v=>Number(v||0),low=items.filter(x=>x.is_low);
+    const kindLab={consumable:'مستهلك',device:'جهاز',tool:'أداة'};
+    const itemOpts=items.filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.item_id)+'">'+esc(x.name)+' ('+esc(dn(x.department_id))+')</option>').join('');
+    const deptOpts='<option value="">—</option>'+depts.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join('');
+    const costRows=(cs.data||[]).filter(x=>n(x.stock_cost)>0);
+    setPage('المخزون',`
+      <div class="stats">${stat('أصناف',items.length,'مستهلكات وأجهزة وأدوات')}${stat('تحت الحد الأدنى',low.length,low.length?'يلزم شراء':'لا نقص')}${stat('تكلفة استهلاك الشهر',money(costRows.reduce((a,x)=>a+n(x.stock_cost),0)),'حسب المصروف من المخزون')}</div>
+      ${low.length?'<div class="notice error"><b>نقص في المخزون:</b> '+low.map(x=>esc(x.name)+' ('+n(x.qty_on_hand)+' '+esc(x.unit)+(x.department_id?' — '+esc(dn(x.department_id)):'')+')').join('، ')+'</div>':''}
+      <p class="muted small">المخزون منفصل عن المصروفات: شراء الصنف يزوّد الكمية فقط، ولا يُسجَّل مصروفًا إلا إذا اخترت ذلك صراحةً (لتجنب العدّ المزدوج). تكلفة الاستهلاك تُحسب من الصرف على كل قسم وتُقسم على الجلسات المكتملة.</p>
+      ${canUse?`<section class="card"><h3>حركة مخزون</h3><form id="stMove"><div class="form-grid">
+        <div class="field span-2"><label>الصنف *</label><select name="item_id" required><option value="">اختر الصنف</option>${itemOpts}</select></div>
+        <div class="field"><label>النوع *</label><select name="type" required>${isA?'<option value="purchase">شراء / توريد</option>':''}<option value="use">صرف / استهلاك</option>${isA?'<option value="adjust">تعديل جرد (+/−)</option>':''}</select></div>
+        <div class="field"><label>الكمية *</label><input name="qty" type="number" step="0.01" required></div>
+        <div class="field" id="stCostF"><label>سعر الوحدة (للشراء)</label><input name="cost" type="number" min="0" step="0.01"></div>
+        <div class="field"><label>القسم (للصرف)</label><select name="dept">${deptOpts}</select></div>
+        <div class="field span-2"><label>ملاحظات</label><input name="notes" maxlength="200"></div>
+        ${isA?'<div class="field span-2"><label><input type="checkbox" name="book"> سجّل الشراء كمصروف أيضًا (اتركه فارغًا لو المصروف مسجل في شاشة المصروفات)</label></div>':''}
+      </div><button class="btn" type="submit">حفظ الحركة</button><div id="stMsg"></div></form></section>`:''}
+      ${isA?`<section class="card"><h3>إضافة صنف</h3><form id="stNew"><div class="form-grid">
+        <div class="field"><label>الاسم *</label><input name="name" required maxlength="120" placeholder="مثال: جل موجات فوق صوتية"></div>
+        <div class="field"><label>النوع</label><select name="kind"><option value="consumable">مستهلك (كريم، جل...)</option><option value="device">جهاز</option><option value="tool">أداة</option></select></div>
+        <div class="field"><label>الوحدة</label><input name="unit" value="قطعة" maxlength="20"></div>
+        <div class="field"><label>القسم</label><select name="dept"><option value="">مشترك بين الأقسام</option>${depts.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join('')}</select></div>
+        <div class="field"><label>سعر الوحدة (جنيه)</label><input name="cost" type="number" min="0" step="0.01" value="0"></div>
+        <div class="field"><label>الحد الأدنى للتنبيه</label><input name="min" type="number" min="0" step="0.01" value="0"></div>
+      </div><button class="btn" type="submit">إضافة الصنف</button><div id="stNewMsg"></div></form></section>`:''}
+      <h3>الأصناف</h3><div id="stHost"><div class="table-wrap"><table><thead><tr><th>الصنف</th><th>النوع</th><th>القسم</th><th>الكمية</th><th>الحد الأدنى</th><th>سعر الوحدة</th><th>الحالة</th></tr></thead><tbody>${items.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(kindLab[x.kind]||x.kind)+'</td><td>'+esc(dn(x.department_id))+'</td><td><b>'+n(x.qty_on_hand)+'</b> '+esc(x.unit)+'</td><td>'+(x.kind==='device'?'—':n(x.min_qty))+'</td><td>'+money(x.unit_cost)+'</td><td>'+(x.is_active===false?'موقوف':x.is_low?'<span class="badge" style="background:#FEE2E2;color:#B91C1C">نقص</span>':'<span class="badge done">متوفر</span>')+'</td></tr>').join('')||'<tr><td colspan="7">لا توجد أصناف بعد.</td></tr>'}</tbody></table></div></div>
+      <h3>تكلفة المخزون لكل جلسة (الشهر الحالي)</h3><div class="table-wrap"><table><thead><tr><th>القسم</th><th>تكلفة المستهلك</th><th>جلسات مكتملة</th><th>تكلفة الجلسة</th></tr></thead><tbody>${costRows.map(x=>'<tr><td>'+esc(dn(x.department_id))+'</td><td>'+money(x.stock_cost)+'</td><td>'+n(x.completed_sessions)+'</td><td>'+(x.stock_cost_per_session==null?'—':money(x.stock_cost_per_session))+'</td></tr>').join('')||'<tr><td colspan="4">لا يوجد صرف مسجل هذا الشهر. تظهر الأرقام بعد تسجيل الصرف على الأقسام.</td></tr>'}</tbody></table></div>`);
+    attachTableSearch('stHost','ابحث في الأصناف…');
+    const mv=$('stMove');
+    if(mv){
+      const sync=()=>{const t=mv.elements.type.value;mv.elements.cost.disabled=t!=='purchase';mv.elements.dept.disabled=t!=='use';if(mv.elements.book)mv.elements.book.disabled=t!=='purchase';};
+      mv.elements.type.addEventListener('change',sync);sync();
+      mv.elements.item_id.addEventListener('change',()=>{const it=items.find(x=>x.item_id===mv.elements.item_id.value);if(it){if(!mv.elements.cost.value)mv.elements.cost.value=n(it.unit_cost)||'';if(it.department_id)mv.elements.dept.value=it.department_id;}});
+      mv.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(mv),type=f.get('type'),qty=Number(f.get('qty')),it=items.find(x=>x.item_id===f.get('item_id'));
+        if(!it||!qty||(type!=='adjust'&&qty<=0)){msg($('stMsg'),'اختر الصنف وأدخل كمية صحيحة.');return;}
+        if(type==='use'&&qty>n(it.qty_on_hand)&&!confirm('الكمية المصروفة أكبر من المتاح ('+n(it.qty_on_hand)+'). متابعة؟'))return;
+        const btn=mv.querySelector('button[type=submit]');btn.disabled=true;let err=null;
+        if(type==='purchase'){const cost=Number(f.get('cost')||it.unit_cost||0);const r=await sb.rpc('sanad_record_stock_purchase',{p_item_id:it.item_id,p_qty:qty,p_unit_cost:cost,p_book_expense:!!f.get('book'),p_payment_method:'cash',p_notes:f.get('notes')||null});err=r.error;}
+        else{const row={item_id:it.item_id,movement_type:type,qty:type==='use'?-Math.abs(qty):qty,unit_cost:n(it.unit_cost),department_id:type==='use'?(f.get('dept')||it.department_id||null):null,notes:f.get('notes')||null,created_by:state.user.id};const r=await sb.from('inventory_movements').insert(row);err=r.error;}
+        btn.disabled=false;if(err){msg($('stMsg'),'لم يتم الحفظ: '+dbMsg(err));return;}await stockPage();});
+    }
+    $('stNew')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const row={name:String(f.get('name')).trim(),kind:f.get('kind'),unit:String(f.get('unit')||'قطعة').trim(),department_id:f.get('dept')||null,unit_cost:Number(f.get('cost')||0),min_qty:Number(f.get('min')||0),created_by:state.user.id};
+      const r=await sb.from('inventory_items').insert(row);if(r.error){msg($('stNewMsg'),r.error.code==='23505'?'يوجد صنف بنفس الاسم والقسم.':'لم يتم الحفظ: '+dbMsg(r.error));return;}await stockPage();});
   }
   async function departmentPnlPage(){
     if(!isRole('admin','accountant')){setPage('مرتبات الأطباء وربح الأقسام','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب.</div>');return;}
