@@ -1638,27 +1638,15 @@ async function ensureSupabaseLoaded(){
     }
     let clinicalHtml='';
     const printMedicalReport=()=>{
+      // نموذج تقرير طبي فارغ للكتابة اليدوية: الشعار والاسم والتاريخ والعنوان والتوقيعات فقط.
       const win=window.open('','_blank');if(!win){alert('اسمح بفتح النوافذ المنبثقة للطباعة.');return;}
-      const mr=medicalRecord||{};
       const logo=new URL('logo-128.png',location.href).href;
-      const live=clinicalSessions.filter(x=>!x.voided_at);
-      const dates=live.map(x=>x.session_date).filter(Boolean).sort();
-      const fd=v=>v?new Date(v).toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'medium'}):'—';
-      const age=p.date_of_birth?(()=>{const b=new Date(p.date_of_birth),n=new Date();let y=n.getFullYear()-b.getFullYear();const m=n.getMonth()-b.getMonth();if(m<0||(m===0&&n.getDate()<b.getDate()))y--;let mo=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth()-(n.getDate()<b.getDate()?1:0);return y>=3?y+' سنة':mo+' شهر';})():'—';
-      const sex=p.sex==='male'?'ذكر':p.sex==='female'?'أنثى':'—';
-      const blocks=clinicalFields.filter(([k])=>String(mr[k]||'').trim()).map(([k,l])=>'<div class="blk"><h3>'+esc(l)+'</h3><p>'+esc(mr[k]).replace(/\n/g,'<br>')+'</p></div>').join('')||'<p class="none">لم يتم تسجيل بيانات التقييم الطبي بعد.</p>';
-      const last=live.slice(0,10);
-      const sessRows=last.map(x=>'<tr><td>'+fd(x.session_date)+'</td><td>'+esc(deptName(x.department_id))+'</td><td>'+esc(staffName(x.therapist_id))+'</td><td>'+esc(x.treatment_provided||'—')+'</td><td>'+esc(x.patient_response||'—')+'</td><td>'+esc(x.home_program||'—')+'</td></tr>').join('');
+      const today=new Date().toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'medium'});
       win.document.open();
-      win.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير طبي - '+esc(p.full_name||'')+'</title><style>@page{size:A4;margin:14mm}body{font-family:Tahoma,Arial,sans-serif;color:#111;margin:0;font-size:13px;line-height:1.7}.hd{display:flex;align-items:center;gap:14px;border-bottom:3px solid #0F766E;padding-bottom:10px;margin-bottom:14px}.hd img{width:72px;height:72px;object-fit:contain}.hd h1{margin:0;font-size:22px;color:#0F766E}.hd p{margin:2px 0;color:#444;font-size:12px}.ttl{text-align:center;font-size:18px;font-weight:bold;margin:8px 0 12px}table{width:100%;border-collapse:collapse;margin:6px 0 12px}th,td{border:1px solid #777;padding:6px;text-align:right;vertical-align:top}th{background:#e8f3f1;width:22%}.t2 th{width:auto;text-align:center}.blk{margin:8px 0;page-break-inside:avoid}.blk h3{margin:0 0 2px;font-size:14px;color:#0F766E}.blk p{margin:0;padding:6px 8px;border:1px solid #ccc;border-radius:6px;background:#fafafa}.none{color:#777}h2{font-size:15px;margin:14px 0 4px;color:#0F766E}.sg{display:flex;justify-content:space-between;margin-top:46px;gap:30px}.sg div{flex:1;text-align:center;border-top:1px solid #333;padding-top:6px}.ft{margin-top:22px;font-size:11px;color:#666;text-align:center;border-top:1px solid #ccc;padding-top:6px}tr{page-break-inside:avoid}</style></head><body>'
-      +'<div class="hd"><img src="'+logo+'" alt=""><div><h1>مركز سند</h1><p>للعلاج الطبيعي والتأهيل</p><p>تاريخ التقرير: '+fd(new Date())+'</p></div></div>'
-      +'<div class="ttl">تقرير طبي</div>'
-      +'<table><tr><th>اسم المريض</th><td>'+esc(p.full_name||'—')+'</td><th>رقم الملف</th><td>'+esc(p.file_number??'—')+'</td></tr><tr><th>السن</th><td>'+esc(age)+'</td><th>النوع</th><td>'+sex+'</td></tr><tr><th>تاريخ الميلاد</th><td>'+esc(p.date_of_birth||'—')+'</td><th>ولي الأمر</th><td>'+esc(p.guardian_name||'—')+'</td></tr><tr><th>الأقسام</th><td colspan="3">'+esc(deptIds.map(deptName).join('، ')||'—')+'</td></tr></table>'
-      +'<h2>التقييم والسجل الطبي</h2>'+blocks
-      +'<h2>ملخص الجلسات العلاجية</h2><table><tr><th>عدد الجلسات المنفذة</th><td>'+live.length+'</td><th>أول جلسة</th><td>'+fd(dates[0])+'</td><th>آخر جلسة</th><td>'+fd(dates[dates.length-1])+'</td></tr></table>'
-      +(last.length?'<table class="t2"><thead><tr><th>التاريخ</th><th>القسم</th><th>المعالج</th><th>ما تم تنفيذه</th><th>استجابة المريض</th><th>البرنامج المنزلي</th></tr></thead><tbody>'+sessRows+'</tbody></table><p class="none">يعرض الجدول آخر '+last.length+' جلسة.</p>':'')
-      +'<div class="sg"><div>المعالج المسؤول</div><div>المدير الفني</div><div>ختم المركز</div></div>'
-      +'<div class="ft">هذا التقرير صادر من نظام مركز سند ويحتوي على بيانات طبية سرية.</div>'
+      win.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير طبي</title><style>@page{size:A4;margin:14mm}html,body{height:100%}body{font-family:Tahoma,Arial,sans-serif;color:#111;margin:0;font-size:13px}.pg{min-height:265mm;display:flex;flex-direction:column}.hd{display:flex;align-items:center;gap:14px;border-bottom:3px solid #0F766E;padding-bottom:10px;margin-bottom:14px}.hd img{width:72px;height:72px;object-fit:contain}.hd h1{margin:0;font-size:22px;color:#0F766E}.hd p{margin:2px 0;color:#444;font-size:12px}.ttl{text-align:center;font-size:18px;font-weight:bold;margin:8px 0 12px}.body{flex:1}.sg{display:flex;justify-content:space-between;gap:30px;margin-top:30px}.sg div{flex:1;text-align:center;border-top:1px solid #333;padding-top:6px}</style></head><body><div class="pg">'
+      +'<div class="hd"><img src="'+logo+'" alt=""><div><h1>مركز سند</h1><p>للعلاج الطبيعي والتأهيل</p><p>تاريخ التقرير: '+today+'</p></div></div>'
+      +'<div class="ttl">تقرير طبي</div><div class="body"></div>'
+      +'<div class="sg"><div>المعالج المسؤول</div><div>المدير الفني</div><div>ختم المركز</div></div></div>'
       +'<script>(function(){var i=document.querySelector(".hd img"),d=false;function go(){if(d)return;d=true;setTimeout(function(){window.print();},250);}if(i.complete)go();else{i.onload=go;i.onerror=go;setTimeout(go,2500);}})();<\/script></body></html>');
       win.document.close();
     };
