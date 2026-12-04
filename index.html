@@ -447,6 +447,7 @@ async function ensureSupabaseLoaded(){
     ['scheduleReview','▣','مراجعة وأرشفة جدول الشهر',['accountant']],
     ['therapistWork','◷','حساب عمل المعالجين',['admin','accountant','technical_manager']],
     ['deptPnl','ج.م','مرتبات الأطباء وربح الأقسام',['admin','accountant']],
+    ['capacity','◔','الطاقة الاستيعابية',['admin','accountant']],
     ['audit','▤','سجل العمليات',['admin']],
     ['backup','⬇','النسخ الاحتياطي',['admin']],
     ['departments','▤','الأقسام',['admin','secretary','receptionist','technical_manager','therapist']],
@@ -1190,6 +1191,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='backup') await backupPage();
       else if(page==='therapistWork') await therapistWorkPage();
       else if(page==='deptPnl') await departmentPnlPage();
+      else if(page==='capacity') await capacityPage();
       else if(page==='staffAccess') await staffAccessPage();
       else if(page==='alerts') await alertsPage();
       else if(page==='doctors') await doctorsPage();
@@ -2727,6 +2729,70 @@ async function ensureSupabaseLoaded(){
     const list=(arr,cls)=>arr.length?'<ul style="margin:6px 0 0;padding:0 18px;line-height:1.9;font-size:13px">'+arr.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<div class="muted small">لا يوجد.</div>';
     host.innerHTML='<h3 style="margin-top:22px">رسوم بيانية</h3><div class="chart-grid">'+charts+'</div><h3>تحليل الأداء والتسعير</h3><div class="analysis-note">هذا التحليل محسوب تلقائياً من بيانات الشهر المختار في النظام حالياً. البيانات والأسعار الحالية فيها أرقام تجريبية، فالنتائج للتوضيح لحد ما تتسجل الأسعار والبيانات الحقيقية. الحدود المستخدمة (هامش ٢٥٪ كهدف، مرتبات أقل من ٦٠٪ من الإيراد، اعتذارات أقل من ١٥٪، ١٦٠ ساعة شهرياً) افتراضات عامة وليست أرقام مؤكدة لمركزك.</div><div class="chart-grid"><div class="chart-card"><h4>نقاط القوة</h4>'+list(ins.good)+'</div><div class="chart-card"><h4>نقاط الضعف والمخاطر</h4>'+list(ins.warn)+'</div></div><div class="chart-card" style="margin-top:14px"><h4>تعديلات مقترحة لزيادة الأرباح</h4>'+list(ins.act)+'</div>';
   }
+  // ===== الطاقة الاستيعابية =====
+  async function capacityPage(){
+    if(!isRole('admin','accountant')){setPage('الطاقة الاستيعابية','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب.</div>');return;}
+    const canEdit=isRole('admin');const depts=state.departments||[];const nowM=cairoDateString().slice(0,7);
+    setPage('الطاقة الاستيعابية','<div class="empty">جارٍ التحميل…</div>');
+    const [gR,dR]=await Promise.all([sb.from('sanad_capacity_global').select('*').maybeSingle(),sb.from('sanad_capacity_departments').select('*').limit(200)]);
+    const missing=!!(gR.error||dR.error);
+    let draft={};try{draft=JSON.parse(localStorage.getItem('sanad_capacity_draft')||'{}');}catch(_){}
+    const cfg={open:String(gR.data?.open_time||draft.open||'09:00').slice(0,5),close:String(gR.data?.close_time||draft.close||'17:00').slice(0,5),days:Number(gR.data?.days_per_month||draft.days||26),dept:{}};
+    depts.forEach(d=>{const row=(dR.data||[]).find(x=>x.department_id===d.id);const dr=draft.dept?.[d.id]||{};cfg.dept[d.id]={cph:Number(row?.cases_per_hour??dr.cph??0)||0,docs:row?.doctors_override??dr.docs??null};});
+    const tmin=t=>{const [h,m]=String(t).split(':').map(Number);return h*60+(m||0);};
+    setPage('الطاقة الاستيعابية',`
+      ${missing&&!gR.error?'':''}${missing?'<div class="notice error">جدول إعدادات الطاقة غير موجود بعد في قاعدة البيانات، فالإعدادات تُحفظ مؤقتاً على هذا الجهاز فقط ولا تُشارك. بعد اعتماد ملف SQL تُحفظ للجميع.</div>':''}
+      <div class="schedule-filters"><label>الشهر <input type="month" id="capMonth" value="${nowM}"></label></div>
+      <section class="card"><h3>إعدادات المركز</h3><p class="muted small">أدخل ساعات العمل وأيام العمل في الشهر، ولكل قسم: عدد الحالات التي يستقبلها الدكتور في الساعة. عدد الأطباء يُحسب تلقائياً من الأطباء المسجلين في القسم، ويمكنك تثبيته يدوياً.</p>
+      <form id="capForm"><div class="schedule-filters"><label>بداية العمل<input type="time" name="open" value="${cfg.open}" ${canEdit?'':'disabled'} required></label><label>نهاية العمل<input type="time" name="close" value="${cfg.close}" ${canEdit?'':'disabled'} required></label><label>أيام العمل في الشهر<input type="number" name="days" min="1" max="31" value="${cfg.days}" ${canEdit?'':'disabled'} required></label></div>
+      <div class="table-wrap"><table><thead><tr><th>القسم</th><th>حالات / ساعة / دكتور</th><th>عدد الأطباء (اتركه فارغاً للحساب التلقائي)</th></tr></thead><tbody>${depts.map(d=>'<tr><td>'+esc(d.name)+'</td><td><input type="number" step="0.5" min="0" name="cph_'+d.id+'" value="'+(cfg.dept[d.id].cph||'')+'" '+(canEdit?'':'disabled')+'></td><td><input type="number" step="1" min="0" name="docs_'+d.id+'" value="'+(cfg.dept[d.id].docs??'')+'" '+(canEdit?'':'disabled')+'></td></tr>').join('')}</tbody></table></div>
+      ${canEdit?'<button class="btn" type="submit" style="margin-top:10px">حفظ الإعدادات</button>':''}<div id="capMsg"></div></form></section>
+      <div id="capOut"></div>`);
+    const readForm=()=>{const f=new FormData($('capForm'));const o={open:f.get('open'),close:f.get('close'),days:Number(f.get('days')),dept:{}};depts.forEach(d=>{const c=Number(f.get('cph_'+d.id));const dc=f.get('docs_'+d.id);o.dept[d.id]={cph:c>0?c:0,docs:dc===''||dc===null?null:Number(dc)};});return o;};
+    $('capForm').addEventListener('submit',async e=>{e.preventDefault();const o=readForm();
+      if(tmin(o.close)<=tmin(o.open)){msg($('capMsg'),'نهاية العمل يجب أن تكون بعد البداية.');return;}
+      try{localStorage.setItem('sanad_capacity_draft',JSON.stringify(o));}catch(_){}
+      const g=await sb.from('sanad_capacity_global').upsert({id:true,open_time:o.open,close_time:o.close,days_per_month:o.days,updated_by:state.user.id,updated_at:new Date().toISOString()},{onConflict:'id'});
+      const rows=depts.filter(d=>o.dept[d.id].cph>0).map(d=>({department_id:d.id,cases_per_hour:o.dept[d.id].cph,doctors_override:o.dept[d.id].docs,updated_by:state.user.id,updated_at:new Date().toISOString()}));
+      const dd=rows.length?await sb.from('sanad_capacity_departments').upsert(rows,{onConflict:'department_id'}):{error:null};
+      if(g.error||dd.error){msg($('capMsg'),'تعذر الحفظ في قاعدة البيانات ('+dbMsg(g.error||dd.error)+'). تم حفظ الإعدادات على هذا الجهاز فقط.');}else msg($('capMsg'),'تم حفظ الإعدادات.','success');
+      calc();});
+    const calc=async()=>{
+      const o=readForm(),month=($('capMonth').value||nowM)+'-01';$('capOut').innerHTML='<div class="empty">جارٍ الحساب…</div>';
+      if(tmin(o.close)<=tmin(o.open)){$('capOut').innerHTML='<div class="notice error">أدخل ساعات عمل صحيحة.</div>';return;}
+      const [kp,sal]=await Promise.all([sb.from('sanad_department_kpi_monthly').select('department_id,department_name,completed_sessions,cancelled_sessions,no_show_sessions,avg_session_price').eq('report_month',month).limit(200),sb.from('sanad_therapist_salary_monthly').select('therapist_id,department_id,worked_hours,completed_sessions').eq('report_month',month).limit(2000)]);
+      const bad=[kp,sal].find(x=>x.error);if(bad){$('capOut').innerHTML='<div class="notice error">تعذر التحميل: '+esc(dbMsg(bad.error))+'</div>';return;}
+      const n=v=>Number(v||0),hoursDay=(tmin(o.close)-tmin(o.open))/60,hoursMonth=hoursDay*o.days;
+      const rows=depts.map(d=>{const k=(kp.data||[]).find(x=>x.department_id===d.id)||{};const cph=o.dept[d.id].cph;
+        const auto=new Set([...(state.therapists||[]).filter(t=>t.is_active!==false&&(t.department_ids||[]).includes(d.id)).map(t=>t.id),...(sal.data||[]).filter(s=>s.department_id===d.id).map(s=>s.therapist_id)]).size;
+        const docs=o.dept[d.id].docs!==null&&o.dept[d.id].docs!==undefined?o.dept[d.id].docs:auto;
+        const worked=(sal.data||[]).filter(s=>s.department_id===d.id).reduce((a,s)=>a+n(s.worked_hours),0);
+        const cap=docs*hoursMonth*cph,used=n(k.completed_sessions),free=Math.max(cap-used,0),util=cap>0?used/cap:null,avg=n(k.avg_session_price),canc=n(k.cancelled_sessions)+n(k.no_show_sessions);
+        return {name:d.name,cph,docs,hoursAvail:docs*hoursMonth,worked,cap,used,free,util,freeHours:cph>0?free/cph:0,avg,potential:free*avg,canc,configured:cph>0&&docs>0};}).filter(r=>r.configured||r.used>0);
+      const conf=rows.filter(r=>r.configured);
+      const T=conf.reduce((a,r)=>({cap:a.cap+r.cap,used:a.used+r.used,free:a.free+r.free,fh:a.fh+r.freeHours,pot:a.pot+r.potential}),{cap:0,used:0,free:0,fh:0,pot:0});
+      const pc=v=>(Math.round(v*1000)/10)+'%',r0=v=>Math.round(v).toLocaleString('ar-EG-u-nu-latn');
+      const good=[],warn=[],act=[];
+      if(T.cap>0){const u=T.used/T.cap;(u>=0.6?good:warn).push('استغلال المركز ككل '+pc(u)+': '+r0(T.used)+' جلسة من طاقة '+r0(T.cap)+' حالة في الشهر. '+(u>=0.8?'استغلال ممتاز.':u>=0.5?'استغلال متوسط وفيه مجال للنمو.':'استغلال ضعيف: الطاقة أكبر بكثير من الشغل.'));
+        if(T.pot>0)act.push('لو اتملت الطاقة الفاضية بمتوسط سعر الجلسة الحالي، الإيراد الإضافي الممكن حوالي '+money(Math.round(T.pot))+' في الشهر ('+r0(T.free)+' حالة، '+r0(T.fh)+' ساعة فاضية).');}
+      conf.forEach(r=>{if(r.util===null)return;
+        if(r.util>=0.85)warn.push(r.name+': استغلال '+pc(r.util)+' يعني القسم قرب يمتلئ. أي طلب جديد هيتأخر.'),act.push(r.name+': القسم شبه ممتلئ. فكر في زيادة سعر الجلسة أو إضافة دكتور أو ساعات.');
+        else if(r.util>=0.6)good.push(r.name+': استغلال جيد '+pc(r.util)+' (متبقي '+r0(r.free)+' حالة).');
+        else{warn.push(r.name+': استغلال '+pc(r.util)+' بس. '+r0(r.freeHours)+' ساعة فاضية في الشهر ('+r0(r.free)+' حالة).');act.push(r.name+': الأولوية لملء الفراغ. '+r0(r.free)+' حالة إضافية بسعر '+(r.avg>0?money(Math.round(r.avg)):'الجلسة')+' = '+(r.avg>0?money(Math.round(r.potential)):'غير محسوب')+' في الشهر.'+(r.docs>1&&r.util<0.4?' وعدد الأطباء ('+r.docs+') أكبر من الحاجة، راجع الجداول.':''));}
+        if(r.canc>0&&r.free>0)act.push(r.name+': '+r.canc+' موعد اتلغى أو غاب. تعبئة الأماكن المتلغية من قائمة الانتظار بتسترجع جزء من الطاقة الفاضية.');});
+      const unconf=depts.filter(d=>!(o.dept[d.id].cph>0));if(unconf.length)act.push('أدخل «حالات في الساعة» للأقسام: '+unconf.map(d=>d.name).join('، ')+' عشان تدخل في الحساب.');
+      const list=a=>a.length?'<ul style="margin:6px 0 0;padding:0 18px;line-height:1.9;font-size:13px">'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<div class="muted small">لا يوجد.</div>';
+      const C1='#0F766E',C2='#D97706',C3='#6D5BD0';
+      const cc=rows.filter(r=>r.configured);
+      $('capOut').innerHTML=`<h3>الطاقة الاستيعابية — ${esc(month.slice(0,7))}</h3><p class="muted small">ساعات العمل ${hoursDay.toFixed(1)} ساعة × ${o.days} يوم = ${hoursMonth.toFixed(0)} ساعة شهرياً للدكتور. الطاقة = عدد الأطباء × ساعات الشهر × حالات الساعة. كل جلسة مكتملة تُحسب حالة واحدة.</p>
+        <div class="table-wrap"><table><thead><tr><th>القسم</th><th>الأطباء</th><th>حالات/ساعة</th><th>الطاقة (حالة)</th><th>المنفذ</th><th>الاستغلال</th><th>ساعات فاضية</th><th>متاح لحالات إضافية</th><th>متوسط السعر</th><th>إيراد ممكن إضافي</th></tr></thead><tbody>${rows.map(r=>'<tr><td><b>'+esc(r.name)+'</b></td><td>'+r.docs+'</td><td>'+(r.cph||'—')+'</td><td>'+(r.configured?r0(r.cap):'—')+'</td><td>'+r0(r.used)+'</td><td>'+(r.util===null?'—':'<b>'+pc(r.util)+'</b>')+'</td><td>'+(r.configured?r0(r.freeHours):'—')+'</td><td>'+(r.configured?r0(r.free):'—')+'</td><td>'+(r.avg>0?money(Math.round(r.avg)):'—')+'</td><td>'+(r.configured&&r.avg>0?'<b>'+money(Math.round(r.potential))+'</b>':'—')+'</td></tr>').join('')||'<tr><td colspan="10">لا توجد بيانات.</td></tr>'}${conf.length?'<tr><td><b>الإجمالي</b></td><td></td><td></td><td>'+r0(T.cap)+'</td><td>'+r0(T.used)+'</td><td><b>'+(T.cap>0?pc(T.used/T.cap):'—')+'</b></td><td>'+r0(T.fh)+'</td><td>'+r0(T.free)+'</td><td></td><td><b>'+money(Math.round(T.pot))+'</b></td></tr>':''}</tbody></table></div>
+        <h3 style="margin-top:22px">رسوم بيانية</h3><div class="chart-grid">${chartCard('نسبة الاستغلال لكل قسم','المنفذ ÷ الطاقة',cc.map(r=>({label:r.name,bars:[{v:(r.util||0)*100,c:r.util>=0.85?C2:C1,t:pc(r.util||0)}]})))}${chartCard('الطاقة مقابل المنفذ','عدد الحالات في الشهر',cc.map(r=>({label:r.name,bars:[{v:r.cap,c:C4c(),t:r0(r.cap)},{v:r.used,c:C1,t:r0(r.used)}]})),[['الطاقة','#9CA3AF'],['المنفذ',C1]])}${chartCard('الساعات الفاضية','ساعات غير مستغلة في الشهر',cc.map(r=>({label:r.name,bars:[{v:r.freeHours,c:C3,t:r0(r.freeHours)+' ساعة'}]})))}${chartCard('الإيراد الممكن إضافياً','أماكن فاضية × متوسط سعر الجلسة',cc.map(r=>({label:r.name,bars:[{v:r.potential,c:C2}]})))}</div>
+        <h3>تحليل الطاقة</h3><div class="analysis-note">محسوب من الإعدادات أعلاه وبيانات الشهر الحالية، وفيها بيانات تجريبية. حدود التقييم (استغلال ضعيف أقل من ٦٠٪، شبه ممتلئ فوق ٨٥٪) افتراضات عامة. الإيراد الممكن تقدير نظري ويفترض وجود طلب فعلي من مرضى جدد.</div>
+        <div class="chart-grid"><div class="chart-card"><h4>نقاط القوة</h4>${list(good)}</div><div class="chart-card"><h4>نقاط الضعف والمخاطر</h4>${list(warn)}</div></div><div class="chart-card" style="margin-top:14px"><h4>تعديلات مقترحة</h4>${list(act)}</div>`;
+    };
+    $('capMonth').addEventListener('change',calc);await calc();
+  }
+  function C4c(){return '#9CA3AF';}
   async function departmentPnlPage(){
     if(!isRole('admin','accountant')){setPage('مرتبات الأطباء وربح الأقسام','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب.</div>');return;}
     const canEdit=isRole('admin');
