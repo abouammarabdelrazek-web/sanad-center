@@ -1637,11 +1637,24 @@ async function ensureSupabaseLoaded(){
       const refundRows=refundsRes.data||[];const refundHtml=`<h4 style="margin-top:22px">إثباتات رد مبالغ الجلسات (${refundRows.length})</h4>${refundRows.length?`<div class="table-wrap"><table><thead><tr><th>تاريخ الرد</th><th>المبلغ</th><th>الطريقة</th><th>الرقم المرجعي</th><th>الإثبات المسجل</th><th>سجل بواسطة</th></tr></thead><tbody>${refundRows.map(x=>`<tr><td>${fmt(x.refunded_at)}</td><td>${money(x.amount)}</td><td>${esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'})[x.refund_method]||x.refund_method)}</td><td>${esc(x.refund_reference||'—')}</td><td>${esc(x.proof_notes||'—')}</td><td>${esc(x.created_by||'—')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد مبالغ مردودة مسجلة لهذا المريض.</div>'}`;money_html=`<h4 style="margin-top:22px">الباقات</h4>${pkgTable}<h4 style="margin-top:22px">المعاملات المالية (${moves.length})</h4>${moveTable}${refundHtml}${statementHtml}`;
     }
     let clinicalHtml='';
+    const printMedicalReport=()=>{
+      // نموذج تقرير طبي فارغ للكتابة اليدوية: الشعار والاسم والتاريخ والعنوان والتوقيعات فقط.
+      const win=window.open('','_blank');if(!win){alert('اسمح بفتح النوافذ المنبثقة للطباعة.');return;}
+      const logo=new URL('logo-128.png',location.href).href;
+      const today=new Date().toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'medium'});
+      win.document.open();
+      win.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير طبي</title><style>@page{size:A4;margin:14mm}html,body{height:100%}body{font-family:Tahoma,Arial,sans-serif;color:#111;margin:0;font-size:13px}.pg{min-height:265mm;display:flex;flex-direction:column}.hd{display:flex;align-items:center;gap:14px;border-bottom:3px solid #0F766E;padding-bottom:10px;margin-bottom:14px}.hd img{width:72px;height:72px;object-fit:contain}.hd h1{margin:0;font-size:22px;color:#0F766E}.hd p{margin:2px 0;color:#444;font-size:12px}.ttl{text-align:center;font-size:18px;font-weight:bold;margin:8px 0 12px}.body{flex:1}.sg{display:flex;justify-content:space-between;gap:30px;margin-top:30px}.sg div{flex:1;text-align:center;border-top:1px solid #333;padding-top:6px}</style></head><body><div class="pg">'
+      +'<div class="hd"><img src="'+logo+'" alt=""><div><h1>مركز سند</h1><p>للعلاج الطبيعي والتأهيل</p><p>تاريخ التقرير: '+today+'</p></div></div>'
+      +'<div class="ttl">تقرير طبي</div><div class="body"></div>'
+      +'<div class="sg"><div>المعالج المسؤول</div><div>المدير الفني</div><div>ختم المركز</div></div></div>'
+      +'<script>(function(){var i=document.querySelector(".hd img"),d=false;function go(){if(d)return;d=true;setTimeout(function(){window.print();},250);}if(i.complete)go();else{i.onload=go;i.onerror=go;setTimeout(go,2500);}})();<\/script></body></html>');
+      win.document.close();
+    };
     const clinicalFields=[['diagnosis','التشخيص'],['chief_complaint','الشكوى الرئيسية'],['medical_history','التاريخ المرضي'],['previous_surgeries','العمليات السابقة'],['medications','الأدوية الحالية'],['allergies','الحساسية'],['initial_assessment','التقييم الأولي'],['treatment_goals','الأهداف العلاجية'],['treatment_plan','الخطة العلاجية'],['clinical_notes','ملاحظات سريرية']];
     if(clinicalEnabled){
       const mr=medicalRecord||{};
       const sessionRows=clinicalSessions.length?`<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>القسم</th><th>المعالج</th><th>المدة</th><th>تفاصيل الجلسة</th></tr></thead><tbody>${clinicalSessions.map(x=>`<tr><td>${fmt(x.session_date)}</td><td>${esc(deptName(x.department_id))}</td><td>${esc(staffName(x.therapist_id))}</td><td>${Number(x.duration_minutes||0)} دقيقة</td><td>${x.voided_at?`<span class="badge danger">جلسة معكوسة</span><div class="muted small">${esc(x.void_reason||'')}</div>`:`<details><summary>عرض / تعديل التفاصيل</summary><form data-clinical-session="${esc(x.id)}"><div class="field"><label>ما تم تنفيذه</label><textarea name="treatment_provided">${esc(x.treatment_provided||'')}</textarea></div><div class="field"><label>استجابة المريض</label><textarea name="patient_response">${esc(x.patient_response||'')}</textarea></div><div class="field"><label>البرنامج المنزلي</label><textarea name="home_program">${esc(x.home_program||'')}</textarea></div><button class="btn secondary" type="submit">حفظ تفاصيل الجلسة</button><span class="muted small" data-session-message></span></form></details>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد جلسات علاجية مكتملة في الأقسام المصرح بها.</div>';
-      clinicalHtml=`<h4 style="margin-top:24px">التقييم والسجل الطبي</h4><form id="clinicalRecordForm"><div class="form-grid">${clinicalFields.map(([key,label])=>`<div class="field span-2"><label>${label}</label><textarea name="${key}">${esc(mr[key]||'')}</textarea></div>`).join('')}</div><div class="toolbar"><button class="btn" type="submit">حفظ التقييم والسجل الطبي</button><span class="muted small">${mr.updated_at?'آخر تحديث: '+fmt(mr.updated_at):'لم يُسجل تقييم أولي بعد'}</span></div><div id="clinicalRecordMessage"></div></form><h4 style="margin-top:22px">سجل الجلسات العلاجية (${clinicalSessions.length})</h4>${sessionRows}`;
+      clinicalHtml=`<h4 style="margin-top:24px">التقييم والسجل الطبي</h4><form id="clinicalRecordForm"><div class="form-grid">${clinicalFields.map(([key,label])=>`<div class="field span-2"><label>${label}</label><textarea name="${key}">${esc(mr[key]||'')}</textarea></div>`).join('')}</div><div class="toolbar"><button class="btn" type="submit">حفظ التقييم والسجل الطبي</button><button class="btn secondary" type="button" id="printMedicalReport">طباعة التقرير الطبي</button><span class="muted small">${mr.updated_at?'آخر تحديث: '+fmt(mr.updated_at):'لم يُسجل تقييم أولي بعد'}</span></div><div id="clinicalRecordMessage"></div></form><h4 style="margin-top:22px">سجل الجلسات العلاجية (${clinicalSessions.length})</h4>${sessionRows}`;
     }
     setPage('ملف المريض — '+(p.full_name||''),`${errs.length?`<div class="notice error">تعذر تحميل جزء من البيانات: ${esc(errs.join(' | '))}</div>`:''}<div class="info-grid">${info('كود المريض',esc(p.file_number??'—'))}${info('الاسم',esc(p.full_name))}${info('الهاتف',esc(p.phone||'—'))}${info('النوع',sexLabel)}${info('تاريخ الميلاد',esc(p.date_of_birth||'—'))}${info('ولي الأمر',esc(p.guardian_name||'—'))}${info('العنوان',esc(p.address||'—'))}${info('الحالة',p.is_active===false?'غير نشط':'نشط')}${info('الأقسام',esc(deptIds.map(deptName).join('، ')||'—'))}${info('ملاحظات',esc(p.notes||'—'))}</div><div class="stats">${stat('إجمالي المواعيد',appts.length,'كل التاريخ')}${stat('جلسات مكتملة',completed,'تم تأكيدها')}${stat('مواعيد قادمة',upcoming,'غير ملغاة')}${showMoney?stat('إجمالي المحصل',money(paidPackages+paidSessions),'باقات + جلسات فردية'):stat('ملغاة / لم يحضر',appts.filter(a=>['cancelled','no_show'].includes(a.status)).length,'من كل المواعيد')}</div><h4>المواعيد والجلسات (${appts.length})</h4>${apptTable}${money_html}${clinicalHtml}`,actions);
     wire();
@@ -1662,6 +1675,7 @@ async function ensureSupabaseLoaded(){
       $('sectionBody').querySelectorAll('[data-file-void-entry]').forEach(b=>b.addEventListener('click',()=>voidFinancialEntry(b.dataset.fileVoidEntry,()=>patientFilePage(patientId))));
     }
     if(clinicalEnabled){
+      $('printMedicalReport')?.addEventListener('click',printMedicalReport);
       $('clinicalRecordForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const payload={patient_id:patientId,updated_by:state.user.id};for(const [key] of clinicalFields)payload[key]=String(f.get(key)||'').trim()||null;const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const result=await sb.from('patient_medical_records').upsert(payload,{onConflict:'patient_id'});btn.disabled=false;if(result.error){msg($('clinicalRecordMessage'),'تعذر حفظ التقييم: '+dbMsg(result.error));return;}msg($('clinicalRecordMessage'),'تم حفظ التقييم والسجل الطبي.','success');});
       $('sectionBody').querySelectorAll('form[data-clinical-session]').forEach(form=>form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form),id=form.dataset.clinicalSession,button=form.querySelector('button[type=submit]'),output=form.querySelector('[data-session-message]');button.disabled=true;const result=await sb.rpc('sanad_update_therapy_session_notes',{p_session_id:id,p_treatment_provided:String(f.get('treatment_provided')||'').trim()||null,p_patient_response:String(f.get('patient_response')||'').trim()||null,p_home_program:String(f.get('home_program')||'').trim()||null});button.disabled=false;if(result.error){output.textContent='تعذر الحفظ: '+dbMsg(result.error);return;}output.textContent='تم الحفظ';}));
     }
@@ -2141,10 +2155,47 @@ async function ensureSupabaseLoaded(){
     const reason=await askReason('سبب الاعتذار أو الإلغاء (اختياري)',{title:'إلغاء الموعد',required:false,value:'اعتذار المريض',danger:false});
     if(reason===null)return;
     if(!confirm('تأكيد إلغاء الموعد؟ سيتم تطبيق سياسة الاعتذار تلقائيًا وتسجيل هل يُحسب الاعتذار أم لا.'))return;
+    const freed=await sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status').eq('id',id).maybeSingle();
     const {data,error}=await sb.rpc('sanad_cancel_appointment_with_policy',{p_appointment_id:id,p_reason:reason.trim()||null});
     if(error){alert('تعذر إلغاء الموعد: '+dbMsg(error));return;}
     alert(data?.counted===true?'تم إلغاء الموعد. الاعتذار محسوب طبقًا لسياسة المركز.':'تم إلغاء الموعد. الاعتذار غير محسوب طبقًا لسياسة المركز.');
+    try{if(freed.data&&freed.data.status!=='completed')await offerWaitlistFill(freed.data);}catch(e){console.error('waitlist offer failed',e?.message||e);}
     await appointmentsPage();
+  }
+  // قائمة الانتظار التلقائية: بعد الإلغاء نعرض المرضى المنتظرين المناسبين للمكان الفاضي.
+  async function offerWaitlistFill(a){
+    if(!a||!a.therapist_id||!a.appointment_at)return;
+    const start=new Date(a.appointment_at),dur=Number(a.duration_minutes||45),end=new Date(a.appointment_end_at||start.getTime()+dur*60000);
+    if(end.getTime()<=Date.now())return;
+    const day=cairoDateString(start);
+    const wr=await sb.from('sanad_schedule_waitlist').select('id,patient_id,department_id,preferred_date,duration_minutes,preferred_start,preferred_end,priority,appointment_type,package_id,session_price,created_at,patients(full_name,sex)').eq('status','waiting').eq('department_id',a.department_id).eq('preferred_date',day).lte('duration_minutes',dur).order('priority',{ascending:false}).order('created_at',{ascending:true}).limit(20);
+    if(wr.error||!(wr.data||[]).length)return;
+    const startMin=Number(cairoLocalInput(start).slice(11,13))*60+Number(cairoLocalInput(start).slice(14,16));
+    const toMin=t=>{const [h,m]=String(t).slice(0,5).split(':').map(Number);return h*60+(m||0);};
+    const timeLabel=cairoTime(start);
+    const cands=[];
+    for(const w of wr.data){
+      if(w.department_id==='adult_male_pt'&&w.patients?.sex&&w.patients.sex!=='male')continue;
+      if(w.department_id==='adult_female_pt'&&w.patients?.sex&&w.patients.sex!=='female')continue;
+      if(w.preferred_start&&startMin<toMin(w.preferred_start))continue;
+      if(w.preferred_end&&startMin+Number(w.duration_minutes)>toMin(w.preferred_end))continue;
+      const wEnd=new Date(start.getTime()+Number(w.duration_minutes)*60000);
+      const pc=await sb.from('sanad_calendar_appointments').select('id').eq('patient_id',w.patient_id).not('status','in','(cancelled,no_show)').lt('appointment_at',wEnd.toISOString()).gt('appointment_end_at',start.toISOString()).limit(1);
+      if(pc.error||pc.data?.length)continue;
+      cands.push({w,wEnd});
+      if(cands.length>=3)break;
+    }
+    for(const {w,wEnd} of cands){
+      const name=w.patients?.full_name||'مريض';
+      if(!confirm(`فيه مريض منتظر لنفس القسم: ${name} (أولوية ${w.priority||0}، مدة ${w.duration_minutes} دقيقة).\nتحجزه مكان الموعد الملغي ${day} الساعة ${timeLabel} مع نفس الدكتور؟`))continue;
+      const tc=await sb.from('sanad_calendar_appointments').select('id').eq('therapist_id',a.therapist_id).not('status','in','(cancelled,no_show)').lt('appointment_at',wEnd.toISOString()).gt('appointment_end_at',start.toISOString()).limit(1);
+      if(tc.error||tc.data?.length){alert('الدكتور عنده موعد آخر في نفس الوقت، لم يتم الحجز.');return;}
+      const ins=await sb.from('sanad_calendar_appointments').insert({patient_id:w.patient_id,department_id:w.department_id,therapist_id:a.therapist_id,room_id:a.room_id||null,appointment_at:start.toISOString(),duration_minutes:Number(w.duration_minutes),appointment_end_at:wEnd.toISOString(),status:'scheduled',notes:'محجوز من قائمة الانتظار بعد إلغاء موعد',appointment_type:w.appointment_type||'therapy',package_id:w.package_id||null,session_price:w.package_id?null:(w.session_price??null)}).select('id').single();
+      if(ins.error){alert('تعذر حجز المريض: '+dbMsg(ins.error));return;}
+      const up=await sb.from('sanad_schedule_waitlist').update({status:'scheduled'}).eq('id',w.id);
+      alert(up.error?'تم الحجز، لكن تعذر تحديث قائمة الانتظار: '+dbMsg(up.error):'تم حجز '+name+' مكان الموعد الملغي.');
+      return;
+    }
   }
   function statusName(s){return ({scheduled:'مجدول',completed:'مكتمل',cancelled:'ملغي',no_show:'لم يحضر'})[s]||s||'مجدول';}
   async function appointmentForm(editId=null){
@@ -3193,14 +3244,33 @@ async function ensureSupabaseLoaded(){
         while(true){const {data,error}=await entriesQ.order('entry_date',{ascending:true}).range(offset,offset+999);if(error)throw error;const batch=data||[];rows.push(...batch);offset+=batch.length;if(batch.length<1000)break;}
         const income=rows.filter(x=>x.entry_type==='income').reduce((a,x)=>a+Number(x.amount||0),0),expenses=rows.filter(x=>x.entry_type==='expense').reduce((a,x)=>a+Number(x.amount||0),0);
         const byMethod={};rows.forEach(x=>{const key=x.payment_method||'غير محدد';byMethod[key]??={income:0,expenses:0};byMethod[key][x.entry_type==='income'?'income':'expenses']+=Number(x.amount||0);});
+        const cashIn=rows.filter(x=>x.entry_type==='income'&&x.payment_method==='cash').reduce((a,x)=>a+Number(x.amount||0),0),cashOut=rows.filter(x=>x.entry_type==='expense'&&x.payment_method==='cash').reduce((a,x)=>a+Number(x.amount||0),0),expectedCash=cashIn-cashOut;
         host.innerHTML=`<div class="stats">${stat('إجمالي الإيرادات',money(income),'حسب القيود المسجلة')}${stat('إجمالي المصروفات',money(expenses),'حسب القيود المسجلة')}${stat('صافي اليوم',money(income-expenses),'الإيرادات ناقص المصروفات')}${stat('عدد القيود',rows.length,'تشمل القيود العكسية المسجلة')}</div>
           <div class="table-wrap"><table><thead><tr><th>طريقة الدفع</th><th>الإيرادات</th><th>المصروفات</th></tr></thead><tbody>${Object.entries(byMethod).map(([k,v])=>`<tr><td>${esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'})[k]||k)}</td><td>${money(v.income)}</td><td>${money(v.expenses)}</td></tr>`).join('')||'<tr><td colspan="3">لا توجد حركات</td></tr>'}</tbody></table></div>
+          <div class="card" style="margin-top:12px"><h4 style="margin-top:0">جرد النقدية (الخزينة)</h4><div class="stats">${stat('نقدي مستلم',money(cashIn),'إيرادات بطريقة نقدي')}${stat('نقدي مصروف',money(cashOut),'مصروفات بطريقة نقدي')}${stat('النقدية المتوقعة في الدرج',money(expectedCash),'المستلم ناقص المصروف نقدًا')}</div>
+          <div class="form-grid"><div class="field"><label for="cashCounted">النقدية الفعلية بعد العد</label><input id="cashCounted" type="number" step="0.01" min="0" inputmode="decimal" placeholder="اكتب المبلغ اللي عديته"></div><div class="field"><label>الفرق</label><div id="cashDiff" class="muted">اكتب النقدية الفعلية ليظهر الفرق.</div></div></div>
+          <p class="muted small">التحويلات والبطاقات لا تدخل في جرد الدرج. الفرق يُسجل تلقائيًا في ملاحظات الإقفال.</p></div>
           <p class="muted small">النطاق: ${dept?esc(deptName(dept)):'كل المركز'} — ${date}. المعاينة لا تنشئ إقفالًا ولا تغيّر أي رصيد.</p>
-          <div class="toolbar"><button class="btn danger" id="executeFinancialClose" type="button" ${rows.length===0?'disabled':''}>اعتماد الإقفال المالي</button></div>
+          <div class="toolbar"><button class="btn secondary" id="printFinancialClose" type="button">طباعة كشف الإقفال</button><button class="btn danger" id="executeFinancialClose" type="button" ${rows.length===0?'disabled':''}>اعتماد الإقفال المالي</button></div>
           ${rows.length===0?'<div class="notice">لا توجد حركات مالية في هذا النطاق؛ لن نسمح بإنشاء إقفال فارغ من هذه الشاشة.</div>':''}`;
+        const cashInfo=()=>{const v=$('cashCounted').value;if(v==='')return null;const counted=Number(v);return {counted,diff:Math.round((counted-expectedCash)*100)/100};};
+        $('cashCounted')?.addEventListener('input',()=>{const c=cashInfo(),d=$('cashDiff');if(!c){d.textContent='اكتب النقدية الفعلية ليظهر الفرق.';d.className='muted';return;}d.textContent=c.diff===0?'مطابق: لا يوجد فرق.':(c.diff>0?'زيادة ':'عجز ')+money(Math.abs(c.diff));d.className=c.diff===0?'positive':'negative';});
+        $('printFinancialClose')?.addEventListener('click',()=>{
+          const win=window.open('','_blank');if(!win){alert('اسمح بفتح النوافذ المنبثقة للطباعة.');return;}
+          const c=cashInfo(),logo=new URL('logo-128.png',location.href).href,mName={cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'};
+          win.document.open();
+          win.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف إقفال '+esc($('closingDate').value)+'</title><style>@page{size:A4;margin:14mm}body{font-family:Tahoma,Arial,sans-serif;color:#111;font-size:13px}.hd{display:flex;align-items:center;gap:12px;border-bottom:3px solid #0F766E;padding-bottom:8px}.hd img{width:60px;height:60px}.hd h1{margin:0;font-size:20px;color:#0F766E}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #777;padding:6px;text-align:right}th{background:#e8f3f1}.sg{display:flex;gap:30px;margin-top:50px}.sg div{flex:1;text-align:center;border-top:1px solid #333;padding-top:6px}</style></head><body><div class="hd"><img src="'+logo+'" alt=""><div><h1>مركز سند</h1><div>كشف الإقفال المالي اليومي</div></div></div>'
+            +'<table><tr><th>التاريخ</th><td>'+esc($('closingDate').value)+'</td><th>النطاق</th><td>'+(($('closingDepartment').value)?esc(deptName($('closingDepartment').value)):'كل المركز')+'</td></tr></table>'
+            +'<table><tr><th>طريقة الدفع</th><th>الإيرادات</th><th>المصروفات</th></tr>'+Object.entries(byMethod).map(([k,v])=>'<tr><td>'+esc(mName[k]||k)+'</td><td>'+money(v.income)+'</td><td>'+money(v.expenses)+'</td></tr>').join('')+'<tr><th>الإجمالي</th><th>'+money(income)+'</th><th>'+money(expenses)+'</th></tr></table>'
+            +'<table><tr><th>الصافي</th><td>'+money(income-expenses)+'</td><th>النقدية المتوقعة</th><td>'+money(expectedCash)+'</td></tr><tr><th>النقدية الفعلية</th><td>'+(c?money(c.counted):'—')+'</td><th>الفرق</th><td>'+(c?(c.diff===0?'مطابق':(c.diff>0?'زيادة ':'عجز ')+money(Math.abs(c.diff))):'—')+'</td></tr></table>'
+            +'<div class="sg"><div>أمين الصندوق</div><div>المحاسب</div><div>المدير</div></div><script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script></body></html>');
+          win.document.close();
+        });
         $('executeFinancialClose')?.addEventListener('click',async()=>{
-          const currentDate=$('closingDate').value,currentDept=$('closingDepartment').value||null,notes=$('closingNotes').value.trim();
-          const message=`تأكيد إقفال ${currentDept?deptName(currentDept):'كل المركز'} بتاريخ ${currentDate}؟\nالإيرادات: ${money(income)}\nالمصروفات: ${money(expenses)}\nالصافي: ${money(income-expenses)}\n\nبعد الإقفال ستُمنع إضافة حركات مالية جديدة لهذا النطاق والتاريخ.`;
+          const currentDate=$('closingDate').value,currentDept=$('closingDepartment').value||null,userNotes=$('closingNotes').value.trim();
+          const ci=cashInfo();
+          const notes=(ci?'النقدية المتوقعة: '+expectedCash+' | النقدية الفعلية: '+ci.counted+' | الفرق: '+ci.diff+(userNotes?' | ':''):'')+userNotes;
+          const message=`تأكيد إقفال ${currentDept?deptName(currentDept):'كل المركز'} بتاريخ ${currentDate}؟\nالإيرادات: ${money(income)}\nالمصروفات: ${money(expenses)}\nالصافي: ${money(income-expenses)}${ci?`\nالنقدية الفعلية: ${money(ci.counted)} (الفرق: ${money(ci.diff)})`:''}\n\nبعد الإقفال ستُمنع إضافة حركات مالية جديدة لهذا النطاق والتاريخ.`;
           if(!window.confirm(message))return;
           const btn=$('executeFinancialClose');btn.disabled=true;btn.textContent='جارٍ اعتماد الإقفال…';
           const {data:closeId,error:closeError}=await sb.rpc('sanad_close_financial_day',{p_closing_date:currentDate,p_department_id:currentDept,p_notes:notes||null});
