@@ -2167,10 +2167,46 @@ async function ensureSupabaseLoaded(){
     const reason=await askReason('سبب الاعتذار أو الإلغاء (اختياري)',{title:'إلغاء الموعد',required:false,value:'اعتذار المريض',danger:false});
     if(reason===null)return;
     if(!confirm('تأكيد إلغاء الموعد؟ سيتم تطبيق سياسة الاعتذار تلقائيًا وتسجيل هل يُحسب الاعتذار أم لا.'))return;
+    const freed=await sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status').eq('id',id).maybeSingle();
     const {data,error}=await sb.rpc('sanad_cancel_appointment_with_policy',{p_appointment_id:id,p_reason:reason.trim()||null});
     if(error){alert('تعذر إلغاء الموعد: '+dbMsg(error));return;}
     alert(data?.counted===true?'تم إلغاء الموعد. الاعتذار محسوب طبقًا لسياسة المركز.':'تم إلغاء الموعد. الاعتذار غير محسوب طبقًا لسياسة المركز.');
+    try{if(freed.data&&freed.data.status!=='completed')await offerWaitlistFill(freed.data);}catch(e){console.error('waitlist offer failed',e?.message||e);}
     await appointmentsPage();
+  }
+  // قائمة الانتظار التلقائية: بعد الإلغاء نعرض المرضى المنتظرين المناسبين للمكان الفاضي.
+  async function offerWaitlistFill(a){
+    if(!a||!a.therapist_id||!a.appointment_at)return;
+    const start=new Date(a.appointment_at),dur=Number(a.duration_minutes||45),end=new Date(a.appointment_end_at||start.getTime()+dur*60000);
+    if(end.getTime()<=Date.now())return;
+    const day=cairoDateString(start);
+    const wr=await sb.from('sanad_schedule_waitlist').select('id,patient_id,department_id,preferred_date,duration_minutes,preferred_start,preferred_end,priority,appointment_type,package_id,session_price,created_at,patients(full_name,sex)').eq('status','waiting').eq('department_id',a.department_id).eq('preferred_date',day).lte('duration_minutes',dur).order('priority',{ascending:false}).order('created_at',{ascending:true}).limit(20);
+    if(wr.error||!(wr.data||[]).length)return;
+    const startMin=Number(cairoLocalInput(start).slice(11,13))*60+Number(cairoLocalInput(start).slice(14,16));
+    const toMin=t=>{const [h,m]=String(t).slice(0,5).split(':').map(Number);return h*60+(m||0);};
+    const timeLabel=cairoTime(start);
+    const cands=[];
+    for(const w of wr.data){
+      if(w.department_id==='adult_male_pt'&&w.patients?.sex&&w.patients.sex!=='male')continue;
+      if(w.department_id==='adult_female_pt'&&w.patients?.sex&&w.patients.sex!=='female')continue;
+      if(w.preferred_start&&w.preferred_end&&!(startMin>=toMin(w.preferred_start)&&startMin+Number(w.duration_minutes)<=toMin(w.preferred_end)))continue;
+      const wEnd=new Date(start.getTime()+Number(w.duration_minutes)*60000);
+      const pc=await sb.from('sanad_calendar_appointments').select('id').eq('patient_id',w.patient_id).not('status','in','(cancelled,no_show)').lt('appointment_at',wEnd.toISOString()).gt('appointment_end_at',start.toISOString()).limit(1);
+      if(pc.error||pc.data?.length)continue;
+      cands.push({w,wEnd});
+      if(cands.length>=3)break;
+    }
+    for(const {w,wEnd} of cands){
+      const name=w.patients?.full_name||'مريض';
+      if(!confirm(`فيه مريض منتظر لنفس القسم: ${name} (أولوية ${w.priority||0}، مدة ${w.duration_minutes} دقيقة).\nتحجزه مكان الموعد الملغي ${day} الساعة ${timeLabel} مع نفس الدكتور؟`))continue;
+      const tc=await sb.from('sanad_calendar_appointments').select('id').eq('therapist_id',a.therapist_id).not('status','in','(cancelled,no_show)').lt('appointment_at',wEnd.toISOString()).gt('appointment_end_at',start.toISOString()).limit(1);
+      if(tc.error||tc.data?.length){alert('الدكتور عنده موعد آخر في نفس الوقت، لم يتم الحجز.');return;}
+      const ins=await sb.from('sanad_calendar_appointments').insert({patient_id:w.patient_id,department_id:w.department_id,therapist_id:a.therapist_id,room_id:a.room_id||null,appointment_at:start.toISOString(),duration_minutes:Number(w.duration_minutes),appointment_end_at:wEnd.toISOString(),status:'scheduled',notes:'محجوز من قائمة الانتظار بعد إلغاء موعد',appointment_type:w.appointment_type||'therapy',package_id:w.package_id||null,session_price:w.package_id?null:(w.session_price??null)}).select('id').single();
+      if(ins.error){alert('تعذر حجز المريض: '+dbMsg(ins.error));return;}
+      const up=await sb.from('sanad_schedule_waitlist').update({status:'scheduled'}).eq('id',w.id);
+      alert(up.error?'تم الحجز، لكن تعذر تحديث قائمة الانتظار: '+dbMsg(up.error):'تم حجز '+name+' مكان الموعد الملغي.');
+      return;
+    }
   }
   function statusName(s){return ({scheduled:'مجدول',completed:'مكتمل',cancelled:'ملغي',no_show:'لم يحضر'})[s]||s||'مجدول';}
   async function appointmentForm(editId=null){
