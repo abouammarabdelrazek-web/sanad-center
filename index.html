@@ -1286,7 +1286,7 @@ async function ensureSupabaseLoaded(){
     }else if(role==='accountant'){
       setPage('مساحة عمل المحاسب',`<p class="muted">لديك صلاحية مشاهدة البيانات المالية والباقات والمدفوعات والخزينة والمرتبات وسجل العمليات، وأسماء وهواتف المرضى فقط (بدون الملفات الطبية). الإجراء الإضافي الوحيد هو اعتماد مراجعة وأرشفة جدول شهر سابق؛ ولا تملك صلاحيات إضافة أو تعديل أو حذف بقية البيانات.</p><div class="dept-grid">${shortcut('finances','الإيرادات والمصروفات','التقارير والتحليلات المالية')}${shortcut('accountantData','البيانات المالية والجداول','استعراض البيانات المالية دون تعديل')}${shortcut('scheduleReview','مراجعة وأرشفة جدول الشهر','اعتماد مراجعة شهر سابق وقفل تعديل مواعيده')}${shortcut('therapistWork','حساب عمل المعالجين','الجلسات المكتملة والملغاة وعدم الحضور')}</div>`);
     }else{
-      if(role==='admin') adminDashboardPage().catch(err=>setPage('لوحة التحكم',`<div class="notice error">تعذر تحميل لوحة التحكم: ${esc(err?.message||'خطأ غير معروف')}</div>`));
+      if(role==='admin') adminDashboardPage().then(()=>showUnclosedDaysBanner()).catch(err=>setPage('لوحة التحكم',`<div class="notice error">تعذر تحميل لوحة التحكم: ${esc(err?.message||'خطأ غير معروف')}</div>`));
       else{
         const depts=allowedDepartments();
         const deptHtml=`<div class="dept-grid">${depts.map(d=>`<button class="dept dept-open" data-department="${esc(d.id)}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${esc(d.name)}</h4><p>اضغط لعرض مرضى القسم وجدوله</p></button>`).join('')}</div>`;
@@ -3145,11 +3145,25 @@ async function ensureSupabaseLoaded(){
     if(pRes.error){setPage('إنشاء باقة',`<div class="notice error">تعذر تحميل المرضى: ${esc(dbMsg(pRes.error))}</div>`);return;}
     const packagePatients=pRes.data||[];
     const depts=state.departments;
-    setPage('إنشاء باقة علاجية',`<p class="muted">كل باقة مرتبطة بقسم واحد فقط. الكشف له سعر مستقل ولا يخصم من عدد الجلسات.</p><form id="packageForm"><div class="form-grid"><div class="field span-2"><label>المريض *</label><select name="patient_id" required><option value="">اختر المريض</option>${packagePatients.map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)}</option>`).join('')}</select></div><div class="field"><label>القسم *</label><select name="department_id" required>${depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></div><div class="field"><label>اسم الباقة *</label><input name="package_name" required maxlength="120" placeholder="مثال: باقة تأهيل 24 جلسة"></div><div class="field"><label>عدد الجلسات *</label><input name="total_sessions" type="number" min="1" step="1" value="12" required></div><div class="field"><label>سعر الجلسة (جنيه) *</label><input name="session_price" type="number" min="0.01" step="0.01" required></div><div class="field"><label>تاريخ انتهاء الباقة (اختياري)</label><input name="expires_at" type="date"></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes"></textarea></div></div><div class="analysis-note" id="packageCalculation">إجمالي الباقة العلاجية = عدد الجلسات × سعر الجلسة. الكشف خدمة مستقلة.</div><div class="toolbar"><button class="btn" type="submit">حفظ الباقة</button><button class="btn ghost" id="cancelPackage" type="button">رجوع</button></div><div id="packageMessage"></div></form>`);
+    setPage('إنشاء باقة علاجية',`<p class="muted">كل باقة مرتبطة بقسم واحد فقط. الكشف له سعر مستقل ولا يخصم من عدد الجلسات.</p><form id="packageForm"><div class="form-grid"><div class="field span-2"><label>المريض *</label><select name="patient_id" required><option value="">اختر المريض</option>${packagePatients.map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)}</option>`).join('')}</select></div><div class="field"><label>القسم *</label><select name="department_id" required>${depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></div><div class="field"><label>نموذج الباقة</label><select id="pkgPreset"><option value="">مخصص</option><option value="12" selected>باقة 12 جلسة</option><option value="24">باقة 24 جلسة</option></select></div><div class="field"><label>خصم الباقة %</label><input id="pkgDiscount" type="number" min="0" max="50" step="0.5" value="0"></div><div class="field"><label>اسم الباقة *</label><input name="package_name" required maxlength="120" placeholder="مثال: باقة تأهيل 24 جلسة"></div><div class="field"><label>عدد الجلسات *</label><input name="total_sessions" type="number" min="1" step="1" value="12" required></div><div class="field"><label>سعر الجلسة (جنيه) *</label><input name="session_price" type="number" min="0.01" step="0.01" required></div><div class="field"><label>تاريخ انتهاء الباقة (اختياري)</label><input name="expires_at" type="date"></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes"></textarea></div></div><div class="analysis-note" id="packageCalculation">إجمالي الباقة العلاجية = عدد الجلسات × سعر الجلسة. الكشف خدمة مستقلة.</div><div class="toolbar"><button class="btn" type="submit">حفظ الباقة</button><button class="btn ghost" id="cancelPackage" type="button">رجوع</button></div><div id="packageMessage"></div></form>`);
     const form=$('packageForm');
     attachPatientSelectSearch(form.elements.patient_id);
     const calc=()=>{const count=Number(form.elements.total_sessions.value||0),price=Number(form.elements.session_price.value||0);$('packageCalculation').textContent=`إجمالي الباقة العلاجية: ${money(count*price)} — ${count} جلسة × ${money(price)} للجلسة. الكشف خدمة مستقلة.`;};
     ['total_sessions','session_price'].forEach(n=>form.elements[n].addEventListener('input',calc));calc();
+    const applyPreset=async(refreshPrice)=>{
+      const pv=$('pkgPreset').value;
+      if(pv){form.elements.total_sessions.value=pv;if(!form.elements.package_name.value||/^باقة \d+ جلسة$/.test(form.elements.package_name.value))form.elements.package_name.value='باقة '+pv+' جلسة';}
+      if(refreshPrice){
+        const pid=form.elements.patient_id.value,did=form.elements.department_id.value;
+        if(pid&&did){const r=await sb.from('patient_department_settings').select('session_price').eq('patient_id',pid).eq('department_id',did).maybeSingle();
+          const base=Number(r.data?.session_price||0),disc=Math.min(50,Math.max(0,Number($('pkgDiscount').value||0)));
+          if(base>0){form.elements.session_price.value=Math.round(base*(1-disc/100)*100)/100;$('packageCalculation').dataset.base='سعر الجلسة الأساسي '+money(base)+(disc?' بعد خصم '+disc+'%':'')+'. ';}else $('packageCalculation').dataset.base='';}
+      }
+      calc();if($('packageCalculation').dataset.base)$('packageCalculation').textContent=$('packageCalculation').dataset.base+$('packageCalculation').textContent;
+    };
+    $('pkgPreset').addEventListener('change',()=>applyPreset(true));$('pkgDiscount').addEventListener('input',()=>applyPreset(true));
+    form.elements.patient_id.addEventListener('change',()=>applyPreset(true));form.elements.department_id.addEventListener('change',()=>applyPreset(true));
+    applyPreset(false);
     $('cancelPackage').addEventListener('click',packagesPage);
     form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const payload={patient_id:f.get('patient_id'),department_id:f.get('department_id'),package_name:f.get('package_name').trim(),assessment_fee:0,total_sessions:Number(f.get('total_sessions')),session_price:Number(f.get('session_price')),expires_at:f.get('expires_at')?new Date(f.get('expires_at')+'T23:59:59').toISOString():null,notes:f.get('notes')||null,created_by:state.user.id};if(payload.total_sessions<1||payload.session_price<=0){msg($('packageMessage'),'أدخل عدد جلسات موجبًا وسعر جلسة أكبر من صفر.');return;}const patient=packagePatients.find(x=>x.id===payload.patient_id);const linked=await sb.from('patient_departments').select('department_id').eq('patient_id',payload.patient_id).eq('department_id',payload.department_id).maybeSingle();if(linked.error){msg($('packageMessage'),'تعذر التحقق من قسم المريض: '+dbMsg(linked.error));return;}if(!linked.data&&patient?.department_id!==payload.department_id){msg($('packageMessage'),'هذا القسم غير مرتبط بملف المريض. أضف المريض للقسم أولًا ثم أنشئ الباقة.');return;}const btn=form.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('patient_packages').insert(payload);btn.disabled=false;if(error){msg($('packageMessage'),'تعذر إنشاء الباقة: '+dbMsg(error));return;}msg($('packageMessage'),'تم إنشاء الباقة بنجاح. يمكنك الآن تسجيل دفعة للمريض.','success');setTimeout(packagesPage,800);});
   }
@@ -3369,6 +3383,24 @@ async function ensureSupabaseLoaded(){
     renderFinanceCategory();
     financeFormEl.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),entryDate=f.get('entry_date');if(secretaryLimited&&entryDate!==today){msg($('financeMessage'),'يمكن للسكرتارية تسجيل الحركات بتاريخ اليوم فقط.');return;}const payload={entry_type:f.get('entry_type'),amount:Number(f.get('amount')),entry_date:new Date(new Date(cairoDayBounds(entryDate).start).getTime()+12*60*60*1000).toISOString(),category:f.get('category').trim(),department_id:f.get('department_id')||null,payment_method:f.get('payment_method')||null,description:f.get('description')||null,created_by:state.user.id};const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('financial_entries').insert(payload);btn.disabled=false;if(error){msg($('financeMessage'),'لم يتم الحفظ: '+dbMsg(error));return;}msg($('financeMessage'),'تم تسجيل الحركة المالية.','success');setTimeout(()=>isRole('accountant')?financesPage():dailyFinancePage(),700);});
   }
+  async function findUnclosedDays(){
+    const today=cairoDateString(),from=cairoDateString(new Date(Date.now()-14*86400000));
+    const [er,cr]=await Promise.all([
+      sb.from('financial_entries').select('entry_date').gte('entry_date',cairoDayBounds(from).start).lt('entry_date',cairoDayBounds(today).start).limit(5000),
+      sb.from('financial_closings').select('closing_date,department_id').gte('closing_date',from).lt('closing_date',today).limit(1000)]);
+    if(er.error||cr.error)return [];
+    const closed=new Set((cr.data||[]).filter(x=>!x.department_id).map(x=>String(x.closing_date).slice(0,10)));
+    const days=new Set((er.data||[]).map(x=>cairoLocalInput(x.entry_date).slice(0,10)));
+    return [...days].filter(d=>d<today&&!closed.has(d)).sort();
+  }
+  async function showUnclosedDaysBanner(){
+    try{
+      const days=await findUnclosedDays();state.unclosedDays=days;
+      const host=$('sectionBody');if(!host||!days.length||state.page!=='overview')return;
+      host.insertAdjacentHTML('afterbegin','<div class="notice error" id="unclosedBanner"><b>أيام لم تُقفل ماليًا ('+days.length+'):</b> '+days.slice(-7).join('، ')+(days.length>7?' …':'')+'<br><span class="small">الإقفال اليومي يثبّت الحركات ويمنع تعديلها. أقفل اليوم الأقدم أولًا.</span> <button class="btn" id="goClosing" type="button" style="margin-top:6px">فتح الإقفال المالي</button></div>');
+      $('goClosing')?.addEventListener('click',()=>showPage('financialClosing'));
+    }catch(_){}
+  }
   async function financialClosingPage(){
     if(!isAdmin()){setPage('الإقفال المالي','<div class="notice error">الإقفال المالي متاح للمدير الإداري فقط.</div>');return;}
     const today=cairoDateString();
@@ -3376,7 +3408,7 @@ async function ensureSupabaseLoaded(){
     setPage('الإقفال المالي',`<p class="muted">معاينة إجمالي الإيرادات والمصروفات قبل إقفال اليوم. الإقفال يمنع إضافة حركات مالية جديدة إلى اليوم/القسم بعد اعتماده.</p>
       <div class="notice">تنبيه: لا تنفّذ الإقفال إلا بعد مراجعة جميع الحركات والتأكد من مطابقة النقدية والتحويلات والبطاقات. لا يمكن تكرار إقفال نفس اليوم والنطاق.</div>
       <div class="form-grid">
-        <div class="field"><label for="closingDate">تاريخ الإقفال</label><input id="closingDate" type="date" value="${today}" max="${today}"></div>
+        <div class="field"><label for="closingDate">تاريخ الإقفال</label><input id="closingDate" type="date" value="${(state.unclosedDays&&state.unclosedDays[0])||today}" max="${today}"></div>
         <div class="field"><label for="closingDepartment">النطاق</label><select id="closingDepartment"><option value="">كل المركز</option>${deptOptions}</select></div>
         <div class="field full"><label for="closingNotes">ملاحظات المطابقة (اختياري)</label><textarea id="closingNotes" rows="2" placeholder="مثال: تمت مطابقة النقدية وإيصالات التحويل"></textarea></div>
       </div>
