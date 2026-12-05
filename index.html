@@ -1570,6 +1570,69 @@ async function ensureSupabaseLoaded(){
     };
     $('exMonth')?.addEventListener('change',load);await load();
   }
+  /* لوحة مدير القسم: مصروفات القسم فقط، ساعات العمل، استهلاك المخزون، الاعتذارات، الأطباء، وجدول اليوم. لا تُعرض أي إيرادات. */
+  async function departmentManagerBlock(dept){
+    const n=v=>Number(v||0);
+    const r={exp:null,expNote:'',hours:null,sessions:null,cancelled:null,noShow:null,stock:null,stockNote:'',today:null,doctors:[]};
+    try{
+      const k=await sb.from('sanad_department_kpi_monthly').select('report_month,direct_expenses,allocated_expenses').eq('department_id',dept.id).order('report_month',{ascending:false}).limit(600);
+      if(!k.error&&(k.data||[]).length){
+        const rows=k.data;
+        r.exp=rows.reduce((a,x)=>a+n(x.direct_expenses)+n(x.allocated_expenses),0);
+        r.expNote='حتى آخر شهر مسجّل '+String(rows[0].report_month).slice(0,7);
+      }
+    }catch(e){}
+    if(r.exp===null){
+      try{
+        const f=await sb.from('financial_entries').select('id,amount,reversal_of').eq('entry_type','expense').eq('department_id',dept.id).limit(5000);
+        if(!f.error){
+          const rows=f.data||[],reversed=new Set(rows.filter(x=>x.reversal_of).map(x=>x.reversal_of));
+          r.exp=rows.filter(x=>!x.reversal_of&&!reversed.has(x.id)).reduce((a,x)=>a+n(x.amount),0);
+          r.expNote='المصروفات المباشرة المسجّلة';
+        }
+      }catch(e){}
+    }
+    try{
+      const w=await sb.from('sanad_therapist_work_summary').select('period_start,completed_sessions,cancelled_sessions,no_show_sessions,actual_work_minutes').eq('department_id',dept.id).eq('period_type','monthly').limit(5000);
+      if(!w.error){
+        const rows=w.data||[];
+        r.hours=rows.reduce((a,x)=>a+n(x.actual_work_minutes),0)/60;
+        r.sessions=rows.reduce((a,x)=>a+n(x.completed_sessions),0);
+        r.cancelled=rows.reduce((a,x)=>a+n(x.cancelled_sessions),0);
+        r.noShow=rows.reduce((a,x)=>a+n(x.no_show_sessions),0);
+      }
+    }catch(e){}
+    try{
+      const st=await sb.from('sanad_department_stock_cost_monthly').select('report_month,stock_cost').eq('department_id',dept.id).limit(600);
+      if(!st.error){
+        const rows=st.data||[];
+        r.stock=rows.reduce((a,x)=>a+n(x.stock_cost),0);
+        r.stockNote=rows.length?'حتى '+rows.map(x=>String(x.report_month).slice(0,7)).sort().pop():'';
+      }
+    }catch(e){}
+    try{if(!state.therapists.length)await refreshCalendarTherapists();}catch(e){}
+    r.doctors=(state.therapists||[]).filter(x=>x.department_ids.includes(dept.id));
+    try{
+      const b=cairoDayBounds();
+      const a=await sb.from('sanad_calendar_appointments').select('id,appointment_at,appointment_end_at,duration_minutes,status,therapist_id,patients(full_name)').eq('department_id',dept.id).gte('appointment_at',b.start).lt('appointment_at',b.end).order('appointment_at',{ascending:true}).limit(500);
+      if(!a.error)r.today=a.data||[];
+    }catch(e){}
+    const show=v=>v===null?'—':money(v);
+    const todayRows=(r.today||[]).map(a=>{const st=new Date(a.appointment_at),en=a.appointment_end_at?new Date(a.appointment_end_at):new Date(st.getTime()+Number(a.duration_minutes||0)*60000);
+      return `<tr><td>${cairoTime(st)} – ${cairoTime(en)}</td><td>${esc(a.patients?.full_name||'—')}</td><td>${esc(staffName(a.therapist_id))}</td><td>${Number(a.duration_minutes||0)} د</td><td><span class="badge ${a.status==='completed'?'done':(a.status==='no_show'||a.status==='cancelled')?'cancelled':''}">${esc(statusName(a.status))}</span></td></tr>`;}).join('');
+    return `<section class="card" style="margin:0 0 16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">لوحة مدير القسم</h3><span class="muted small">مصروفات القسم فقط — لا تُعرض إيرادات</span></div>
+      <div class="stats">
+        ${stat('مصروفات القسم',show(r.exp),r.exp===null?'غير متاح لحسابك':(r.expNote||'—'))}
+        ${stat('ساعات العمل',r.hours===null?'—':r.hours.toFixed(1)+' ساعة',r.sessions===null?'—':n(r.sessions)+' جلسة مكتملة')}
+        ${stat('استهلاك المخزون',show(r.stock),r.stock===null?'غير متاح لحسابك':(r.stockNote||'لا يوجد صرف مسجّل'))}
+        ${stat('اعتذارات (ملغاة)',r.cancelled===null?'—':String(n(r.cancelled)),r.noShow===null?'—':'لم يحضر: '+n(r.noShow))}
+      </div>
+      <p class="muted small" style="margin:10px 0 0">الأطباء في القسم (${r.doctors.length}): ${r.doctors.length?r.doctors.map(d=>esc(d.full_name)).join('، '):'لا يوجد أطباء مرتبطون بعد.'}</p>
+      <h4 style="margin:14px 0 8px">جدول اليوم</h4>
+      ${(r.today&&r.today.length)?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المريض</th><th>الدكتور</th><th>المدة</th><th>الحالة</th></tr></thead><tbody>${todayRows}</tbody></table></div>`:r.today===null?'<div class="muted small">تعذر تحميل جدول اليوم.</div>':'<div class="empty">لا مواعيد لهذا القسم اليوم.</div>'}
+    </section>`;
+  }
   async function departmentsPage(){
     if(!isRole('admin','secretary','receptionist','technical_manager','therapist')){setPage('الأقسام','<div class="notice error">غير مصرح لك بعرض ملفات الأقسام.</div>');return;}
     const depts=allowedDepartments();
@@ -1619,7 +1682,8 @@ async function ensureSupabaseLoaded(){
       }).join(''):'<div class="empty">لا يوجد أطباء مرتبطون بهذا القسم حتى الآن.</div>';
       const patientHtml=rows.length?`<div id="departmentPatientsHost"><div class="table-wrap"><table id="departmentPatientsTable"><thead><tr><th>كود المريض</th><th>اسم المريض</th><th>الهاتف</th><th>النوع</th><th>الحالة</th><th>أقسام أخرى</th><th>إجراء</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.file_number??'—')}</td><td>${esc(p.full_name)}</td><td>${esc(p.phone||'—')}</td><td>${esc(({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'—')}</td><td><span class="badge">${p.is_active===false?'غير نشط':'نشط'}</span></td><td>${others(p).map(d=>deptChip(d)).join(' ')||'<span class="muted small">—</span>'}</td><td>${isRole('admin','secretary','receptionist','technical_manager')?`<button class="btn secondary" data-open-patient="${esc(p.id)}" type="button">فتح الملف</button>`:'—'}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="empty">لا يوجد مرضى مسجلون في هذا القسم حتى الآن.</div>';
       const deptIndex=Math.max(0,state.departments.findIndex(d=>d.id===selected.id));
-      $('sectionBody').innerHTML=`<div class="dept-page-banner dept-tone-${deptIndex%6}"><div><span class="sanad-eyebrow">DEPARTMENT WORKSPACE</span><h2>${esc(selected.name)}</h2><p>مساحة تشغيل مستقلة للقسم — الأطباء والمواعيد وملفات المرضى</p></div><div class="dept-page-symbol">${['✦','◈','◎','✚','♫','◉'][deptIndex%6]}</div></div><div class="dept-page-kpis"><div><small>المرضى المسجلون</small><b>${rows.length}</b></div><div><small>الأطباء المرتبطون</small><b>${doctors.length}</b></div><div><small>المواعيد خلال 30 يومًا</small><b>${schedules.length}</b></div></div><h3>الأطباء وجداولهم</h3><p class="muted">المواعيد المعروضة خلال 30 يومًا قادمة، مع إخفاء المواعيد الملغاة.</p>${doctorHtml}<h3 style="margin-top:22px">مرضى القسم</h3>${rows.some(p=>others(p).length)?deptLegend([...new Set(rows.flatMap(others))])+'<p class="muted small">الشارات الملونة = الأقسام الأخرى المسجل فيها المريض. '+rows.filter(p=>others(p).length).length+' مريض مشترك مع أقسام أخرى (<a href="#" id="goShared">عرض كل المرضى المشتركين</a>).</p>':''}${patientHtml}`;
+      const mgrBlock=state.profile?.role==='technical_manager'?await departmentManagerBlock(selected):'';
+      $('sectionBody').innerHTML=`<div class="dept-page-banner dept-tone-${deptIndex%6}"><div><span class="sanad-eyebrow">DEPARTMENT WORKSPACE</span><h2>${esc(selected.name)}</h2><p>مساحة تشغيل مستقلة للقسم — الأطباء والمواعيد وملفات المرضى</p></div><div class="dept-page-symbol">${['✦','◈','◎','✚','♫','◉'][deptIndex%6]}</div></div><div class="dept-page-kpis"><div><small>المرضى المسجلون</small><b>${rows.length}</b></div><div><small>الأطباء المرتبطون</small><b>${doctors.length}</b></div><div><small>المواعيد خلال 30 يومًا</small><b>${schedules.length}</b></div></div>${mgrBlock}<h3>الأطباء وجداولهم</h3><p class="muted">المواعيد المعروضة خلال 30 يومًا قادمة، مع إخفاء المواعيد الملغاة.</p>${doctorHtml}<h3 style="margin-top:22px">مرضى القسم</h3>${rows.some(p=>others(p).length)?deptLegend([...new Set(rows.flatMap(others))])+'<p class="muted small">الشارات الملونة = الأقسام الأخرى المسجل فيها المريض. '+rows.filter(p=>others(p).length).length+' مريض مشترك مع أقسام أخرى (<a href="#" id="goShared">عرض كل المرضى المشتركين</a>).</p>':''}${patientHtml}`;
       attachTableSearch('departmentPatientsHost','ابحث داخل مرضى هذا القسم…');
       $('goShared')?.addEventListener('click',e=>{e.preventDefault();showPage('sharedPatients');});
       $('sectionBody').querySelectorAll('[data-open-patient]').forEach(b=>b.addEventListener('click',()=>patientFilePage(b.dataset.openPatient)));
