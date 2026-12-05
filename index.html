@@ -451,6 +451,7 @@ async function ensureSupabaseLoaded(){
     ['therapistWork','◷','حساب عمل المعالجين',['admin','accountant','technical_manager']],
     ['stock','▣','المخزون',['admin','accountant','secretary','receptionist','technical_manager']],
     ['expenses','ج.م','المصروفات',['admin','accountant']],
+    ['patientInsights','◎','مصدر المرضى والاستبقاء',['admin']],
     ['suppliers','▣','الموردون والمشتريات',['admin','accountant']],
     ['staffPayroll','ج.م','مرتبات الموظفين',['admin','accountant']],
     ['staffAttendance','◷','الحضور والانصراف',['admin','secretary','receptionist','accountant','technical_manager']],
@@ -1202,6 +1203,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='therapistWork') await therapistWorkPage();
       else if(page==='deptPnl') await departmentPnlPage();
       else if(page==='stock') await stockPage();
+      else if(page==='patientInsights') await patientInsightsPage();
       else if(page==='suppliers') await suppliersPage();
       else if(page==='staffPayroll') await staffPayrollPage();
       else if(page==='staffAttendance') await staffAttendancePage();
@@ -1820,9 +1822,18 @@ async function ensureSupabaseLoaded(){
     const settingsHtml=editId?`<div class="span-2"><h4>إعدادات المريض حسب القسم</h4><p class="muted small">السعر والمدة يختلفان حسب المريض والقسم. اترك السعر فارغًا إذا لم يتم تحديده بعد. مدة التغذية العلاجية لا تُفترض تلقائيًا.</p>${depts.map(d=>{const v=settingMap[d.id]||{};return `<div class="manager-card"><strong>${esc(d.name)}</strong><div class="form-grid" style="margin-top:10px"><div class="field"><label>مدة الجلسة بالدقائق</label><input type="number" min="5" max="240" name="duration_${esc(d.id)}" value="${v.duration_minutes??d.default_duration_minutes??''}" placeholder="${d.default_duration_minutes?'الافتراضي '+d.default_duration_minutes:'أدخل المدة'}"></div><div class="field"><label>سعر الجلسة بالجنيه</label><input type="number" min="0" step="0.01" name="price_${esc(d.id)}" value="${v.session_price??''}" placeholder="غير محدد"></div></div></div>`;}).join('')}</div>`:'';
     setPage(editId?'تعديل ملف المريض':'إضافة مريض',`<form id="patientForm"><div class="form-grid"><div class="field"><label>اسم المريض *</label><input name="full_name" required maxlength="160" value="${esc(existing?.full_name||'')}"></div><div class="field"><label>رقم الهاتف</label><input name="phone" inputmode="tel" maxlength="30" value="${esc(existing?.phone||'')}"></div><div class="field"><label>النوع</label><select name="sex"><option value="">اختر</option><option value="male" ${existing?.sex==='male'?'selected':''}>ذكر</option><option value="female" ${existing?.sex==='female'?'selected':''}>أنثى</option></select></div><div class="field"><label>القسم الأساسي *</label><select name="department_id" required>${deptOptions}</select></div><div class="field span-2"><label>الأقسام التي سيقدم لها المريض خدمات</label><select name="department_ids" multiple size="${Math.min(6,depts.length)}" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px">${multiOptions}</select><small class="muted">يمكن إضافة أكثر من قسم للمريض. عند التعديل لا نحذف روابط الأقسام القديمة تلقائيًا حتى لا نفقد تاريخها.</small></div><div class="field"><label>تاريخ الميلاد</label><input name="date_of_birth" type="date" value="${esc(existing?.date_of_birth||'')}"></div><div class="field"><label>اسم ولي الأمر</label><input name="guardian_name" maxlength="160" value="${esc(existing?.guardian_name||'')}"></div><div class="field span-2"><label>العنوان</label><input name="address" maxlength="250" value="${esc(existing?.address||'')}"></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes">${esc(existing?.notes||'')}</textarea></div>${editId?`<div class="field"><label>حالة الملف</label><select name="is_active"><option value="true" ${existing?.is_active!==false?'selected':''}>نشط</option><option value="false" ${existing?.is_active===false?'selected':''}>غير نشط</option></select></div>`:''}${settingsHtml}</div><div class="toolbar"><button class="btn" type="submit">${editId?'حفظ التعديلات':'حفظ المريض'}</button><button class="btn ghost" id="cancelPatient" type="button">إلغاء</button></div><div id="patientMessage"></div></form>`);
     $('cancelPatient').addEventListener('click',patientsPage);
+    try{
+      const probe=editId?await sb.from('patients').select('source,source_note').eq('id',editId).maybeSingle():await sb.from('patients').select('source,source_note').limit(1);
+      if(!probe.error){
+        const cur=(editId?probe.data:null)||{};
+        $('patientForm').querySelector('input[name="phone"]').closest('.field').insertAdjacentHTML('afterend','<div class="field"><label>كيف عرف المريض بالمركز؟</label><select name="source"><option value="">غير محدد</option>'+PATIENT_SOURCES.map(([v,l])=>'<option value="'+v+'"'+(cur.source===v?' selected':'')+'>'+l+'</option>').join('')+'</select></div><div class="field"><label>تفاصيل المصدر (اسم المُرشِّح مثلًا)</label><input name="source_note" maxlength="120" value="'+esc(cur.source_note||'')+'"></div>');
+        $('patientForm').dataset.hasSource='1';
+      }
+    }catch(_){}
     $('patientForm').addEventListener('submit',async e=>{
       e.preventDefault();const form=e.currentTarget,f=new FormData(form);const primary=f.get('department_id');const selected=[...form.elements.department_ids.selectedOptions].map(o=>o.value);if(!selected.includes(primary))selected.unshift(primary);const sex=String(f.get('sex')||'');if([primary,...selected].includes('adult_male_pt')&&sex!=='male'){msg($('patientMessage'),'قسم العلاج الطبيعي للكبار - رجال مخصص للمرضى الذكور فقط. اختر النوع الصحيح أو راجع الأقسام المحددة.');return;}if([primary,...selected].includes('adult_female_pt')&&sex!=='female'){msg($('patientMessage'),'قسم العلاج الطبيعي للكبار - سيدات مخصص للمريضات الإناث فقط. اختر النوع الصحيح أو راجع الأقسام المحددة.');return;}
       const payload={full_name:f.get('full_name').trim(),phone:f.get('phone')||null,sex:sex||null,department_id:primary,date_of_birth:f.get('date_of_birth')||null,guardian_name:f.get('guardian_name')||null,address:f.get('address')||null,notes:f.get('notes')||null};
+      if(form.dataset.hasSource==='1'){payload.source=f.get('source')||null;payload.source_note=String(f.get('source_note')||'').trim()||null;}
       if(editId)payload.is_active=f.get('is_active')==='true';else payload.created_by=state.user.id;
       const btn=form.querySelector('button[type=submit]');btn.disabled=true;
       let patientId=editId;
@@ -3324,6 +3335,59 @@ async function ensureSupabaseLoaded(){
     setPage('مرتبات الموظفين','<div class="schedule-filters"><label>الشهر <input type="month" id="spMonth" value="'+today.slice(0,7)+'"></label></div><div id="spOut"><div class="empty">جارٍ التحميل…</div></div><div id="spBox"></div>');
     $('spMonth').addEventListener('change',()=>draw($('spMonth').value||today.slice(0,7)));
     await draw(today.slice(0,7));
+  }
+  const PATIENT_SOURCES=[['walk_in','زيارة مباشرة للمركز'],['social','فيسبوك / إنستجرام'],['google','بحث جوجل / خرائط'],['patient_referral','ترشيح من مريض'],['doctor_referral','ترشيح من طبيب'],['ad','إعلان'],['other','أخرى']];
+  async function patientInsightsPage(){
+    if(!isRole('admin')){setPage('مصدر المرضى والاستبقاء','<div class="notice error">هذه الصفحة متاحة للمدير الإداري.</div>');return;}
+    const n=v=>Number(v||0),today=cairoDateString(),DAY=86400000,srcLab=Object.fromEntries(PATIENT_SOURCES);
+    setPage('مصدر المرضى والاستبقاء','<div class="empty">جارٍ التحميل…</div>');
+    let sourceOk=true,pr=await sb.from('patients').select('id,file_number,full_name,phone,is_active,created_at,source,source_note').limit(20000);
+    if(pr.error){sourceOk=false;pr=await sb.from('patients').select('id,file_number,full_name,phone,is_active,created_at').limit(20000);}
+    const [ap,pk]=await Promise.all([sb.from('sanad_calendar_appointments').select('patient_id,appointment_at').eq('status','completed').limit(60000),sb.from('sanad_package_summary').select('package_id,patient_id,package_name,total_sessions,remaining_sessions,purchased_at').limit(20000)]);
+    const bad=[pr,ap].find(x=>x.error);if(bad){setPage('مصدر المرضى والاستبقاء','<div class="notice error">تعذر التحميل: '+esc(dbMsg(bad.error))+'</div>');return;}
+    const pats=pr.data||[],byId=new Map(pats.map(p=>[p.id,p]));
+    const sess=new Map();(ap.data||[]).forEach(a=>{const t=Date.parse(a.appointment_at);if(!t)return;const o=sess.get(a.patient_id)||{c:0,first:t,last:t};o.c++;if(t<o.first)o.first=t;if(t>o.last)o.last=t;sess.set(a.patient_id,o);});
+    const dayDiff=t=>Math.floor((Date.parse(today+'T12:00:00Z')-t)/DAY);
+    const render=()=>{
+      const A=n($('inA').value)||30,B=Math.max(A+1,n($('inB').value)||60),from=$('inFrom').value,to=$('inTo').value;
+      const act=pats.filter(p=>p.is_active!==false);
+      const cat={active:[],risk:[],lapsed:[],never:[]};
+      act.forEach(p=>{const s=sess.get(p.id);if(!s){if(p.created_at&&dayDiff(Date.parse(p.created_at))>14)cat.never.push({p});return;}const d=dayDiff(s.last);const row={p,s,d};if(d<=A)cat.active.push(row);else if(d<=B)cat.risk.push(row);else cat.lapsed.push(row);});
+      // source report
+      const inRange=pats.filter(p=>{const d=p.created_at?cairoDateString(new Date(p.created_at)):'';return (!from||d>=from)&&(!to||d<=to);});
+      const srcRows=[...PATIENT_SOURCES.map(x=>x[0]),'']. map(k=>{const grp=inRange.filter(p=>(p.source||'')===k);const withS=grp.filter(p=>sess.has(p.id)).length;const still=grp.filter(p=>{const s=sess.get(p.id);return s&&dayDiff(s.last)<=B&&p.is_active!==false;}).length;return {k,name:k?srcLab[k]:'غير محدد',cnt:grp.length,started:withS,still,sessions:grp.reduce((t,p)=>t+n(sess.get(p.id)?.c),0)};}).filter(r=>r.cnt>0);
+      const totIn=inRange.length||1;
+      // cohorts (first completed session month), last 6 months
+      const coh=new Map();sess.forEach((s,pid)=>{const p=byId.get(pid);if(!p)return;const m=cairoDateString(new Date(s.first)).slice(0,7);const o=coh.get(m)||{m,n:0,two:0,four:0,act:0};o.n++;if(s.c>=2)o.two++;if(s.c>=4)o.four++;if(dayDiff(s.last)<=B)o.act++;coh.set(m,o);});
+      const cohRows=[...coh.values()].sort((a,b)=>b.m.localeCompare(a.m)).slice(0,6);
+      // package renewal
+      const byPat=new Map();(pk.error?[]:(pk.data||[])).forEach(k=>{if(!k.patient_id)return;(byPat.get(k.patient_id)||byPat.set(k.patient_id,[]).get(k.patient_id)).push(k);});
+      let ended=0,renewed=0;const notRenewed=[];
+      byPat.forEach((list,pid)=>{list.sort((a,b)=>String(a.purchased_at).localeCompare(String(b.purchased_at)));list.forEach((k,i)=>{if(!(n(k.total_sessions)>0)||n(k.remaining_sessions)>0)return;ended++;if(i<list.length-1)renewed++;else notRenewed.push({pid,k});});});
+      const pct=(a,b)=>b?Math.round(a*100/b)+'%':'—';
+      const nameRow=r=>'<tr><td>'+esc(r.p.full_name)+'</td><td>'+esc(r.p.file_number??'—')+'</td><td>'+esc(r.p.phone||'—')+'</td><td>'+(r.s?n(r.s.c):0)+'</td><td>'+(r.s?esc(cairoDateString(new Date(r.s.last))):'—')+'</td><td>'+(r.s?r.d+' يوم':'—')+'</td></tr>';
+      const list=(rows,empty)=>'<div class="table-wrap"><table><thead><tr><th>المريض</th><th>الملف</th><th>الهاتف</th><th>جلسات مكتملة</th><th>آخر جلسة</th><th>منذ</th></tr></thead><tbody>'+(rows.slice().sort((a,b)=>n(b.d)-n(a.d)).slice(0,200).map(nameRow).join('')||'<tr><td colspan="6">'+empty+'</td></tr>')+'</tbody></table></div>';
+      $('inOut').innerHTML=`
+        <h3>المرضى حسب المصدر</h3>
+        ${sourceOk?'':'<div class="notice error">حقل «مصدر المريض» لم يُنشأ بعد في قاعدة البيانات (يحتاج اعتماد ملف SQL). كل المرضى يظهرون «غير محدد» حتى ذلك الحين.</div>'}
+        <div class="table-wrap"><table><thead><tr><th>المصدر</th><th>مرضى جدد في الفترة</th><th>النسبة</th><th>بدأوا جلسات</th><th>مستمرون (آخر ${B} يوم)</th><th>جلسات مكتملة</th></tr></thead><tbody>${srcRows.map(r=>'<tr><td>'+esc(r.name)+'</td><td><b>'+r.cnt+'</b></td><td>'+pct(r.cnt,totIn)+'</td><td>'+r.started+'</td><td>'+r.still+'</td><td>'+r.sessions+'</td></tr>').join('')||'<tr><td colspan="6">لا مرضى جدد في الفترة.</td></tr>'}</tbody></table></div>
+        <h3>استبقاء المرضى (المرضى النشطون فقط)</h3>
+        <div class="stats">${stat('مستمرون',cat.active.length,'آخر جلسة خلال '+A+' يوم')}${stat('معرضون للانقطاع',cat.risk.length,'من '+(A+1)+' إلى '+B+' يوم')}${stat('انقطعوا',cat.lapsed.length,'أكثر من '+B+' يوم')}${stat('لم يبدأوا',cat.never.length,'مسجلون بلا جلسة مكتملة')}</div>
+        <h4>انقطعوا (للمتابعة والتواصل)</h4>${list(cat.lapsed,'لا يوجد.')}
+        <h4>معرضون للانقطاع</h4>${list(cat.risk,'لا يوجد.')}
+        <h3>الاستبقاء حسب شهر أول جلسة</h3>
+        <div class="table-wrap"><table><thead><tr><th>شهر أول جلسة</th><th>مرضى بدأوا</th><th>رجعوا لجلسة ثانية</th><th>وصلوا لـ 4 جلسات أو أكثر</th><th>مستمرون الآن</th></tr></thead><tbody>${cohRows.map(c=>'<tr><td>'+esc(c.m)+'</td><td>'+c.n+'</td><td>'+c.two+' ('+pct(c.two,c.n)+')</td><td>'+c.four+' ('+pct(c.four,c.n)+')</td><td>'+c.act+' ('+pct(c.act,c.n)+')</td></tr>').join('')||'<tr><td colspan="5">لا توجد جلسات مكتملة.</td></tr>'}</tbody></table></div>
+        <h3>تجديد الباقات</h3>
+        ${pk.error?'<div class="notice error">تعذر تحميل الباقات: '+esc(dbMsg(pk.error))+'</div>':`<div class="stats">${stat('باقات انتهت',ended,'كل جلساتها استُهلكت')}${stat('تم تجديدها',renewed,pct(renewed,ended)+' من المنتهية')}${stat('انتهت ولم تُجدد',notRenewed.length,'آخر باقة للمريض')}</div>
+        <div class="table-wrap"><table><thead><tr><th>المريض</th><th>الهاتف</th><th>الباقة المنتهية</th><th>جلسات الباقة</th><th>آخر جلسة</th></tr></thead><tbody>${notRenewed.slice(0,200).map(r=>{const p=byId.get(r.pid)||{},s=sess.get(r.pid);return '<tr><td>'+esc(p.full_name||'—')+'</td><td>'+esc(p.phone||'—')+'</td><td>'+esc(r.k.package_name||'—')+'</td><td>'+n(r.k.total_sessions)+'</td><td>'+(s?esc(cairoDateString(new Date(s.last))):'—')+'</td></tr>';}).join('')||'<tr><td colspan="5">لا يوجد.</td></tr>'}</tbody></table></div>`}
+        <p class="muted small">التعريفات: «مستمر» = آخر جلسة مكتملة خلال ${A} يوم. «معرض للانقطاع» = بين ${A+1} و${B} يوم. «انقطع» = أكثر من ${B} يوم. الباقة «انتهت» إذا استُهلكت كل جلساتها، و«تجددت» إذا اشترى المريض بعدها باقة أخرى. المرضى غير النشطين مستبعدون. الأرقام على بيانات النظام الحالية.</p>`;
+      window._inExport=()=>downloadXlsx('sanad-lapsed-patients-'+today+'.xlsx','المنقطعون',[['المريض','الملف','الهاتف','جلسات مكتملة','آخر جلسة','أيام منذ آخر جلسة','الحالة']].concat(cat.lapsed.map(r=>[r.p.full_name,r.p.file_number??'',r.p.phone||'',r.s.c,cairoDateString(new Date(r.s.last)),r.d,'انقطع']),cat.risk.map(r=>[r.p.full_name,r.p.file_number??'',r.p.phone||'',r.s.c,cairoDateString(new Date(r.s.last)),r.d,'معرض للانقطاع'])));
+    };
+    const d90=cairoDateString(new Date(Date.now()-90*DAY));
+    setPage('مصدر المرضى والاستبقاء','<div class="schedule-filters"><label>مرضى جدد من <input type="date" id="inFrom" value="'+d90+'"></label><label>إلى <input type="date" id="inTo" value="'+today+'"></label><label>مستمر حتى (يوم) <input type="number" id="inA" min="7" max="365" value="30" style="width:80px"></label><label>انقطع بعد (يوم) <input type="number" id="inB" min="8" max="730" value="60" style="width:80px"></label><button class="btn secondary" id="inXls" type="button">تصدير المنقطعين Excel</button></div><div id="inOut"></div>');
+    ['inFrom','inTo','inA','inB'].forEach(id=>$(id).addEventListener('change',render));
+    $('inXls').addEventListener('click',()=>window._inExport&&window._inExport());
+    render();
   }
   async function departmentPnlPage(){
     if(!isRole('admin','accountant')){setPage('مرتبات الأطباء وربح الأقسام','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب.</div>');return;}
