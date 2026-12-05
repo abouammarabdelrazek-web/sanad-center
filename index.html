@@ -1801,7 +1801,7 @@ async function ensureSupabaseLoaded(){
     } else {const r=await sb.from('patients').select('id,file_number,full_name,phone,sex,department_id,is_active,created_at').order('created_at',{ascending:false}).limit(5000);data=r.data;error=r.error;}
     if(error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل المرضى: ${esc(dbMsg(error))}</div><p class="muted small">قد تكون سياسة RLS أو أسماء الأعمدة بحاجة إلى مراجعة.</p>`;return;}
     state.patients=data||[];
-    $('sectionBody').innerHTML=state.patients.length?`<div class="table-wrap"><table><thead><tr><th>كود المريض</th><th>اسم المريض</th><th>الهاتف</th><th>النوع</th><th>القسم الأساسي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${state.patients.map(p=>`<tr><td>${esc(p.file_number??'—')}</td><td>${esc(p.full_name)}</td><td>${esc(p.phone||'—')}</td><td>${esc(({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'—')}</td><td>${esc(deptName(p.department_id))}</td><td><span class="badge">${p.is_active===false?'غير نشط':'نشط'}</span></td><td><div class="toolbar"><button class="btn secondary" data-open-patient="${esc(p.id)}" type="button">فتح الملف</button>${isRole('admin','secretary')?`<button class="btn ghost" data-edit-patient="${esc(p.id)}" type="button">تعديل</button>`:''}${isAdmin()?`<button class="btn danger" data-delete="patient" data-id="${esc(p.id)}" data-name="${esc(p.full_name)}" type="button">حذف</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد ملفات مرضى حتى الآن. يمكنك إضافة أول مريض.</div>';
+    $('sectionBody').innerHTML=state.patients.length?`<div class="table-wrap"><table><thead><tr><th>كود المريض</th><th>اسم المريض</th><th>الهاتف</th><th>النوع</th><th>القسم الأساسي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${state.patients.map(p=>`<tr><td>${esc(p.file_number??'—')}</td><td>${esc(p.full_name)}</td><td>${esc(p.phone||'—')}</td><td>${esc(({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'—')}</td><td>${esc(deptName(p.department_id))}</td><td><span class="badge">${p.is_active===false?'غير نشط':'نشط'}</span></td><td><div class="toolbar"><button class="btn secondary" data-open-patient="${esc(p.id)}" type="button">فتح الملف</button>${isAdmin()?`<button class="btn ghost" data-edit-patient="${esc(p.id)}" type="button">تعديل</button>`:''}${isAdmin()?`<button class="btn danger" data-delete="patient" data-id="${esc(p.id)}" data-name="${esc(p.full_name)}" type="button">حذف</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد ملفات مرضى حتى الآن. يمكنك إضافة أول مريض.</div>';
     attachTableSearch('sectionBody','ابحث عن المريض بالاسم أو الهاتف أو الكود…',{
       server:async q=>{
         const safe=q.replace(/[%_,()*\\]/g,' ').trim();if(safe.length<2)return '';
@@ -1912,7 +1912,7 @@ async function ensureSupabaseLoaded(){
     if(!isRole('admin','secretary','receptionist','technical_manager','accountant')){setPage('ملف المريض','<div class="notice error">غير مصرح لك بفتح ملفات المرضى.</div>');return;}
     const backTo=state.page==='debts'?'debts':(state.page==='departments'?'departments':'patients');
     const showMoney=isRole('admin','secretary','accountant');
-    const actions=`<button class="btn secondary" id="backFromPatientFile" type="button">رجوع</button>${isRole('admin','secretary')?'<button class="btn" id="editFromPatientFile" type="button">تعديل الملف</button>':''}`;
+    const actions=`<button class="btn secondary" id="backFromPatientFile" type="button">رجوع</button>${isAdmin()?'<button class="btn" id="editFromPatientFile" type="button">تعديل الملف</button>':''}`;
     const wire=()=>{$('backFromPatientFile')?.addEventListener('click',()=>showPage(backTo));$('editFromPatientFile')?.addEventListener('click',()=>patientForm(null,patientId));};
     setPage('ملف المريض','<div class="empty">جارٍ تحميل ملف المريض…</div>',actions);wire();
     let aq=sb.from('sanad_calendar_appointments').select('id,department_id,therapist_id,appointment_at,duration_minutes,status,appointment_type,package_id,session_price,collected_amount,payment_method').eq('patient_id',patientId).order('appointment_at',{ascending:false}).limit(3000);
@@ -2044,6 +2044,7 @@ async function ensureSupabaseLoaded(){
   }
   async function patientForm(defaultDepartmentId=null,editId=null){
     if(!isRole('admin','secretary')){setPage('ملفات المرضى','<div class="notice error">هذه الصلاحية مخصصة للمدير الإداري والسكرتارية.</div>');return;}
+    if(editId&&!isAdmin()){setPage('ملفات المرضى','<div class="notice error">تعديل بيانات مريض مسجل متاح للمدير الإداري فقط. يمكنك إضافة مريض جديد أو فتح الملف للعرض.</div>');return;}
     const depts=allowedDepartments();
     if(!depts.length){setPage('إضافة مريض','<div class="notice error">لا توجد أقسام متاحة لهذا الحساب.</div>');return;}
     let existing=null, linkedDepartments=[], settings=[];
