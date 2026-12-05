@@ -1573,7 +1573,7 @@ async function ensureSupabaseLoaded(){
   /* لوحة مدير القسم: مصروفات القسم فقط، ساعات العمل، استهلاك المخزون، الاعتذارات، الأطباء، وجدول اليوم. لا تُعرض أي إيرادات. */
   async function departmentManagerBlock(dept){
     const n=v=>Number(v||0);
-    const r={exp:null,expNote:'',hours:null,sessions:null,cancelled:null,noShow:null,stock:null,stockNote:'',today:null,doctors:[]};
+    const r={exp:null,expNote:'',hours:null,sessions:null,cancelled:null,noShow:null,stock:null,stockNote:'',stockPeriod:'',stockRows:[],today:null,doctors:[]};
     try{
       const k=await sb.from('sanad_department_kpi_monthly').select('report_month,direct_expenses,allocated_expenses').eq('department_id',dept.id).order('report_month',{ascending:false}).limit(600);
       if(!k.error&&(k.data||[]).length){
@@ -1607,7 +1607,22 @@ async function ensureSupabaseLoaded(){
       if(!st.error){
         const rows=st.data||[];
         r.stock=rows.reduce((a,x)=>a+n(x.stock_cost),0);
-        r.stockNote=rows.length?'حتى '+rows.map(x=>String(x.report_month).slice(0,7)).sort().pop():'';
+        r.stockPeriod=rows.length?rows.map(x=>String(x.report_month).slice(0,7)).sort().pop():'';
+        r.stockNote=r.stockPeriod?'حتى '+r.stockPeriod:'';
+      }
+    }catch(e){}
+    /* تفاصيل الصرف: كل صنف والكمية وسعر الوحدة والإجمالي، بنفس مدى الكارت حتى تتفق الأرقام */
+    try{
+      const mv=await sb.from('inventory_movements').select('item_id,qty,unit_cost').eq('department_id',dept.id).eq('movement_type','use').limit(2000);
+      if(!mv.error&&(mv.data||[]).length){
+        const names={};
+        try{const it=await sb.from('sanad_inventory_stock').select('item_id,name,unit').limit(2000);(it.data||[]).forEach(x=>{names[x.item_id]=x;});}catch(e){}
+        const by={};
+        (mv.data||[]).forEach(x=>{const q=Math.abs(Number(x.qty||0));const c=Number(x.unit_cost||0);const k=x.item_id;if(!by[k])by[k]={id:k,qty:0,pricedQty:0,cost:0,prices:new Set()};by[k].qty+=q;if(c>0){by[k].pricedQty+=q;by[k].cost+=q*c;by[k].prices.add(c);}});
+        /* لو كمية أي صنف مش متسعّرة بالكامل يظهر «—» بدل تخمين سعر أو إجمالي */
+        r.stockRows=Object.values(by).map(x=>({name:(names[x.id]&&names[x.id].name)||x.id,unit:(names[x.id]&&names[x.id].unit)||'',qty:x.qty,cost:x.pricedQty===x.qty?x.cost:null,price:(x.pricedQty===x.qty&&x.prices.size===1)?x.cost/x.qty:null})).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+        r.stock=r.stockRows.reduce((a,x)=>a+(x.cost||0),0);
+        r.stockNote=(r.stockPeriod?'إجمالي الصرف حتى '+r.stockPeriod:'إجمالي الصرف المسجّل')+(r.stockRows.some(x=>x.cost===null)?' (بدون الأصناف غير المسعّرة)':'');
       }
     }catch(e){}
     try{if(!state.therapists.length)await refreshCalendarTherapists();}catch(e){}
@@ -1618,6 +1633,7 @@ async function ensureSupabaseLoaded(){
       if(!a.error)r.today=a.data||[];
     }catch(e){}
     const show=v=>v===null?'—':money(v);
+    const qtyFmt=v=>new Intl.NumberFormat('ar-EG-u-nu-latn',{maximumFractionDigits:2}).format(Number(v||0));
     const todayRows=(r.today||[]).map(a=>{const st=new Date(a.appointment_at),en=a.appointment_end_at?new Date(a.appointment_end_at):new Date(st.getTime()+Number(a.duration_minutes||0)*60000);
       return `<tr><td>${cairoTime(st)} – ${cairoTime(en)}</td><td>${esc(a.patients?.full_name||'—')}</td><td>${esc(staffName(a.therapist_id))}</td><td>${Number(a.duration_minutes||0)} د</td><td><span class="badge ${a.status==='completed'?'done':(a.status==='no_show'||a.status==='cancelled')?'cancelled':''}">${esc(statusName(a.status))}</span></td></tr>`;}).join('');
     return `<section class="card" style="margin:0 0 16px">
@@ -1628,6 +1644,11 @@ async function ensureSupabaseLoaded(){
         ${stat('استهلاك المخزون',show(r.stock),r.stock===null?'غير متاح لحسابك':(r.stockNote||'لا يوجد صرف مسجّل'))}
         ${stat('اعتذارات (ملغاة)',r.cancelled===null?'—':String(n(r.cancelled)),r.noShow===null?'—':'لم يحضر: '+n(r.noShow))}
       </div>
+      ${r.stockRows.length?`<h4 style="margin:14px 0 8px">تفاصيل استهلاك المخزون${r.stockPeriod?' حتى '+r.stockPeriod:''}</h4>
+      <div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>
+      ${r.stockRows.map(x=>`<tr><td>${esc(x.name)}</td><td>${qtyFmt(x.qty)}${x.unit?' '+esc(x.unit):''}</td><td>${x.price===null?'—':money(x.price)}</td><td>${x.cost===null?'—':money(x.cost)}</td></tr>`).join('')}
+      <tr><td><b>الإجمالي</b></td><td></td><td></td><td><b>${money(r.stockRows.reduce((a,x)=>a+(x.cost||0),0))}</b></td></tr>
+      </tbody></table></div>${r.stockRows.some(x=>x.cost===null)?'<p class="muted small">بعض الأصناف بدون سعر وحدة مسجّل، لذلك سعرها وإجماليها لا يظهران ولا يدخلان في الإجمالي.</p>':''}`:''}
       <p class="muted small" style="margin:10px 0 0">الأطباء في القسم (${r.doctors.length}): ${r.doctors.length?r.doctors.map(d=>esc(d.full_name)).join('، '):'لا يوجد أطباء مرتبطون بعد.'}</p>
       <h4 style="margin:14px 0 8px">جدول اليوم</h4>
       ${(r.today&&r.today.length)?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المريض</th><th>الدكتور</th><th>المدة</th><th>الحالة</th></tr></thead><tbody>${todayRows}</tbody></table></div>`:r.today===null?'<div class="muted small">تعذر تحميل جدول اليوم.</div>':'<div class="empty">لا مواعيد لهذا القسم اليوم.</div>'}
