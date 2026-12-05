@@ -227,6 +227,15 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
  .hubtabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}.hubtab{flex:0 0 auto;white-space:nowrap}
 }
 @media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.brand p{max-width:130px}.welcome{padding:18px}}
+/* مجموعات فرعية داخل مجموعة الأقسام */
+.navsub{margin:3px 0}
+.navsubhead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:transparent;border:0;border-radius:9px;padding:8px 13px;font-size:11.5px;font-weight:750;color:#5E7B8D;text-align:right}
+.navsubhead:hover{background:#F2F7F9}
+.navsubhead .navarrow{transform:rotate(90deg)}
+.navsub.open .navsubhead .navarrow{transform:rotate(0)}
+.navsubbody{border-right:2px solid #E7EEF3;margin-right:16px;padding-right:2px}
+.navsubbody .navbtn{font-size:12.5px;min-height:40px}
+@media(max-width:850px){.navsubhead{color:#8CE5DF}.navsubhead:hover{background:rgba(255,255,255,.08)}.navsubbody{border-right-color:rgba(255,255,255,.18)}}
 /* القائمة الجانبية على الديسكتوب: تمرير داخلي حتى لا تختفي بنودها السفلية بعد إضافة الأقسام */
 @media(min-width:851px){.sidebar{max-height:calc(100vh - 116px);overflow-y:auto;overscroll-behavior:contain}}
 </style>
@@ -888,10 +897,30 @@ async function ensureSupabaseLoaded(){
     const head=top.filter(x=>x[0]==='overview'),rest=top.filter(x=>x[0]!=='overview');
     /* مجموعة الأقسام: بند «كل الأقسام» ثم بند لكل قسم من قاعدة البيانات، والضغط على القسم يفتح صفحة القسم نفسه */
     const deptNavItem=d=>`<button class="navbtn ${state.page==='departments'&&state.selectedDepartment===d.id?'active':''}" data-dept-nav="${esc(d.id)}" type="button"><span class="navicon">◈</span><span>${esc(d.name)}</span></button>`;
+    /* تنظيم الأقسام كما طلبه المدير: ثلاث مجموعات فرعية قابلة للطي. أي قسم غير مذكور هنا يظهر بعدها حتى لا يختفي شيء */
+    const DEPT_NAV=[
+      {key:'pediatric',label:'العلاج الطبيعي للأطفال',ids:['hydrotherapy'],own:['pediatric_pt']},
+      {key:'interventions',label:'قسم التدخلات',ids:['skills','sensory_integration','occupational_therapy','speech_therapy']},
+      {key:'adults',label:'قسم الكبار',ids:['therapeutic_nutrition','adult_male_pt','adult_female_pt']}
+    ];
+    const deptGroupBody=()=>{
+      const list=allowedDepartments(),byId=new Map(list.map(d=>[d.id,d])),used=new Set();
+      let sub={};try{sub=JSON.parse(localStorage.getItem('sanad_nav_sub')||'{}')||{};}catch(_){}
+      let html='';
+      DEPT_NAV.forEach(b=>{
+        const ds=b.ids.map(id=>byId.get(id)).filter(Boolean);
+        (b.own||[]).forEach(id=>used.add(id));
+        if(!ds.length)return;
+        ds.forEach(d=>used.add(d.id));
+        const open=sub[b.key]===true||ds.some(d=>state.page==='departments'&&state.selectedDepartment===d.id);
+        html+=`<div class="navsub ${open?'open':''}" data-sub="${b.key}"><button class="navsubhead" type="button" aria-expanded="${open}"><span>${esc(b.label)}</span><span class="navarrow" aria-hidden="true">▾</span></button><div class="navsubbody" ${open?'':'hidden'}>${ds.map(deptNavItem).join('')}</div></div>`;
+      });
+      return html+list.filter(d=>!used.has(d.id)).map(deptNavItem).join('');
+    };
     const groupsHtml=NAV_GROUPS.map(g=>{
       const items=vis.filter(x=>inGroup(x,g));
       if(!items.length)return '';
-      const body=items.map(x=>g.depts?navItem([x[0],x[1],'كل الأقسام',x[3]]):navItem(x)).join('')+(g.depts?allowedDepartments().map(deptNavItem).join(''):'');
+      const body=items.map(x=>g.depts?navItem([x[0],x[1],'كل الأقسام',x[3]]):navItem(x)).join('')+(g.depts?deptGroupBody():'');
       const hasCurrent=items.some(isCur)||(g.depts&&state.page==='departments');
       const open=hasCurrent||saved[g.key]===true;
       return `<div class="navgroup ${open?'open':''}" data-group="${g.key}"><button class="navgrouphead" type="button" aria-expanded="${open}"><span>${g.label}</span><span class="navarrow" aria-hidden="true">▾</span></button><div class="navgroupbody" ${open?'':'hidden'}>${body}</div></div>`;
@@ -908,6 +937,12 @@ async function ensureSupabaseLoaded(){
     try{installQuickTools();}catch(_){}
     $('sidebar').querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.remove('nav-open');$('mobileMenuBtn')?.setAttribute('aria-expanded','false');if(b.dataset.page==='departments')state.selectedDepartment=null;showPage(b.dataset.page);}));
     $('sidebar').querySelectorAll('[data-dept-nav]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.remove('nav-open');$('mobileMenuBtn')?.setAttribute('aria-expanded','false');state.selectedDepartment=b.dataset.deptNav;showPage('departments');}));
+    $('sidebar').querySelectorAll('.navsubhead').forEach(h=>h.addEventListener('click',()=>{
+      const box=h.parentElement,open=!box.classList.contains('open');
+      box.classList.toggle('open',open);h.setAttribute('aria-expanded',String(open));box.querySelector('.navsubbody').hidden=!open;
+      let st={};try{st=JSON.parse(localStorage.getItem('sanad_nav_sub')||'{}')||{};}catch(_){}
+      st[box.dataset.sub]=open;try{localStorage.setItem('sanad_nav_sub',JSON.stringify(st));}catch(_){}
+    }));
   }
   function setPage(title,body,actions=''){ $('sectionTitle').textContent=title;$('sectionBody').innerHTML=body;$('sectionActions').innerHTML=actions; }
   function stat(label,value,sub=''){return `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;}
