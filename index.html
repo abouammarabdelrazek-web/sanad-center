@@ -444,6 +444,7 @@ async function ensureSupabaseLoaded(){
     ['debts','ج.م','تحصيل المديونيات',['admin','secretary','accountant']],
     ['dailyFinance','ج.م','حركة مالية اليوم',['admin','secretary','receptionist']],
     ['financialClosing','▣','الإقفال المالي',['admin']],
+    ['treasury','ج.م','الخزينة',['admin','accountant']],
     ['finances','ج.م','التقارير المالية',['admin','accountant']],
     ['accountantData','▤','البيانات المالية — عرض فقط',['accountant']],
     ['scheduleReview','▣','مراجعة وأرشفة جدول الشهر',['accountant']],
@@ -1191,6 +1192,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='scheduleReview') await accountantScheduleReviewPage();
       else if(page==='dailyFinance') await dailyFinancePage();
       else if(page==='financialClosing') await financialClosingPage();
+      else if(page==='treasury') await treasuryPage();
       else if(page==='management') await managementPage();
       else if(page==='followup') await patientFollowupPage();
       else if(page==='audit') await auditLogPage();
@@ -3632,6 +3634,80 @@ async function ensureSupabaseLoaded(){
       $('goClosing')?.addEventListener('click',()=>showPage('financialClosing'));
     }catch(_){}
   }
+
+  /* ===== الخزينة: الأرصدة مشتقة من الحركات المالية (لا رصيد مخزّن) ===== */
+  const TREASURY_METHOD_AR={cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'};
+  async function treasuryLoadAccounts(){
+    const r=await sb.from('sanad_treasury_balances').select('treasury_account_id,account_name,payment_method,opening_balance,net_movements,current_balance');
+    if(r.error)throw r.error;
+    const order={cash:0,transfer:1,card:2,other:3};
+    return (r.data||[]).sort((a,b)=>(order[a.payment_method]??9)-(order[b.payment_method]??9));
+  }
+  async function treasuryFetchEntries(build){
+    const rows=[];let offset=0;
+    while(true){const {data,error}=await build().range(offset,offset+999);if(error)throw error;const b=data||[];rows.push(...b);offset+=b.length;if(b.length<1000)break;}
+    return rows;
+  }
+  /* رصيد كل حساب حتى (دون) لحظة معيّنة = الرصيد الافتتاحي + صافي الحركات قبلها */
+  async function treasuryAsOf(endIso,accounts){
+    const rows=await treasuryFetchEntries(()=>sb.from('financial_entries').select('id,treasury_account_id,entry_type,amount').not('treasury_account_id','is',null).lt('entry_date',endIso).order('id',{ascending:true}));
+    const out={};accounts.forEach(a=>{out[a.treasury_account_id]=Number(a.opening_balance||0);});
+    rows.forEach(x=>{if(x.treasury_account_id in out)out[x.treasury_account_id]+=(x.entry_type==='income'?1:-1)*Number(x.amount||0);});
+    Object.keys(out).forEach(k=>out[k]=Math.round(out[k]*100)/100);
+    return out;
+  }
+  async function treasuryPage(){
+    if(!isRole('admin','accountant')){setPage('الخزينة','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب فقط.</div>');return;}
+    setPage('الخزينة','<div class="empty">جارٍ تحميل أرصدة الخزينة…</div>');
+    let accounts;
+    try{accounts=await treasuryLoadAccounts();}catch(e){setPage('الخزينة','<div class="notice error">تعذر تحميل الخزينة: '+esc(dbMsg(e))+'</div>');return;}
+    const total=accounts.reduce((a,x)=>a+Number(x.current_balance||0),0);
+    const today=cairoDateString(),monthStart=today.slice(0,8)+'01';
+    const cards=accounts.map(x=>stat(esc(x.account_name),money(x.current_balance),'رصيد افتتاحي '+money(x.opening_balance)+' · صافي الحركات '+money(x.net_movements))).join('');
+    setPage('الخزينة',`<p class="muted">الأرصدة محسوبة تلقائيًا من الحركات المالية المسجلة (تحصيلات المرضى، المصروفات، القيود العكسية) حسب طريقة الدفع. لا يوجد رصيد مخزّن يدويًا.</p>
+      <div class="stats">${cards}${stat('إجمالي كل الحسابات',money(total),'مجموع الأرصدة الحالية')}</div>
+      <h4>كشف حساب</h4>
+      <div class="form-grid">
+        <div class="field"><label for="trAccount">الحساب</label><select id="trAccount">${accounts.map(a=>`<option value="${esc(a.treasury_account_id)}">${esc(a.account_name)}</option>`).join('')}</select></div>
+        <div class="field"><label for="trFrom">من تاريخ</label><input id="trFrom" type="date" value="${monthStart}" max="${today}"></div>
+        <div class="field"><label for="trTo">إلى تاريخ</label><input id="trTo" type="date" value="${today}" max="${today}"></div>
+        <div class="field"><label for="trSearch">بحث في الوصف</label><input id="trSearch" type="search" placeholder="اسم البند أو الوصف"></div>
+      </div>
+      <div class="toolbar"><button class="btn" id="trLoad" type="button">عرض الكشف</button><button class="btn ghost" id="trExport" type="button">تصدير Excel/CSV</button></div>
+      <div id="trLedger" aria-live="polite"><div class="empty">اختر الحساب والفترة ثم اضغط «عرض الكشف».</div></div>`);
+    let ledger={rows:[],name:'',from:'',to:''};
+    function drawLedger(){
+      const host=$('trLedger'),q=$('trSearch').value.trim().toLowerCase();
+      const shown=ledger.rows.filter(r=>!q||(r.desc+' '+r.category).toLowerCase().includes(q));
+      const tin=shown.reduce((a,r)=>a+r.in,0),tout=shown.reduce((a,r)=>a+r.out,0);
+      host.innerHTML=`<div class="stats">${stat('رصيد أول الفترة',money(ledger.opening),ledger.from)}${stat('إجمالي الوارد',money(ledger.rows.reduce((a,r)=>a+r.in,0)),'في الفترة')}${stat('إجمالي المنصرف',money(ledger.rows.reduce((a,r)=>a+r.out,0)),'في الفترة')}${stat('رصيد آخر الفترة',money(ledger.closing),ledger.to)}</div>
+        ${shown.length?`<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>وارد</th><th>منصرف</th><th>الرصيد</th></tr></thead><tbody>${shown.map(r=>`<tr><td>${dateTime(r.date)}</td><td>${esc(r.desc||r.category||'—')}${r.reversal?' <span class="badge cancelled">قيد عكسي</span>':''}</td><td>${r.in?money(r.in):'—'}</td><td>${r.out?money(r.out):'—'}</td><td>${money(r.balance)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات مطابقة في هذه الفترة.</div>'}${q?'<p class="muted small">الرصيد الجاري يخص كل حركات الحساب وليس نتيجة البحث فقط.</p>':''}`;
+    }
+    async function loadLedger(){
+      const id=$('trAccount').value,from=$('trFrom').value,to=$('trTo').value,host=$('trLedger');
+      if(!from||!to||from>to){msg(host,'اختر فترة صحيحة.');return;}
+      const acc=accounts.find(a=>a.treasury_account_id===id);
+      host.innerHTML='<div class="empty">جارٍ حساب الكشف…</div>';
+      $('trLoad').disabled=true;
+      try{
+        const start=cairoDayBounds(from).start,end=cairoDayBounds(to).end;
+        const before=await treasuryAsOf(start,[acc]);
+        const entries=await treasuryFetchEntries(()=>sb.from('financial_entries').select('id,entry_type,amount,category,description,entry_date,reversal_of').eq('treasury_account_id',id).gte('entry_date',start).lt('entry_date',end).order('entry_date',{ascending:true}).order('id',{ascending:true}));
+        let bal=before[id];const opening=bal;
+        const rows=entries.map(x=>{const amt=Number(x.amount||0),inn=x.entry_type==='income'?amt:0,out=x.entry_type==='expense'?amt:0;bal=Math.round((bal+inn-out)*100)/100;return {date:x.entry_date,category:x.category||'',desc:x.description||'',in:inn,out,balance:bal,reversal:!!x.reversal_of};});
+        ledger={rows,name:acc.account_name,from,to,opening,closing:bal};
+        drawLedger();
+      }catch(e){msg(host,'تعذر تحميل الكشف: '+dbMsg(e));}
+      finally{$('trLoad').disabled=false;}
+    }
+    $('trLoad').addEventListener('click',loadLedger);
+    $('trSearch').addEventListener('input',()=>{if(ledger.rows.length||ledger.name)drawLedger();});
+    $('trExport').addEventListener('click',()=>{
+      if(!ledger.name){msg($('trLedger'),'اعرض الكشف أولًا ثم صدّره.');return;}
+      const rows=[['الحساب',ledger.name],['من',ledger.from,'إلى',ledger.to],['رصيد أول الفترة',ledger.opening],[],['التاريخ','البيان','البند','وارد','منصرف','الرصيد']].concat(ledger.rows.map(r=>[String(r.date||'').slice(0,16).replace('T',' '),r.desc,r.category,r.in||'',r.out||'',r.balance]));
+      downloadCsv(`sanad-treasury-${ledger.from}-${ledger.to}.csv`,rows);
+    });
+  }
   async function financialClosingPage(){
     if(!isAdmin()){setPage('الإقفال المالي','<div class="notice error">الإقفال المالي متاح للمدير الإداري فقط.</div>');return;}
     const today=cairoDateString();
@@ -3654,7 +3730,8 @@ async function ensureSupabaseLoaded(){
       const {data,error}=await sb.from('financial_closings').select('id,closing_date,department_id,total_income,total_expenses,net_total,entries_count,closed_at,notes').order('closed_at',{ascending:false}).limit(50);
       if(error){history.innerHTML=`<div class="notice error">تعذر تحميل سجل الإقفالات: ${esc(dbMsg(error))}</div>`;return;}
       const rows=data||[];
-      history.innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>تاريخ الإقفال</th><th>النطاق</th><th>الإيرادات</th><th>المصروفات</th><th>الصافي</th><th>عدد القيود</th><th>وقت الاعتماد</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.closing_date)}</td><td>${esc(x.department_id?deptName(x.department_id):'كل المركز')}</td><td>${money(x.total_income)}</td><td>${money(x.total_expenses)}</td><td>${money(x.net_total)}</td><td>${x.entries_count}</td><td>${dateTime(x.closed_at)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد إقفالات مالية مسجلة حتى الآن.</div>';
+      history.innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>تاريخ الإقفال</th><th>النطاق</th><th>الإيرادات</th><th>المصروفات</th><th>الصافي</th><th>عدد القيود</th><th>وقت الاعتماد</th><th>جرد الخزينة</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.closing_date)}</td><td>${esc(x.department_id?deptName(x.department_id):'كل المركز')}</td><td>${money(x.total_income)}</td><td>${money(x.total_expenses)}</td><td>${money(x.net_total)}</td><td>${x.entries_count}</td><td>${dateTime(x.closed_at)}</td><td data-closing-counts="${esc(x.id)}" class="small">—</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد إقفالات مالية مسجلة حتى الآن.</div>';
+      if(rows.length){const cr=await sb.from('financial_closings').select('id,counted_amounts').in('id',rows.map(x=>x.id));if(!cr.error)(cr.data||[]).forEach(c=>{const el=history.querySelector('[data-closing-counts="'+c.id+'"]');if(!el||!c.counted_amounts)return;const parts=Object.values(c.counted_amounts).map(v=>esc(v.name)+': '+(Number(v.diff)===0?'مطابق':(Number(v.diff)>0?'زيادة ':'عجز ')+money(Math.abs(Number(v.diff)))));if(parts.length)el.innerHTML=parts.join('<br>');});}
     }
     async function loadFinancialClosePreview(){
       const date=$('closingDate').value,dept=$('closingDepartment').value||null;
@@ -3673,16 +3750,21 @@ async function ensureSupabaseLoaded(){
         while(true){const {data,error}=await entriesQ.order('entry_date',{ascending:true}).range(offset,offset+999);if(error)throw error;const batch=data||[];rows.push(...batch);offset+=batch.length;if(batch.length<1000)break;}
         const income=rows.filter(x=>x.entry_type==='income').reduce((a,x)=>a+Number(x.amount||0),0),expenses=rows.filter(x=>x.entry_type==='expense').reduce((a,x)=>a+Number(x.amount||0),0);
         const byMethod={};rows.forEach(x=>{const key=x.payment_method||'غير محدد';byMethod[key]??={income:0,expenses:0};byMethod[key][x.entry_type==='income'?'income':'expenses']+=Number(x.amount||0);});
+        let acctRows=null;
+        if(!dept){try{const accs=await treasuryLoadAccounts();const bal=await treasuryAsOf(bounds.end,accs);acctRows=accs.map(a=>({id:a.treasury_account_id,name:a.account_name,method:a.payment_method,expected:bal[a.treasury_account_id]}));}catch(_){acctRows=null;}}
         const cashIn=rows.filter(x=>x.entry_type==='income'&&x.payment_method==='cash').reduce((a,x)=>a+Number(x.amount||0),0),cashOut=rows.filter(x=>x.entry_type==='expense'&&x.payment_method==='cash').reduce((a,x)=>a+Number(x.amount||0),0),expectedCash=cashIn-cashOut;
         host.innerHTML=`<div class="stats">${stat('إجمالي الإيرادات',money(income),'حسب القيود المسجلة')}${stat('إجمالي المصروفات',money(expenses),'حسب القيود المسجلة')}${stat('صافي اليوم',money(income-expenses),'الإيرادات ناقص المصروفات')}${stat('عدد القيود',rows.length,'تشمل القيود العكسية المسجلة')}</div>
           <div class="table-wrap"><table><thead><tr><th>طريقة الدفع</th><th>الإيرادات</th><th>المصروفات</th></tr></thead><tbody>${Object.entries(byMethod).map(([k,v])=>`<tr><td>${esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'})[k]||k)}</td><td>${money(v.income)}</td><td>${money(v.expenses)}</td></tr>`).join('')||'<tr><td colspan="3">لا توجد حركات</td></tr>'}</tbody></table></div>
           <div class="card" style="margin-top:12px"><h4 style="margin-top:0">جرد النقدية (الخزينة)</h4><div class="stats">${stat('نقدي مستلم',money(cashIn),'إيرادات بطريقة نقدي')}${stat('نقدي مصروف',money(cashOut),'مصروفات بطريقة نقدي')}${stat('النقدية المتوقعة في الدرج',money(expectedCash),'المستلم ناقص المصروف نقدًا')}</div>
           <div class="form-grid"><div class="field"><label for="cashCounted">النقدية الفعلية بعد العد</label><input id="cashCounted" type="number" step="0.01" min="0" inputmode="decimal" placeholder="اكتب المبلغ اللي عديته"></div><div class="field"><label>الفرق</label><div id="cashDiff" class="muted">اكتب النقدية الفعلية ليظهر الفرق.</div></div></div>
           <p class="muted small">التحويلات والبطاقات لا تدخل في جرد الدرج. الفرق يُسجل تلقائيًا في ملاحظات الإقفال.</p></div>
+          ${acctRows?`<div class="card" style="margin-top:12px"><h4 style="margin-top:0">جرد حسابات الخزينة (اختياري)</h4><p class="muted small">المتوقع = رصيد الحساب في نهاية اليوم المختار (الرصيد الافتتاحي + كل الحركات حتى هذا اليوم). اكتب المبلغ الفعلي لأي حساب تريد جرده؛ الحسابات التي تتركها فارغة لا تُسجَّل.</p><div class="table-wrap"><table><thead><tr><th>الحساب</th><th>المتوقع</th><th>الفعلي بعد العد</th><th>الفرق</th></tr></thead><tbody>${acctRows.map(a=>`<tr><td>${esc(a.name)}</td><td>${money(a.expected)}</td><td><input type="number" step="0.01" min="0" inputmode="decimal" data-acct-count="${esc(a.id)}" style="max-width:150px"></td><td data-acct-diff="${esc(a.id)}" class="muted">—</td></tr>`).join('')}</tbody></table></div></div>`:''}
           <p class="muted small">النطاق: ${dept?esc(deptName(dept)):'كل المركز'} — ${date}. المعاينة لا تنشئ إقفالًا ولا تغيّر أي رصيد.</p>
           <div class="toolbar"><button class="btn secondary" id="printFinancialClose" type="button">طباعة كشف الإقفال</button><button class="btn danger" id="executeFinancialClose" type="button" ${rows.length===0?'disabled':''}>اعتماد الإقفال المالي</button></div>
           ${rows.length===0?'<div class="notice">لا توجد حركات مالية في هذا النطاق؛ لن نسمح بإنشاء إقفال فارغ من هذه الشاشة.</div>':''}`;
         const cashInfo=()=>{const v=$('cashCounted').value;if(v==='')return null;const counted=Number(v);return {counted,diff:Math.round((counted-expectedCash)*100)/100};};
+        const acctCounts=()=>{const out={};(acctRows||[]).forEach(a=>{const el=document.querySelector('[data-acct-count="'+a.id+'"]');if(!el||el.value==='')return;const c=Number(el.value);if(!isFinite(c)||c<0)return;out[a.id]={name:a.name,payment_method:a.method,expected:a.expected,counted:c,diff:Math.round((c-a.expected)*100)/100};});return out;};
+        document.querySelectorAll('[data-acct-count]').forEach(el=>el.addEventListener('input',()=>{const a=acctRows.find(x=>x.id===el.getAttribute('data-acct-count')),d=document.querySelector('[data-acct-diff="'+a.id+'"]');if(el.value===''){d.textContent='—';d.className='muted';return;}const diff=Math.round((Number(el.value)-a.expected)*100)/100;d.textContent=diff===0?'مطابق':(diff>0?'زيادة ':'عجز ')+money(Math.abs(diff));d.className=diff===0?'positive':'negative';}));
         $('cashCounted')?.addEventListener('input',()=>{const c=cashInfo(),d=$('cashDiff');if(!c){d.textContent='اكتب النقدية الفعلية ليظهر الفرق.';d.className='muted';return;}d.textContent=c.diff===0?'مطابق: لا يوجد فرق.':(c.diff>0?'زيادة ':'عجز ')+money(Math.abs(c.diff));d.className=c.diff===0?'positive':'negative';});
         $('printFinancialClose')?.addEventListener('click',()=>{
           const win=window.open('','_blank');if(!win){alert('اسمح بفتح النوافذ المنبثقة للطباعة.');return;}
@@ -3697,12 +3779,20 @@ async function ensureSupabaseLoaded(){
         });
         $('executeFinancialClose')?.addEventListener('click',async()=>{
           const currentDate=$('closingDate').value,currentDept=$('closingDepartment').value||null,userNotes=$('closingNotes').value.trim();
-          const ci=cashInfo();
+          const ci=cashInfo(),ac=acctCounts(),acKeys=Object.keys(ac);
+          const acNotes=acKeys.length?' | جرد الحسابات: '+acKeys.map(k=>ac[k].name+' متوقع '+ac[k].expected+' فعلي '+ac[k].counted+' فرق '+ac[k].diff).join('؛ '):'';
           const notes=(ci?'النقدية المتوقعة: '+expectedCash+' | النقدية الفعلية: '+ci.counted+' | الفرق: '+ci.diff+(userNotes?' | ':''):'')+userNotes;
-          const message=`تأكيد إقفال ${currentDept?deptName(currentDept):'كل المركز'} بتاريخ ${currentDate}؟\nالإيرادات: ${money(income)}\nالمصروفات: ${money(expenses)}\nالصافي: ${money(income-expenses)}${ci?`\nالنقدية الفعلية: ${money(ci.counted)} (الفرق: ${money(ci.diff)})`:''}\n\nبعد الإقفال ستُمنع إضافة حركات مالية جديدة لهذا النطاق والتاريخ.`;
+          const message=`تأكيد إقفال ${currentDept?deptName(currentDept):'كل المركز'} بتاريخ ${currentDate}؟\nالإيرادات: ${money(income)}\nالمصروفات: ${money(expenses)}\nالصافي: ${money(income-expenses)}${ci?`\nالنقدية الفعلية: ${money(ci.counted)} (الفرق: ${money(ci.diff)})`:''}${acKeys.map(k=>`\n${ac[k].name}: متوقع ${money(ac[k].expected)} · فعلي ${money(ac[k].counted)} · فرق ${money(ac[k].diff)}`).join('')}\n\nبعد الإقفال ستُمنع إضافة حركات مالية جديدة لهذا النطاق والتاريخ.`;
           if(!window.confirm(message))return;
           const btn=$('executeFinancialClose');btn.disabled=true;btn.textContent='جارٍ اعتماد الإقفال…';
-          const {data:closeId,error:closeError}=await sb.rpc('sanad_close_financial_day',{p_closing_date:currentDate,p_department_id:currentDept,p_notes:notes||null});
+          const baseArgs={p_closing_date:currentDate,p_department_id:currentDept,p_notes:notes||null};
+          let closeRes;
+          if(acKeys.length){
+            closeRes=await sb.rpc('sanad_close_financial_day',{...baseArgs,p_counts:ac});
+            /* لو دالة حفظ الجرد لم تُفعَّل بعد في قاعدة البيانات: الإقفال يتم والجرد يُسجَّل في الملاحظات */
+            if(closeRes.error&&(closeRes.error.code==='PGRST202'||/Could not find the function/i.test(closeRes.error.message||''))){closeRes=await sb.rpc('sanad_close_financial_day',{...baseArgs,p_notes:(notes+acNotes)||null});}
+          }else closeRes=await sb.rpc('sanad_close_financial_day',baseArgs);
+          const {data:closeId,error:closeError}=closeRes;
           if(closeError){msg(host,'تعذر اعتماد الإقفال: '+dbMsg(closeError));btn.disabled=false;btn.textContent='اعتماد الإقفال المالي';return;}
           host.insertAdjacentHTML('beforeend',`<div class="notice success">تم اعتماد الإقفال بنجاح. رقم العملية: ${esc(closeId||'—')}</div>`);
           btn.remove();await loadFinancialClosingHistory();
