@@ -466,30 +466,30 @@ async function ensureSupabaseLoaded(){
   try{installAccountantViews(sb);}catch(e){console.warn('accountant views unavailable');}
   const $ = id => document.getElementById(id);
   const state = {user:null, profile:null, departments:[], managerDepartments:[], staff:[], page:'overview', patients:[], appointments:[], employees:[], therapists:[], finances:[], selectedDepartment:null, financeOffset:0, financeHasMore:false, financeYear:new Date().getFullYear(), financeMonth:new Date().getMonth(), managementDate:null, managementMonth:null, calendarDate:null};
-  const roleNames = {admin:'مدير إداري', secretary:'سكرتارية', receptionist:'سكرتارية', accountant:'محاسب', technical_manager:'مدير قسم', therapist:'دكتور / معالج'};
+  const roleNames = {admin:'مدير إداري', secretary:'سكرتارية', accountant:'محاسب', technical_manager:'مدير قسم', therapist:'دكتور / معالج'};
   const expenseCategories = ['إيجار','كهرباء ومياه','إنترنت واتصالات','أدوات ومستلزمات طبية','صيانة','نظافة وضيافة','مرتبات وأجور','تسويق وإعلانات','انتقالات ونقل','رسوم وتراخيص','مشتريات من موردين','سلف موظفين','مرتبات الإداريين','مصروفات أخرى'];
   const deptFallback = [
     ['pediatric_pt','العلاج الطبيعي للأطفال'],['sensory_integration','التكامل الحسي'],['skills','المهارات'],['occupational_therapy','العلاج الوظيفي'],['speech_therapy','التخاطب'],['therapeutic_nutrition','التغذية العلاجية'],['adult_male_pt','العلاج الطبيعي للكبار - رجال'],['adult_female_pt','العلاج الطبيعي للكبار - سيدات'],['hydrotherapy','العلاج المائي']
   ];
   const menu = [
-    ['overview','⌂','نظرة عامة',['admin','secretary','receptionist','accountant','technical_manager','therapist']],
+    ['overview','⌂','نظرة عامة',['admin','secretary','accountant','technical_manager','therapist']],
     ['management','▥','لوحة الإدارة والتقارير',['admin']],
-    ['patients','♙','المرضى',['admin','secretary','receptionist','technical_manager','therapist']],
-    ['appointments','▦','المواعيد والجلسات',['admin','secretary','receptionist','technical_manager']],
-    ['doctorHours','◷','ساعات الأطباء والإجازات',['admin','secretary','receptionist','technical_manager']],
-    ['bulkSchedule','▤','توزيع جدول دكتور',['admin','secretary','receptionist']],
+    ['patients','♙','المرضى',['admin','secretary','technical_manager','therapist']],
+    ['appointments','▦','المواعيد والجلسات',['admin','secretary','technical_manager']],
+    ['doctorHours','◷','ساعات الأطباء والإجازات',['admin','secretary','technical_manager']],
+    ['bulkSchedule','▤','توزيع جدول دكتور',['admin','secretary']],
     ['operations','⚙','التشغيل المتقدم',['admin']],
-    ['followup','◎','متابعة المرضى',['admin','secretary','receptionist','technical_manager']],
-    ['packages','▣','الباقات والتحصيل',['admin','secretary','receptionist','accountant']],
+    ['followup','◎','متابعة المرضى',['admin','secretary','technical_manager']],
+    ['packages','▣','الباقات والتحصيل',['admin','secretary','accountant']],
     ['debts','ج.م','تحصيل المديونيات',['admin','secretary','accountant']],
-    ['dailyFinance','ج.م','حركة مالية اليوم',['admin','secretary','receptionist','accountant']],
+    ['dailyFinance','ج.م','حركة مالية اليوم',['admin','secretary','accountant']],
     ['financialClosing','▣','الإقفال المالي',['admin','accountant']],
     ['treasury','ج.م','الخزينة',['admin','accountant']],
     ['finances','ج.م','التقارير المالية',['admin','accountant']],
     ['accountantData','▤','البيانات المالية — عرض فقط',['accountant']],
     ['scheduleReview','▣','مراجعة وأرشفة جدول الشهر',['accountant']],
     ['therapistWork','◷','حساب عمل المعالجين',['admin','accountant','technical_manager']],
-    ['stock','▣','المخزون',['admin','accountant','secretary','receptionist','technical_manager']],
+    ['stock','▣','المخزون',['admin','accountant','secretary','technical_manager']],
     ['expenses','ج.م','المصروفات',['admin','accountant','secretary']],
     ['patientInsights','◎','مصدر المرضى والاستبقاء',['admin']],
     ['suppliers','▣','الموردون والمشتريات',['admin','accountant']],
@@ -498,14 +498,14 @@ async function ensureSupabaseLoaded(){
     ['capacity','◔','الطاقة الاستيعابية',['admin','accountant']],
     ['audit','▤','سجل العمليات',['admin']],
     ['backup','⬇','النسخ الاحتياطي',['admin']],
-    ['sharedPatients','◐','المرضى المشتركون',['admin','secretary','receptionist','technical_manager']],
-    ['departments','▤','الأقسام',['admin','secretary','receptionist','technical_manager','therapist']],
+    ['sharedPatients','◐','المرضى المشتركون',['admin','secretary','technical_manager']],
+    ['departments','▤','الأقسام',['admin','secretary','technical_manager','therapist']],
     ['staffAccess','♧','ملفات الموظفين والأطباء',['admin']],
-    ['alerts','🔔','التنبيهات',['admin','secretary','receptionist','technical_manager']],
-    ['doctors','⚕','الأطباء',['admin','secretary','receptionist','technical_manager']],
+    ['alerts','🔔','التنبيهات',['admin','secretary','technical_manager']],
+    ['doctors','⚕','الأطباء',['admin','secretary','technical_manager']],
     ['deptFinance','ج.م','مالية الأقسام',['admin','accountant']],
     ['exportPage','⬇','تصدير Excel',['admin','accountant']],
-    ['guide','?','دليل الاستخدام',['admin','secretary','receptionist','accountant','technical_manager','therapist']]
+    ['guide','?','دليل الاستخدام',['admin','secretary','accountant','technical_manager','therapist']]
   ];
   /* ترتيب المجموعات كما طلبه المدير: الإدارة، المالية، الأقسام، السكرتارية. مجموعة الدكاترة أُلغيت وبنودها انتقلت للسكرتارية */
   const NAV_GROUPS=[
@@ -755,8 +755,6 @@ async function ensureSupabaseLoaded(){
   function isRole(...roles){
     const role=state.profile?.role;
     if(roles.includes(role)) return true;
-    if(role==='receptionist' && roles.includes('secretary')) return true;
-    if(role==='secretary' && roles.includes('receptionist')) return true;
     return false;
   }
   function visibleMenu(){return menu.filter(x=>isRole(...x[3]));}
@@ -875,7 +873,7 @@ async function ensureSupabaseLoaded(){
     $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden'); $('rolePill').classList.remove('hidden');
     $('rolePill').textContent=roleNames[state.profile.role]||state.profile.role;
     $('welcomeTitle').textContent='أهلًا، '+(state.profile.full_name||'فريق مركز سند');
-    $('welcomeSub').textContent=state.profile.role==='secretary'||state.profile.role==='receptionist'?'مساحة عمل السكرتارية — المهام اليومية فقط.':state.profile.role==='technical_manager'?'مساحة عمل المدير الفني — الأقسام المسندة فقط.':state.profile.role==='therapist'?'مساحة عمل المعالج — القسم أو الأقسام المسندة فقط.':state.profile.role==='accountant'?'مساحة عمل المحاسب — البيانات المالية والتقارير.': 'لديك صلاحية إدارة المركز بالكامل.';
+    $('welcomeSub').textContent=state.profile.role==='secretary'?'مساحة عمل السكرتارية — المهام اليومية فقط.':state.profile.role==='technical_manager'?'مساحة عمل المدير الفني — الأقسام المسندة فقط.':state.profile.role==='therapist'?'مساحة عمل المعالج — القسم أو الأقسام المسندة فقط.':state.profile.role==='accountant'?'مساحة عمل المحاسب — البيانات المالية والتقارير.': 'لديك صلاحية إدارة المركز بالكامل.';
     renderNav();
     const hashPage=(/[#&]page=([a-zA-Z0-9_-]+)/.exec(location.hash)||[])[1];
     await showPage(hashPage||'overview');
@@ -1439,7 +1437,7 @@ async function ensureSupabaseLoaded(){
   function overviewPage(){
     const role=state.profile?.role;
     const shortcut=(id,title,description)=>`<button class="dept" data-shortcut="${id}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${title}</h4><p>${description}</p></button>`;
-    if(['secretary','receptionist'].includes(role)){
+    if(['secretary'].includes(role)){
       const shortcuts=[
         shortcut('patients','ملفات المرضى','إضافة مريض أو البحث عن ملف مريض موجود'),
         shortcut('appointments','المواعيد والجلسات','حجز المواعيد وتأكيد الجلسات وتحديث حالتها'),
@@ -1484,7 +1482,7 @@ async function ensureSupabaseLoaded(){
     return map;
   }
   async function sharedPatientsPage(){
-    if(!isRole('admin','secretary','receptionist','technical_manager')){setPage('المرضى المشتركون','<div class="notice error">غير مصرح لك بعرض هذه الصفحة.</div>');return;}
+    if(!isRole('admin','secretary','technical_manager')){setPage('المرضى المشتركون','<div class="notice error">غير مصرح لك بعرض هذه الصفحة.</div>');return;}
     const nowM=cairoDateString().slice(0,7),mine=allowedDepartments().map(d=>d.id),limited=['technical_manager','therapist'].includes(state.profile?.role);
     setPage('المرضى المشتركون',`<p class="muted" style="margin-top:0">مرضى مسجلون في أكثر من قسم، مع الأقسام وعدد الجلسات المكتملة في الشهر المختار لكل قسم. ${limited?'تظهر هنا حالات أقسامك فقط.':''}</p>
       <div class="schedule-filters"><label>الشهر <input type="month" id="spMonth" value="${nowM}"></label><label>قسم<select id="spDept"><option value="">كل الأقسام</option>${allowedDepartments().map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join('')}</select></label></div>
@@ -1655,7 +1653,7 @@ async function ensureSupabaseLoaded(){
     </section>`;
   }
   async function departmentsPage(){
-    if(!isRole('admin','secretary','receptionist','technical_manager','therapist')){setPage('الأقسام','<div class="notice error">غير مصرح لك بعرض ملفات الأقسام.</div>');return;}
+    if(!isRole('admin','secretary','technical_manager','therapist')){setPage('الأقسام','<div class="notice error">غير مصرح لك بعرض ملفات الأقسام.</div>');return;}
     const depts=allowedDepartments();
     const selected=depts.find(d=>d.id===state.selectedDepartment);
     if(!selected){
@@ -1701,7 +1699,7 @@ async function ensureSupabaseLoaded(){
         }).join('')}</tbody></table></div>`:'<div class="empty">لا توجد مواعيد قادمة مسجلة لهذا الطبيب خلال الـ 30 يومًا القادمة.</div>';
         return `<section class="card" style="margin:12px 0;padding:14px"><h4 style="margin:0 0 10px">د. ${esc(doc.full_name)}${doc.job_title?' — '+esc(doc.job_title):''}</h4>${table}</section>`;
       }).join(''):'<div class="empty">لا يوجد أطباء مرتبطون بهذا القسم حتى الآن.</div>';
-      const patientHtml=rows.length?`<div id="departmentPatientsHost"><div class="table-wrap"><table id="departmentPatientsTable"><thead><tr><th>كود المريض</th><th>اسم المريض</th><th>الهاتف</th><th>النوع</th><th>الحالة</th><th>أقسام أخرى</th><th>إجراء</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.file_number??'—')}</td><td>${esc(p.full_name)}</td><td>${esc(p.phone||'—')}</td><td>${esc(({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'—')}</td><td><span class="badge">${p.is_active===false?'غير نشط':'نشط'}</span></td><td>${others(p).map(d=>deptChip(d)).join(' ')||'<span class="muted small">—</span>'}</td><td>${isRole('admin','secretary','receptionist','technical_manager')?`<button class="btn secondary" data-open-patient="${esc(p.id)}" type="button">فتح الملف</button>`:'—'}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="empty">لا يوجد مرضى مسجلون في هذا القسم حتى الآن.</div>';
+      const patientHtml=rows.length?`<div id="departmentPatientsHost"><div class="table-wrap"><table id="departmentPatientsTable"><thead><tr><th>كود المريض</th><th>اسم المريض</th><th>الهاتف</th><th>النوع</th><th>الحالة</th><th>أقسام أخرى</th><th>إجراء</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.file_number??'—')}</td><td>${esc(p.full_name)}</td><td>${esc(p.phone||'—')}</td><td>${esc(({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'—')}</td><td><span class="badge">${p.is_active===false?'غير نشط':'نشط'}</span></td><td>${others(p).map(d=>deptChip(d)).join(' ')||'<span class="muted small">—</span>'}</td><td>${isRole('admin','secretary','technical_manager')?`<button class="btn secondary" data-open-patient="${esc(p.id)}" type="button">فتح الملف</button>`:'—'}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="empty">لا يوجد مرضى مسجلون في هذا القسم حتى الآن.</div>';
       const deptIndex=Math.max(0,state.departments.findIndex(d=>d.id===selected.id));
       const mgrBlock=['admin','technical_manager'].includes(state.profile?.role)?await departmentManagerBlock(selected):'';
       $('sectionBody').innerHTML=`<div class="dept-page-banner dept-tone-${deptIndex%6}"><div><span class="sanad-eyebrow">DEPARTMENT WORKSPACE</span><h2>${esc(selected.name)}</h2><p>مساحة تشغيل مستقلة للقسم — الأطباء والمواعيد وملفات المرضى</p></div><div class="dept-page-symbol">${['✦','◈','◎','✚','♫','◉'][deptIndex%6]}</div></div><div class="dept-page-kpis"><div><small>المرضى المسجلون</small><b>${rows.length}</b></div><div><small>الأطباء المرتبطون</small><b>${doctors.length}</b></div><div><small>المواعيد خلال 30 يومًا</small><b>${schedules.length}</b></div></div>${mgrBlock}<h3>الأطباء وجداولهم</h3><p class="muted">المواعيد المعروضة خلال 30 يومًا قادمة، مع إخفاء المواعيد الملغاة.</p>${doctorHtml}<h3 style="margin-top:22px">مرضى القسم</h3>${rows.some(p=>others(p).length)?deptLegend([...new Set(rows.flatMap(others))])+'<p class="muted small">الشارات الملونة = الأقسام الأخرى المسجل فيها المريض. '+rows.filter(p=>others(p).length).length+' مريض مشترك مع أقسام أخرى (<a href="#" id="goShared">عرض كل المرضى المشتركين</a>).</p>':''}${patientHtml}`;
@@ -1909,7 +1907,7 @@ async function ensureSupabaseLoaded(){
     if(after)await after();
   }
   async function patientFilePage(patientId){
-    if(!isRole('admin','secretary','receptionist','technical_manager','accountant')){setPage('ملف المريض','<div class="notice error">غير مصرح لك بفتح ملفات المرضى.</div>');return;}
+    if(!isRole('admin','secretary','technical_manager','accountant')){setPage('ملف المريض','<div class="notice error">غير مصرح لك بفتح ملفات المرضى.</div>');return;}
     const backTo=state.page==='debts'?'debts':(state.page==='departments'?'departments':'patients');
     const showMoney=isRole('admin','secretary','accountant');
     const actions=`<button class="btn secondary" id="backFromPatientFile" type="button">رجوع</button>${isRole('admin','secretary')?'<button class="btn" id="editFromPatientFile" type="button">تعديل الملف</button>':''}`;
@@ -2307,7 +2305,7 @@ async function ensureSupabaseLoaded(){
     const week={},todayN={};
     (res.data||[]).forEach(a=>{if(['cancelled','no_show'].includes(a.status))return;week[a.therapist_id]=(week[a.therapist_id]||0)+1;if(cairoLocalInput(a.appointment_at).slice(0,10)===day)todayN[a.therapist_id]=(todayN[a.therapist_id]||0)+1;});
     const docs=state.therapists.slice();
-    const canOpen=isRole('admin','secretary','receptionist','technical_manager');
+    const canOpen=isRole('admin','secretary','technical_manager');
     const rows=docs.map(d=>`<tr><td><strong>${esc(d.full_name)}</strong>${d.job_title?`<div class="muted small">${esc(d.job_title)}</div>`:''}</td><td>${esc((d.department_ids||[]).map(deptName).join('، ')||'—')}</td><td>${todayN[d.id]||0}</td><td>${week[d.id]||0}</td><td>${canOpen?`<button class="btn secondary" data-doctor-grid="${esc(d.id)}" type="button">جدول الأسبوع</button>`:''}</td></tr>`);
     $('sectionBody').innerHTML=(res.error?`<div class="notice error">تعذر تحميل عدد المواعيد: ${esc(dbMsg(res.error))}</div>`:'')+(rows.length?`<div class="table-wrap"><table><thead><tr><th>الطبيب</th><th>الأقسام</th><th>مواعيد اليوم</th><th>مواعيد الأسبوع</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<div class="empty">لا توجد قائمة أطباء متاحة لحسابك.</div>');
     attachTableSearch('sectionBody','ابحث باسم الطبيب أو القسم…');
@@ -2409,25 +2407,25 @@ async function ensureSupabaseLoaded(){
     const role=state.profile?.role;
     const item=(t,d)=>`<details style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px;background:#fff"><summary style="font-weight:700;cursor:pointer">${esc(t)}</summary><div class="muted" style="margin-top:8px;line-height:1.9">${d}</div></details>`;
     const sec=[
-      ['إضافة مريض وحجز موعد','من «المرضى» اضغط «إضافة مريض». ثم من «المواعيد والجلسات» اضغط «إضافة موعد»، واختر المريض والدكتور والوقت. يمنع النظام التعارض مع موعد آخر.',['admin','secretary','receptionist']],
-      ['قراءة جدول الدكتور','«المواعيد والجلسات» تعرض لكل دكتور جدول أسبوع: الأيام أعمدة والساعات صفوف. زر «يوم» يعرض اليوم كجدول بأزرار الإجراءات. اضغط على الموعد لتعديله.',['admin','secretary','receptionist','technical_manager']],
-      ['إتمام جلسة أو تسجيل غياب أو إلغاء','من عرض «يوم» استخدم الأزرار بجانب الموعد: إتمام الجلسة، لم يحضر، إلغاء، تعديل. تصحيح جلسة مكتملة للمدير والسكرتارية فقط.',['admin','secretary','receptionist']],
-      ['الباقات والتحصيل','من «الباقات والتحصيل» أنشئ باقة وسجّل الدفعات. إلغاء دفعة أو تسوية باقة للمدير الإداري فقط، وتحتاج سببًا مكتوبًا.',['admin','secretary','receptionist']],
+      ['إضافة مريض وحجز موعد','من «المرضى» اضغط «إضافة مريض». ثم من «المواعيد والجلسات» اضغط «إضافة موعد»، واختر المريض والدكتور والوقت. يمنع النظام التعارض مع موعد آخر.',['admin','secretary']],
+      ['قراءة جدول الدكتور','«المواعيد والجلسات» تعرض لكل دكتور جدول أسبوع: الأيام أعمدة والساعات صفوف. زر «يوم» يعرض اليوم كجدول بأزرار الإجراءات. اضغط على الموعد لتعديله.',['admin','secretary','technical_manager']],
+      ['إتمام جلسة أو تسجيل غياب أو إلغاء','من عرض «يوم» استخدم الأزرار بجانب الموعد: إتمام الجلسة، لم يحضر، إلغاء، تعديل. تصحيح جلسة مكتملة للمدير والسكرتارية فقط.',['admin','secretary']],
+      ['الباقات والتحصيل','من «الباقات والتحصيل» أنشئ باقة وسجّل الدفعات. إلغاء دفعة أو تسوية باقة للمدير الإداري فقط، وتحتاج سببًا مكتوبًا.',['admin','secretary']],
       ['التقارير المالية ومالية الأقسام','«التقارير المالية» تعرض الإيراد والمصروف والرسوم البيانية. «مالية الأقسام» تعرض صافي كل قسم في شهر تختاره.',['admin','accountant']],
       ['التصدير إلى Excel','من «تصدير Excel» اختر الفترة واضغط الزر المناسب. الملف يفتح في Excel بالعربي.',['admin','accountant']],
-      ['التنبيهات','تعرض التنبيهات المفتوحة، واعتذارات وغياب اليوم، والباقات التي قاربت على الانتهاء.',['admin','secretary','receptionist','technical_manager']],
+      ['التنبيهات','تعرض التنبيهات المفتوحة، واعتذارات وغياب اليوم، والباقات التي قاربت على الانتهاء.',['admin','secretary','technical_manager']],
       ['سجل العمليات والنسخ الاحتياطي','سجل العمليات يعرض آخر التغييرات مع زر «تحميل المزيد». النسخ الاحتياطي لتنزيل نسخة من البيانات.',['admin']],
-      ['تسجيل الخروج','زر «تسجيل الخروج» في آخر القائمة الجانبية. على الموبايل افتح القائمة بزر ☰ في أعلى اليمين.',['admin','secretary','receptionist','accountant','technical_manager','therapist']]
+      ['تسجيل الخروج','زر «تسجيل الخروج» في آخر القائمة الجانبية. على الموبايل افتح القائمة بزر ☰ في أعلى اليمين.',['admin','secretary','accountant','technical_manager','therapist']]
     ].filter(x=>x[2].includes(role));
     setPage('دليل الاستخدام',`<p class="muted">شرح مختصر للأقسام المتاحة لحسابك.</p>${sec.map(x=>item(x[0],esc(x[1]))).join('')||'<div class="empty">لا يوجد شرح لهذا الدور بعد.</div>'}`);
   }
   async function appointmentsPage(){
-    if(!isRole('admin','secretary','receptionist','technical_manager')){setPage('المواعيد والجلسات','<div class="notice error">غير مصرح لك بفتح جداول المواعيد.</div>');return;}
+    if(!isRole('admin','secretary','technical_manager')){setPage('المواعيد والجلسات','<div class="notice error">غير مصرح لك بفتح جداول المواعيد.</div>');return;}
     if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(e){console.warn('تعذر تحميل المعالجين',e);}}
     const day=state.calendarDate||cairoDateString();
     state.calendarDate=day;
     const monthStart=day.slice(0,7)+'-01';
-    const canManage=isRole('admin','secretary','receptionist');
+    const canManage=isRole('admin','secretary');
     const label=new Date(day+'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});
     const isToday=day===cairoDateString();
     const view=state.calendarView==='week'?'week':'day';
@@ -2532,7 +2530,7 @@ async function ensureSupabaseLoaded(){
     });
   }
   async function bulkSchedulePage(){
-    if(!isRole('admin','secretary','receptionist')){setPage('توزيع جدول الدكتور','<div class="notice error">توزيع المواعيد متاح للمدير الإداري والسكرتارية فقط.</div>');return;}
+    if(!isRole('admin','secretary')){setPage('توزيع جدول الدكتور','<div class="notice error">توزيع المواعيد متاح للمدير الإداري والسكرتارية فقط.</div>');return;}
     setPage('توزيع جدول الدكتور','<div class="empty">جارٍ تجهيز شيت توزيع الحالات…</div>');
     const initialDay=state.calendarDate||cairoDateString();
     const [pRes,linkRes,employeePhoneRes]=await Promise.all([
@@ -2618,7 +2616,7 @@ async function ensureSupabaseLoaded(){
     });
   }
   async function cancelAppointment(id){
-    if(!isRole('admin','secretary','receptionist'))return;
+    if(!isRole('admin','secretary'))return;
     const reason=await askReason('سبب الاعتذار أو الإلغاء (اختياري)',{title:'إلغاء الموعد',required:false,value:'اعتذار المريض',danger:false});
     if(reason===null)return;
     if(!confirm('تأكيد إلغاء الموعد؟ سيتم تطبيق سياسة الاعتذار تلقائيًا وتسجيل هل يُحسب الاعتذار أم لا.'))return;
@@ -2666,7 +2664,7 @@ async function ensureSupabaseLoaded(){
   }
   function statusName(s){return ({scheduled:'مجدول',completed:'مكتمل',cancelled:'ملغي',no_show:'لم يحضر'})[s]||s||'مجدول';}
   async function appointmentForm(editId=null){
-    if(!isRole('admin','secretary','receptionist')){setPage('المواعيد','<div class="notice error">إضافة وتعديل المواعيد متاحان للمدير الإداري والسكرتارية فقط.</div>');return;}
+    if(!isRole('admin','secretary')){setPage('المواعيد','<div class="notice error">إضافة وتعديل المواعيد متاحان للمدير الإداري والسكرتارية فقط.</div>');return;}
     try{await refreshCalendarTherapists();}catch(e){setPage('إضافة موعد',`<div class="notice error">${esc(e.message)}</div>`);return;}
     let existing=null;
     if(editId){const {data,error}=await sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,appointment_at,duration_minutes,status,notes,appointment_type,package_id,session_price,assessment_price').eq('id',editId).maybeSingle();if(error||!data){setPage('تعديل الموعد',`<div class="notice error">تعذر تحميل الموعد: ${esc(error?.message||'الموعد غير موجود')}</div>`);return;}existing=data;}
@@ -2977,7 +2975,7 @@ async function ensureSupabaseLoaded(){
     }catch(e){}
   }
   async function completeAssessment(id){
-    if(!isRole('admin','secretary','receptionist'))return;
+    if(!isRole('admin','secretary'))return;
     const {data:appt,error:loadError}=await sb.from('sanad_calendar_appointments').select('status,appointment_type,package_id,assessment_price,patient_id,patients(full_name)').eq('id',id).maybeSingle();
     if(loadError||!appt){alert('تعذر التحقق من الموعد قبل إتمام الكشف.');return;}
     if(appt.status!=='scheduled'||appt.appointment_type!=='assessment'){alert('لا يمكن إتمام الكشف إلا إذا كان الموعد كشفًا وحالته «مجدول».');return;}
@@ -3009,14 +3007,14 @@ async function ensureSupabaseLoaded(){
     });
   }
   async function markAppointmentNoShow(id){
-    if(!isRole('admin','secretary','receptionist'))return;
+    if(!isRole('admin','secretary'))return;
     if(!confirm('تأكيد أن المريض لم يأخذ الجلسة؟ لن يتم خصم جلسة من الباقة ولن يُسجل أي إيراد.'))return;
     const {error}=await sb.rpc('sanad_calendar_change_status',{p_appointment_id:id,p_new_status:'no_show',p_notes:'تسجيل عدم حضور المريض'});
     if(error){alert('تعذر تحديث حالة الموعد: '+dbMsg(error));return;}
     await appointmentsPage();
   }
   async function completeTherapyAppointment(id){
-    if(!isRole('admin','secretary','receptionist'))return;
+    if(!isRole('admin','secretary'))return;
     const {data:appt,error}=await sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,appointment_at,duration_minutes,status,appointment_type,package_id,session_price,patients(full_name)').eq('id',id).maybeSingle();
     if(error||!appt){alert('تعذر تحميل الموعد: '+(error?.message||'غير موجود'));return;}
     if(appt.status!=='scheduled'){alert(appt.status==='completed'?'الجلسة مسجلة كمكتملة بالفعل.':'لا يمكن إتمام هذا الموعد؛ يجب أن تكون حالته «مجدول».');return;}
@@ -3498,8 +3496,8 @@ async function ensureSupabaseLoaded(){
     }
   }
   async function stockPage(){
-    if(!isRole('admin','accountant','secretary','receptionist','technical_manager')){setPage('المخزون','<div class="notice error">غير مصرح لك بعرض المخزون.</div>');return;}
-    const isA=isRole('admin'),canUse=isRole('admin','secretary','receptionist','technical_manager'),depts=state.departments||[],nowM=cairoDateString().slice(0,7);
+    if(!isRole('admin','accountant','secretary','technical_manager')){setPage('المخزون','<div class="notice error">غير مصرح لك بعرض المخزون.</div>');return;}
+    const isA=isRole('admin'),canUse=isRole('admin','secretary','technical_manager'),depts=state.departments||[],nowM=cairoDateString().slice(0,7);
     const dn=id=>id?(depts.find(d=>d.id===id)?.name||id):'مشترك';
     setPage('المخزون','<div class="empty">جارٍ التحميل…</div>');
     const [st,cs]=await Promise.all([sb.from('sanad_inventory_stock').select('*').order('name').limit(2000),sb.from('sanad_department_stock_cost_monthly').select('*').eq('report_month',nowM+'-01').limit(200)]);
@@ -3601,7 +3599,7 @@ async function ensureSupabaseLoaded(){
       const r=await sb.rpc('sanad_create_purchase_invoice',{p_supplier_id:f.get('sid'),p_invoice_number:String(f.get('no')||'')||null,p_invoice_date:f.get('d')||null,p_due_date:f.get('due')||null,p_notes:String(f.get('notes')||'')||null,p_lines:lines,p_receive_stock:!!f.get('recv')});btn.disabled=false;
       if(r.error){msg($('supInvMsg'),'لم يتم الحفظ: '+dbMsg(r.error));return;}await suppliersPage();});
   }
-  const STAFF_ROLE_LAB={admin:'مدير',secretary:'سكرتارية',receptionist:'استقبال',accountant:'محاسب',technical_manager:'مدير فني'};
+  const STAFF_ROLE_LAB={admin:'مدير',secretary:'سكرتارية',accountant:'محاسب',technical_manager:'مدير فني'};
   const SPAY_NOTICE='جداول مرتبات الموظفين لم تُنشأ بعد في قاعدة البيانات (تحتاج اعتماد ملف SQL): ';
   async function staffPayrollPage(){
     if(!isRole('admin','accountant')){setPage('مرتبات الموظفين','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب.</div>');return;}
@@ -3734,7 +3732,7 @@ async function ensureSupabaseLoaded(){
     return {ok:true};
   }
   async function doctorHoursPage(){
-    if(!isRole('admin','secretary','receptionist','technical_manager')){setPage('ساعات عمل الأطباء','<div class="notice error">غير مصرح لك بعرض هذه الصفحة.</div>');return;}
+    if(!isRole('admin','secretary','technical_manager')){setPage('ساعات عمل الأطباء','<div class="notice error">غير مصرح لك بعرض هذه الصفحة.</div>');return;}
     const canEdit=isRole('admin','secretary'),today=cairoDateString();
     setPage('ساعات عمل الأطباء والإجازات','<div class="empty">جارٍ التحميل…</div>');
     try{await refreshCalendarTherapists();}catch(e){setPage('ساعات عمل الأطباء والإجازات','<div class="notice error">'+esc(e.message)+'</div>');return;}
@@ -3769,7 +3767,7 @@ async function ensureSupabaseLoaded(){
   function installQuickTools(){
     const role=state.profile?.role,host=document.querySelector('.top-actions');
     if(!host||!role||role==='accountant'||document.getElementById('gSearchWrap'))return;
-    const canAddP=['admin','secretary'].includes(role),canAddA=['admin','secretary','receptionist'].includes(role);
+    const canAddP=['admin','secretary'].includes(role),canAddA=['admin','secretary'].includes(role);
     const wrap=document.createElement('div');wrap.id='gSearchWrap';wrap.style.cssText='position:relative;display:flex;gap:6px;align-items:center';
     wrap.innerHTML='<input id="gSearch" type="search" autocomplete="off" placeholder="بحث عن مريض: الاسم أو الهاتف أو الكود" style="width:230px;max-width:46vw;padding:7px 10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:13px"><div id="gResults" hidden style="position:absolute;top:100%;right:0;z-index:50;background:#fff;border:1px solid #cbd5e1;border-radius:10px;min-width:280px;max-height:320px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.15)"></div>'+((canAddP||canAddA)?'<select id="gQuick" style="padding:7px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:13px"><option value="">＋ إضافة سريعة</option>'+(canAddP?'<option value="patient">مريض جديد</option>':'')+(canAddA?'<option value="appt">موعد جديد</option>':'')+'</select>':'');
     host.insertBefore(wrap,host.firstChild);
@@ -4150,9 +4148,9 @@ async function ensureSupabaseLoaded(){
     if(typeof returnTo==='function')await returnTo();else if(returnTo==='monthly')await financesPage();else await dailyFinancePage();
   }
   function financeForm(){
-    if(!isRole('admin','secretary','receptionist')){setPage('المالية','<div class="notice error">تسجيل الحركات المالية متاح للمدير والسكرتارية فقط.</div>');return;}
+    if(!isRole('admin','secretary')){setPage('المالية','<div class="notice error">تسجيل الحركات المالية متاح للمدير والسكرتارية فقط.</div>');return;}
     const depts=state.departments;
-    const secretaryLimited=isRole('secretary','receptionist'),today=cairoDateString();
+    const secretaryLimited=isRole('secretary'),today=cairoDateString();
     setPage('تسجيل حركة مالية',`<form id="financeForm"><div class="form-grid"><div class="field"><label>نوع الحركة *</label><select name="entry_type" required><option value="income">إيراد</option><option value="expense">مصروف</option></select></div><div class="field"><label>المبلغ بالجنيه *</label><input name="amount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>التاريخ *</label><input name="entry_date" type="date" value="${today}" ${secretaryLimited ? 'min="'+today+'" max="'+today+'"' : ''} required></div><div class="field"><label>البند *</label><div id="financeCategoryControl"><input name="category" maxlength="100" required placeholder="مثال: جلسة أو تحصيل باقة"></div></div><div class="field"><label>القسم</label><select name="department_id"><option value="">عام / كل المركز</option>${depts.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join('')}</select></div><div class="field"><label>طريقة الدفع</label><select name="payment_method"><option value="" selected>لا يوجد تحصيل الآن</option><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="transfer">تحويل</option><option value="wallet">محفظة إلكترونية</option><option value="other">أخرى</option></select></div><div class="field span-2"><label>الوصف</label><textarea name="description"></textarea></div></div><div class="toolbar"><button class="btn" type="submit">حفظ الحركة</button><button class="btn ghost" id="cancelFinance" type="button">إلغاء</button></div><div id="financeMessage"></div></form>`);
     $('cancelFinance').addEventListener('click',()=>isRole('accountant')?financesPage():dailyFinancePage());
     const financeFormEl=$('financeForm'),categoryControl=$('financeCategoryControl');
@@ -4358,14 +4356,14 @@ async function ensureSupabaseLoaded(){
   }
 
   async function dailyFinancePage(){
-    if(!isRole('admin','secretary','receptionist','accountant')){setPage('حركة مالية اليوم','<div class="notice error">هذه الصفحة مخصصة للمدير الإداري والسكرتارية والمحاسب (عرض فقط).</div>');return;}
+    if(!isRole('admin','secretary','accountant')){setPage('حركة مالية اليوم','<div class="notice error">هذه الصفحة مخصصة للمدير الإداري والسكرتارية والمحاسب (عرض فقط).</div>');return;}
     const today=cairoDateString(),bounds=cairoDayBounds(today);
     setPage('حركة مالية اليوم','<div class="empty">جارٍ تحميل حركات اليوم…</div>','<button class="btn" id="addDailyFinance" type="button">+ تسجيل إيراد أو مصروف</button>');
     $('addDailyFinance')?.addEventListener('click',financeForm);
     const {data,error}=await sb.from('financial_entries').select('id,entry_type,amount,category,description,entry_date,payment_method,department_id,reversal_of,calendar_appointment_id').gte('entry_date',bounds.start).lt('entry_date',bounds.end).order('entry_date',{ascending:false}).limit(1000);
     if(error){setPage('حركة مالية اليوم',`<div class="notice error">تعذر تحميل حركات اليوم: ${esc(dbMsg(error))}</div>`);return;}
     const rows=data||[],income=rows.filter(x=>x.entry_type==='income').reduce((a,x)=>a+Number(x.amount||0),0),expense=rows.filter(x=>x.entry_type==='expense').reduce((a,x)=>a+Number(x.amount||0),0);
-    setPage('حركة مالية اليوم',`<p class="muted">الحركات المسجلة بتاريخ ${today}. السكرتارية لا يمكنها فتح التقارير الشهرية من هذه الصفحة.</p><div class="stats">${stat('إيرادات اليوم',money(income),'إجمالي المقبوضات المسجلة')}${stat('مصروفات اليوم',money(expense),'إجمالي المصروفات المسجلة')}${stat('صافي الحركة',money(income-expense),'إيرادات اليوم ناقص مصروفاته')}${stat('عدد الحركات',rows.length,'حركة اليوم')}</div>${rows.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>النوع</th><th>المبلغ</th><th>البند</th><th>القسم</th><th>طريقة الدفع</th><th>الوصف</th><th>حالة الحركة</th>${isRole('admin','secretary','receptionist')?'<th>إجراء</th>':''}</tr></thead><tbody>${rows.map(x=>{const reversed=!!x.reversal_of||rows.some(y=>y.reversal_of===x.id);const canVoid=isRole('admin','secretary','receptionist')&&!reversed&&!['package_payment','accounting_reversal'].includes(x.category);return `<tr><td>${dateTime(x.entry_date)}</td><td>${x.entry_type==='income'?'إيراد':'مصروف'}</td><td>${money(x.amount)}</td><td>${esc(x.category)}</td><td>${esc(deptName(x.department_id))}</td><td>${esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'})[x.payment_method]||x.payment_method||'—')}</td><td>${esc(x.description||'—')}</td><td>${x.reversal_of?'قيد عكسي':rows.some(y=>y.reversal_of===x.id)?'تم إلغاؤها':'نشطة'}</td>${isRole('admin','secretary','receptionist')?`<td>${canVoid?`<button class="btn danger" data-void-financial="${esc(x.id)}" type="button">حذف الحركة</button>`:'—'}</td>`:''}</tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات مالية مسجلة اليوم.</div>'}`,'<button class="btn" id="addDailyFinance" type="button">+ تسجيل إيراد أو مصروف</button><button class="btn ghost" id="exportDailyFinance" type="button">تصدير حركات اليوم CSV</button>');
+    setPage('حركة مالية اليوم',`<p class="muted">الحركات المسجلة بتاريخ ${today}. السكرتارية لا يمكنها فتح التقارير الشهرية من هذه الصفحة.</p><div class="stats">${stat('إيرادات اليوم',money(income),'إجمالي المقبوضات المسجلة')}${stat('مصروفات اليوم',money(expense),'إجمالي المصروفات المسجلة')}${stat('صافي الحركة',money(income-expense),'إيرادات اليوم ناقص مصروفاته')}${stat('عدد الحركات',rows.length,'حركة اليوم')}</div>${rows.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>النوع</th><th>المبلغ</th><th>البند</th><th>القسم</th><th>طريقة الدفع</th><th>الوصف</th><th>حالة الحركة</th>${isRole('admin','secretary')?'<th>إجراء</th>':''}</tr></thead><tbody>${rows.map(x=>{const reversed=!!x.reversal_of||rows.some(y=>y.reversal_of===x.id);const canVoid=isRole('admin','secretary')&&!reversed&&!['package_payment','accounting_reversal'].includes(x.category);return `<tr><td>${dateTime(x.entry_date)}</td><td>${x.entry_type==='income'?'إيراد':'مصروف'}</td><td>${money(x.amount)}</td><td>${esc(x.category)}</td><td>${esc(deptName(x.department_id))}</td><td>${esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'})[x.payment_method]||x.payment_method||'—')}</td><td>${esc(x.description||'—')}</td><td>${x.reversal_of?'قيد عكسي':rows.some(y=>y.reversal_of===x.id)?'تم إلغاؤها':'نشطة'}</td>${isRole('admin','secretary')?`<td>${canVoid?`<button class="btn danger" data-void-financial="${esc(x.id)}" type="button">حذف الحركة</button>`:'—'}</td>`:''}</tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات مالية مسجلة اليوم.</div>'}`,'<button class="btn" id="addDailyFinance" type="button">+ تسجيل إيراد أو مصروف</button><button class="btn ghost" id="exportDailyFinance" type="button">تصدير حركات اليوم CSV</button>');
     attachTableSearch('sectionBody','ابحث في حركات اليوم…');
     $('sectionBody').querySelectorAll('[data-void-financial]').forEach(btn=>btn.addEventListener('click',()=>voidFinancialEntry(btn.dataset.voidFinancial,'daily')));
     $('addDailyFinance')?.addEventListener('click',financeForm);
@@ -4576,7 +4574,7 @@ async function ensureSupabaseLoaded(){
   }
 
   async function patientFollowupPage(){
-    if(!isRole('admin','secretary','receptionist','technical_manager')){setPage('متابعة المرضى','<div class="notice error">غير مصرح لك بفتح متابعة المرضى.</div>');return;}
+    if(!isRole('admin','secretary','technical_manager')){setPage('متابعة المرضى','<div class="notice error">غير مصرح لك بفتح متابعة المرضى.</div>');return;}
     setPage('متابعة المرضى','<div class="empty">جارٍ تحميل تقارير المتابعة…</div>');
     let q=sb.from('sanad_patient_followup').select('patient_id,patient_name,phone,patient_is_active,department_id,department_name,last_completed_appointment,next_appointment,overdue_appointments,upcoming_appointments,days_since_last_completed,active_packages,remaining_package_sessions,remaining_package_amount,followup_status').order('last_completed_appointment',{ascending:true,nullsFirst:true}).limit(2000);
     let aq=sb.from('sanad_appointment_followup').select('appointment_id,patient_id,patient_name,phone,department_id,department_name,appointment_at,duration_minutes,status,followup_type,overdue_hours').order('appointment_at',{ascending:true}).limit(2000);
@@ -4584,7 +4582,7 @@ async function ensureSupabaseLoaded(){
     const [patientResult,appointmentResult]=await Promise.all([q,aq]);
     if(patientResult.error||appointmentResult.error){const e=patientResult.error||appointmentResult.error;setPage('متابعة المرضى',`<div class="notice error">تعذر تحميل تقارير المتابعة: ${esc(e.message)}</div>`);return;}
     const rows=patientResult.data||[],appointmentRows=appointmentResult.data||[];
-    const showPackageDetails=isRole('admin','secretary','receptionist');
+    const showPackageDetails=isRole('admin','secretary');
     const statusLabels={overdue_appointment:'موعد متأخر',has_upcoming_appointment:'لديه موعد قادم',no_completed_appointment:'لا توجد جلسة مكتملة',needs_followup:'يحتاج متابعة'};
     const patientRows=rows.map(x=>`<tr data-followup-status="${esc(x.followup_status||'')}"><td>${esc(x.patient_name)}</td><td>${esc(x.department_name)}</td><td>${esc(x.phone||'—')}</td><td>${dateTime(x.last_completed_appointment)}</td><td>${x.days_since_last_completed??'—'}</td><td>${dateTime(x.next_appointment)}</td><td>${Number(x.overdue_appointments||0)}</td><td>${Number(x.upcoming_appointments||0)}</td>${showPackageDetails?`<td>${Number(x.remaining_package_sessions||0)}</td><td>${money(x.remaining_package_amount)}</td>`:''}<td>${esc(statusLabels[x.followup_status]||x.followup_status||'—')}</td>${isAdmin()?`<td><button class="btn danger" data-delete="patient" data-id="${esc(x.patient_id)}" data-name="${esc(x.patient_name)}" type="button">حذف المريض</button></td>`:''}</tr>`).join('');
     const appointmentTable=appointmentRows.length?`<div class="table-wrap"><table id="followupAppointmentsTable"><thead><tr><th>المريض</th><th>القسم</th><th>التاريخ والوقت</th><th>المدة</th><th>الحالة</th><th>نوع المتابعة</th><th>تأخير بالساعات</th>${isAdmin()?'<th>إجراء</th>':''}</tr></thead><tbody>${appointmentRows.map(x=>`<tr><td>${esc(x.patient_name)}</td><td>${esc(x.department_name)}</td><td>${dateTime(x.appointment_at)}</td><td>${x.duration_minutes??'—'} دقيقة</td><td>${esc(statusName(x.status))}</td><td>${x.followup_type==='overdue'?'موعد متأخر':'موعد قادم'}</td><td>${x.overdue_hours??'—'}</td>${isAdmin()?`<td><button class="btn danger" data-delete="appointment" data-id="${esc(x.appointment_id)}" type="button">حذف الموعد</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد مواعيد قادمة أو متأخرة.</div>';
