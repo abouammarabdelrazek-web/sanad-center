@@ -199,6 +199,10 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
 .logout-bar{display:flex;justify-content:center;margin:12px 0 28px}.logout-bar #logoutBtn{min-width:200px;padding:12px 22px;font-weight:700}
 .sidebar #logoutBtn{display:flex;width:100%;justify-content:center;margin-top:14px;padding:12px 14px;font-weight:700}.sidebar #logoutBtn.hidden{display:none!important}
 @media(max-width:850px){.sidebar #logoutBtn{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22)}}
+.navgroup{margin:6px 0}.navgrouphead{width:100%;display:flex;align-items:center;justify-content:space-between;background:transparent;border:0;border-radius:10px;padding:9px 13px;font-size:12px;font-weight:800;letter-spacing:.2px;color:#0E6973;text-align:right}
+.navgrouphead:hover{background:#F1F8F9}.navarrow{display:inline-block;transition:transform .18s ease;transform:rotate(90deg)}.navgroup.open .navarrow{transform:rotate(0)}
+.navgroupbody[hidden]{display:none}.navgroupbody{border-right:2px solid #D6EBEE;margin-right:10px;padding-right:2px}
+@media(max-width:850px){.sidebar .navgrouphead{color:#8CE5DF}.sidebar .navgrouphead:hover{background:rgba(255,255,255,.08)}.sidebar .navgroupbody{border-right-color:rgba(255,255,255,.18)}}
 </style>
 </head>
 <body>
@@ -451,7 +455,7 @@ async function ensureSupabaseLoaded(){
     ['scheduleReview','▣','مراجعة وأرشفة جدول الشهر',['accountant']],
     ['therapistWork','◷','حساب عمل المعالجين',['admin','accountant','technical_manager']],
     ['stock','▣','المخزون',['admin','accountant','secretary','receptionist','technical_manager']],
-    ['expenses','ج.م','المصروفات',['admin','accountant']],
+    ['expenses','ج.م','المصروفات',['admin','accountant','secretary']],
     ['patientInsights','◎','مصدر المرضى والاستبقاء',['admin']],
     ['suppliers','▣','الموردون والمشتريات',['admin','accountant']],
     ['staffPayroll','ج.م','مرتبات الموظفين',['admin','accountant']],
@@ -467,6 +471,12 @@ async function ensureSupabaseLoaded(){
     ['deptFinance','ج.م','مالية الأقسام',['admin','accountant']],
     ['exportPage','⬇','تصدير Excel',['admin','accountant']],
     ['guide','?','دليل الاستخدام',['admin','secretary','receptionist','accountant','technical_manager','therapist']]
+  ];
+  const NAV_GROUPS=[
+    {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','suppliers','staffPayroll','deptPnl','deptFinance','exportPage']},
+    {key:'secretary',label:'السكرتارية',ids:['patients','appointments','bulkSchedule','followup','packages','expenses','sharedPatients','alerts']},
+    {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','departments','staffAccess','audit','backup']},
+    {key:'doctors',label:'الدكاترة',ids:['doctors','doctorHours','therapistWork']}
   ];
   function esc(v){return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   /* OPS-06: رسائل أخطاء عربية بدل نص Postgres الخام */
@@ -782,10 +792,30 @@ async function ensureSupabaseLoaded(){
   }
   function renderNav(){
     const logoutEl=$('logoutBtn');
-    $('sidebar').innerHTML=visibleMenu().map(([id,icon,originalLabel])=>{
+    const navItem=([id,icon,originalLabel])=>{
       const label=id==='overview'&&!isAdmin()?'الرئيسية':originalLabel;
       return `<button class="navbtn ${state.page===id?'active':''}" data-page="${id}" type="button"><span class="navicon">${icon}</span><span>${label}</span></button>`;
+    };
+    /* تجميع القائمة فقط: لا حذف ولا تغيير مسار ولا تغيير في صلاحيات الظهور. أي بند غير مصنف يظهر خارج المجموعات */
+    const vis=visibleMenu();
+    let saved={};try{saved=JSON.parse(localStorage.getItem('sanad_nav_groups')||'{}')||{};}catch(_){}
+    const groupOf=id=>{for(const g of NAV_GROUPS)if(g.ids.includes(id))return g.key;return null;};
+    const top=vis.filter(x=>!groupOf(x[0])&&x[0]!=='guide'),guide=vis.filter(x=>x[0]==='guide');
+    const head=top.filter(x=>x[0]==='overview'),rest=top.filter(x=>x[0]!=='overview');
+    const groupsHtml=NAV_GROUPS.map(g=>{
+      const items=vis.filter(x=>groupOf(x[0])===g.key);
+      if(!items.length)return '';
+      const hasCurrent=items.some(x=>x[0]===state.page);
+      const open=hasCurrent||saved[g.key]===true;
+      return `<div class="navgroup ${open?'open':''}" data-group="${g.key}"><button class="navgrouphead" type="button" aria-expanded="${open}"><span>${g.label}</span><span class="navarrow" aria-hidden="true">▾</span></button><div class="navgroupbody" ${open?'':'hidden'}>${items.map(navItem).join('')}</div></div>`;
     }).join('');
+    $('sidebar').innerHTML=head.map(navItem).join('')+groupsHtml+rest.map(navItem).join('')+guide.map(navItem).join('');
+    $('sidebar').querySelectorAll('.navgrouphead').forEach(h=>h.addEventListener('click',()=>{
+      const box=h.parentElement,open=!box.classList.contains('open');
+      box.classList.toggle('open',open);h.setAttribute('aria-expanded',String(open));box.querySelector('.navgroupbody').hidden=!open;
+      let st={};try{st=JSON.parse(localStorage.getItem('sanad_nav_groups')||'{}')||{};}catch(_){}
+      st[box.dataset.group]=open;try{localStorage.setItem('sanad_nav_groups',JSON.stringify(st));}catch(_){}
+    }));
     if(logoutEl)$('sidebar').appendChild(logoutEl);
     try{installQuickTools();}catch(_){}
     $('sidebar').querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.remove('nav-open');$('mobileMenuBtn')?.setAttribute('aria-expanded','false');if(b.dataset.page==='departments')state.selectedDepartment=null;showPage(b.dataset.page);}));
@@ -1359,21 +1389,21 @@ async function ensureSupabaseLoaded(){
     $('spMonth').addEventListener('change',load);$('spDept').addEventListener('change',load);await load();
   }
   async function expensesPage(){
-    if(!isRole('admin','accountant')){setPage('المصروفات','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب.</div>');return;}
-    const canEdit=isRole('admin'),depts=state.departments||[],nowM=cairoDateString().slice(0,7),today=cairoDateString();
+    if(!isRole('admin','accountant','secretary')){setPage('المصروفات','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب والسكرتارية.</div>');return;}
+    const canEdit=isRole('admin'),isSec=isRole('secretary'),canAdd=isRole('admin','secretary'),depts=state.departments||[],nowM=cairoDateString().slice(0,7),today=cairoDateString();
     const dn=id=>depts.find(d=>d.id===id)?.name||'—';
     const SHARED_RULE='مصروفات مشتركة';
     setPage('المصروفات',`
       <div class="schedule-filters"><label>الشهر <input type="month" id="exMonth" value="${nowM}"></label></div>
-      ${canEdit?`<section class="card"><h3>تسجيل مصروف</h3>
+      ${canAdd?`<section class="card"><h3>تسجيل مصروف</h3>
       <form id="exForm"><div class="form-grid">
-        <div class="field"><label>التاريخ *</label><input name="entry_date" type="date" value="${today}" required></div>
+        <div class="field"><label>التاريخ *</label><input name="entry_date" type="date" value="${today}" ${isSec?`min="${today}" max="${today}" readonly`:''} required></div>
         <div class="field"><label>البند *</label><select name="category" required><option value="">اختر البند</option>${expenseCategories.map(x=>'<option>'+esc(x)+'</option>').join('')}</select></div>
         <div class="field"><label>المبلغ بالجنيه *</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
-        <div class="field"><label>يخص *</label><select name="scope" required><option value="__shared">مصروف مشترك (يوزع على الأقسام بالأوزان)</option>${depts.map(d=>'<option value="'+esc(d.id)+'">قسم: '+esc(d.name)+'</option>').join('')}<option value="__center">عام للمركز (بدون توزيع)</option></select></div>
+        <div class="field"><label>يخص *</label><select name="scope" required>${isSec?'':'<option value="__shared">مصروف مشترك (يوزع على الأقسام بالأوزان)</option>'}${depts.map(d=>'<option value="'+esc(d.id)+'">قسم: '+esc(d.name)+'</option>').join('')}<option value="__center" ${isSec?'selected':''}>عام للمركز (بدون توزيع)</option></select></div>
         <div class="field"><label>طريقة الدفع</label><select name="payment_method"><option value="cash">نقدي</option><option value="transfer">تحويل</option><option value="wallet">محفظة إلكترونية</option><option value="card">بطاقة</option><option value="">غير محدد</option></select></div>
         <div class="field"><label>البيان / المورّد</label><input name="description" maxlength="200" placeholder="مثال: إيجار نوفمبر، شركة الكهرباء"></div>
-      </div><p class="muted small">المصروف المشترك (إيجار، كهرباء، مياه، إنترنت...) يتوزع تلقائياً على الأقسام بالأوزان المسجلة في «التشغيل المتقدم» ويظهر في ربح كل قسم. مصروف القسم يُحسب على القسم مباشرة.</p>
+      </div>${isSec?'<p class="muted small">تسجيل مصروف جديد فقط. التوزيع على الأقسام والتعديل والإلغاء من المدير الإداري.</p>':''}<p class="muted small">المصروف المشترك (إيجار، كهرباء، مياه، إنترنت...) يتوزع تلقائياً على الأقسام بالأوزان المسجلة في «التشغيل المتقدم» ويظهر في ربح كل قسم. مصروف القسم يُحسب على القسم مباشرة.</p>
       <button class="btn" type="submit">حفظ المصروف</button><div id="exMsg"></div></form></section>`:''}
       <div id="exOut"><div class="empty">جارٍ التحميل…</div></div>`);
     const rpcAllocate=async id=>sb.rpc('sanad_allocate_expense_by_rule',{p_expense_entry_id:id,p_rule_name:SHARED_RULE});
@@ -1410,6 +1440,7 @@ async function ensureSupabaseLoaded(){
       <h3>حسب البند</h3><div class="table-wrap"><table><thead><tr><th>البند</th><th>المبلغ</th></tr></thead><tbody>${Object.entries(by).sort((a,c)=>c[1]-a[1]).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+money(v)+'</td></tr>').join('')||'<tr><td colspan="2">—</td></tr>'}</tbody></table></div>
       <h3>قيود المصروفات</h3><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>البند</th><th>البيان</th><th>يخص</th><th>المبلغ</th><th></th></tr></thead><tbody>${rows.map(x=>{const k=kind(x);return '<tr><td>'+esc(cairoLocalInput(x.entry_date).slice(0,10))+'</td><td>'+esc(x.category||'—')+'</td><td>'+esc(x.description||'—')+'</td><td>'+(k==='dept'?esc(dn(x.department_id)):lab[k])+'</td><td>'+money(x.amount)+'</td><td>'+(canEdit&&!x.reversal_of&&!reversed.has(x.id)?(k==='center'&&allocKnown?'<button class="btn secondary" data-alloc="'+x.id+'" type="button">وزّع</button> ':'')+'<button class="btn secondary" data-void="'+x.id+'" type="button">إلغاء</button>':reversed.has(x.id)?'ملغى':'')+'</td></tr>';}).join('')||'<tr><td colspan="6">لا توجد مصروفات.</td></tr>'}</tbody></table></div>
       <p class="muted small">الصافي في «مرتبات الأطباء وربح الأقسام» والتقارير = الإيراد المكتسب − المرتبات − مصروفات القسم − نصيبه من المشترك الموزع.</p>`;
+      if(isSec){$('exOut').querySelector('.stats')?.remove();[...$('exOut').querySelectorAll('h3')].forEach(h=>{if(h.textContent.trim()==='حسب البند'){h.nextElementSibling?.remove();h.remove();}});[...$('exOut').querySelectorAll('p.muted.small')].forEach(p=>{if(p.textContent.includes('الصافي في'))p.remove();});$('exOut').querySelectorAll('.notice.error').forEach(n=>{if(n.textContent.includes('مصروف عام'))n.remove();});$('exForm')?.querySelectorAll('p.muted.small').forEach(p=>{if(p.textContent.includes('المصروف المشترك'))p.remove();});}
       $('exOut').querySelectorAll('[data-alloc]').forEach(btn=>btn.addEventListener('click',async()=>{if(!confirm('توزيع هذا المصروف على الأقسام بالأوزان المسجلة؟'))return;btn.disabled=true;const r=await rpcAllocate(btn.dataset.alloc);if(r.error){alert('تعذر التوزيع: '+dbMsg(r.error));btn.disabled=false;return;}await load();}));
       $('exOut').querySelectorAll('[data-void]').forEach(btn=>btn.addEventListener('click',()=>voidFinancialEntry(btn.dataset.void,load)));
     };
@@ -2068,6 +2099,43 @@ async function ensureSupabaseLoaded(){
     $('expAppts')?.addEventListener('click',e=>run(e.target,async()=>{const g=range();if(!g)return;if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(_){}}const r=await sb.from('sanad_calendar_appointments').select('appointment_at,duration_minutes,status,therapist_id,department_id,appointment_type,patients(full_name)').gte('appointment_at',g.from).lt('appointment_at',g.to).order('appointment_at',{ascending:true}).limit(20000);if(r.error)throw r.error;const rows=[['التاريخ','الوقت','المريض','الدكتور','القسم','المدة','النوع','الحالة']].concat((r.data||[]).map(a=>{const l=cairoLocalInput(a.appointment_at);return [l.slice(0,10),l.slice(11,16),a.patients?.full_name||'',staffName(a.therapist_id),deptName(a.department_id),a.duration_minutes||'',a.appointment_type==='assessment'?'كشف':'جلسة',statusName(a.status)];}));downloadCsv(`sanad-appointments-${g.f}-${g.t}.csv`,rows);msg(`تم تصدير ${rows.length-1} موعد.`);}));
     $('expFin').addEventListener('click',e=>run(e.target,async()=>{const g=range();if(!g)return;const r=await sb.from('financial_entries').select('entry_date,entry_type,amount,category,description,payment_method,department_id').gte('entry_date',g.from).lt('entry_date',g.to).order('entry_date',{ascending:true}).limit(20000);if(r.error)throw r.error;const rows=[['التاريخ','النوع','المبلغ','البند','الوصف','طريقة الدفع','القسم']].concat((r.data||[]).map(x=>[String(x.entry_date||'').slice(0,10),x.entry_type==='income'?'إيراد':'مصروف',x.amount,x.category||'',x.description||'',x.payment_method||'',x.department_id?deptName(x.department_id):'']));downloadCsv(`sanad-finances-${g.f}-${g.t}.csv`,rows);msg(`تم تصدير ${rows.length-1} حركة.`);}));
     $('expPk').addEventListener('click',e=>run(e.target,async()=>{const r=await sb.from('sanad_package_summary').select('*').limit(20000);if(r.error)throw r.error;const data=r.data||[];const keys=data.length?Object.keys(data[0]):[];const rows=[keys].concat(data.map(x=>keys.map(k=>x[k])));downloadCsv(`sanad-packages-${today}.csv`,rows);msg(`تم تصدير ${data.length} باقة.`);}));
+
+    /* مركز التصدير: كل مجموعة بيانات قابلة للتصدير في مكان واحد (إضافة؛ الأزرار الأصلية أعلاه كما هي) */
+    const allRows=async(t,build)=>{let q=sb.from(t).select('*');if(build)q=build(q);const r=await q.limit(20000);if(r.error)throw r.error;return r.data||[];};
+    const toTable=data=>{const keys=[];data.forEach(x=>Object.keys(x).forEach(k=>{if(!keys.includes(k))keys.push(k);}));return [keys].concat(data.map(x=>keys.map(k=>{const v=x[k];return v&&typeof v==='object'?JSON.stringify(v):v;})));};
+    const ADM=['admin'],AA=['admin','accountant'];
+    const HUB=[
+      ['المرضى والمواعيد',[
+        {id:'patients',label:'المرضى',note:'كل المرضى',roles:AA,go:'expPatients'},
+        {id:'appts',label:'المواعيد والجلسات',note:'حسب الفترة أعلاه',roles:ADM,go:'expAppts'},
+        {id:'packages',label:'الباقات',note:'كل الباقات',roles:AA,go:'expPk'},
+        {id:'debts',label:'مديونيات المرضى (حساب المريض)',note:'كل المرضى',roles:AA,run:async()=>toTable(await allRows('sanad_patient_account_summary'))}]],
+      ['المالية',[
+        {id:'fin',label:'كل الحركات المالية',note:'حسب الفترة أعلاه',roles:AA,go:'expFin'},
+        {id:'exp',label:'المصروفات',note:'حسب الفترة أعلاه',roles:AA,run:async g=>toTable((await allRows('financial_entries',q=>q.eq('entry_type','expense').gte('entry_date',g.from).lt('entry_date',g.to).order('entry_date',{ascending:true}))).map(x=>({التاريخ:String(x.entry_date||'').slice(0,10),البند:x.category||'',البيان:x.description||'',المبلغ:x.amount,'طريقة الدفع':x.payment_method||'',القسم:x.department_id?deptName(x.department_id):'عام / مشترك'})))},
+        {id:'treasury',label:'حركات الخزينة (كل الحسابات)',note:'حسب الفترة أعلاه',roles:AA,run:async g=>{const acc=await allRows('sanad_treasury_balances');const nm={};acc.forEach(a=>{nm[a.treasury_account_id]=a.account_name;});const rows=await allRows('financial_entries',q=>q.not('treasury_account_id','is',null).gte('entry_date',g.from).lt('entry_date',g.to).order('entry_date',{ascending:true}));return [['التاريخ','الحساب','طريقة الدفع','النوع','المبلغ','البند','البيان']].concat(rows.map(x=>[String(x.entry_date||'').slice(0,16).replace('T',' '),nm[x.treasury_account_id]||'',x.payment_method||'',x.entry_type==='income'?'وارد':'منصرف',x.amount,x.category||'',x.description||'']));}},
+        {id:'treasuryBal',label:'أرصدة الخزينة الحالية',note:'الآن',roles:AA,run:async()=>toTable(await allRows('sanad_treasury_balances'))},
+        {id:'deptFin',label:'مالية الأقسام (إيراد ومصروف لكل قسم)',note:'حسب الفترة أعلاه',roles:AA,run:async g=>{const rows=await allRows('financial_entries',q=>q.gte('entry_date',g.from).lt('entry_date',g.to));const by={};rows.forEach(x=>{const d=x.department_id?deptName(x.department_id):'عام / غير موزع',k=d+'|'+(x.category||'');by[k]??={d,c:x.category||'',inc:0,exp:0};by[k][x.entry_type==='income'?'inc':'exp']+=Number(x.amount||0);});return [['القسم','البند','الإيراد','المصروف']].concat(Object.values(by).sort((a,b)=>a.d.localeCompare(b.d,'ar')).map(v=>[v.d,v.c,v.inc,v.exp]));}}]],
+      ['المخزون والموردون',[
+        {id:'stock',label:'المخزون',note:'الأرصدة الحالية',roles:AA,run:async()=>toTable(await allRows('sanad_inventory_stock'))},
+        {id:'suppliers',label:'الموردون',note:'كل الموردين',roles:AA,run:async()=>toTable(await allRows('suppliers'))},
+        {id:'invoices',label:'فواتير الموردين والمستحق',note:'كل الفواتير',roles:AA,run:async()=>toTable(await allRows('sanad_supplier_payables'))}]],
+      ['المرتبات',[
+        {id:'staffPay',label:'مرتبات الإداريين (المصروف)',note:'كل المدفوعات',roles:AA,run:async()=>toTable(await allRows('staff_salary_payments'))},
+        {id:'staffAdv',label:'سلف الموظفين',note:'كل السلف',roles:AA,run:async()=>toTable(await allRows('staff_advances'))},
+        {id:'thPay',label:'مرتبات الأطباء (شهري)',note:'كل الشهور',roles:AA,run:async()=>toTable(await allRows('sanad_therapist_salary_monthly'))},
+        {id:'thDays',label:'أيام حساب عمل الأطباء',note:'كل الأيام',roles:AA,run:async()=>toTable(await allRows('sanad_therapist_payroll_days'))}]],
+      ['الإدارة',[
+        {id:'audit',label:'سجل العمليات',note:'آخر 20000 سجل',roles:ADM,run:async()=>toTable(await allRows('sanad_audit_logs'))}]]
+    ];
+    const hubSections=HUB.map(([title,items])=>[title,items.filter(i=>i.roles.includes(state.profile.role)&&(!i.go||$(i.go)))]).filter(x=>x[1].length);
+    $('sectionBody').insertAdjacentHTML('beforeend',`<section class="card" style="margin-top:18px"><h3 style="margin-top:0">كل ما يمكن تصديره</h3><p class="muted small">كل مجموعة بيانات لها زر تصدير خاص. ما كُتب «حسب الفترة» يستخدم التاريخين أعلاه.</p>${hubSections.map(([t,items])=>`<h4>${esc(t)}</h4><div class="table-wrap"><table><tbody>${items.map(i=>`<tr><td>${esc(i.label)}</td><td class="muted small">${esc(i.note)}</td><td><button class="btn secondary" type="button" data-hub="${i.id}">تصدير</button></td></tr>`).join('')}</tbody></table></div>`).join('')}</section>`);
+    const hubItems={};HUB.forEach(([,items])=>items.forEach(i=>{hubItems[i.id]=i;}));
+    $('sectionBody').querySelectorAll('[data-hub]').forEach(b=>b.addEventListener('click',()=>{
+      const it=hubItems[b.dataset.hub];
+      if(it.go){$(it.go).click();return;}
+      run(b,async()=>{const needsRange=/الفترة/.test(it.note);const g=needsRange?range():null;if(needsRange&&!g)return;const rows=await it.run(g);if(!rows||rows.length<2){msg('لا توجد بيانات للتصدير.');return;}downloadCsv('sanad-'+it.id+'-'+today+'.csv',rows);msg('تم تصدير '+(rows.length-1)+' صف: '+it.label+'.');});
+    }));
   }
   function guidePage(){
     const role=state.profile?.role;
