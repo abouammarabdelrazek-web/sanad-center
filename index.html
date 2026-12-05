@@ -3845,12 +3845,22 @@ async function ensureSupabaseLoaded(){
   }
 
   /* ===== الخزينة: الأرصدة مشتقة من الحركات المالية (لا رصيد مخزّن) ===== */
-  const TREASURY_METHOD_AR={cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'};
+  const TREASURY_METHOD_AR={cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى',bank:'البنك'};
   async function treasuryLoadAccounts(){
     const r=await sb.from('sanad_treasury_balances').select('treasury_account_id,account_name,payment_method,opening_balance,net_movements,current_balance');
     if(r.error)throw r.error;
-    const order={cash:0,transfer:1,card:2,other:3};
-    return (r.data||[]).sort((a,b)=>(order[a.payment_method]??9)-(order[b.payment_method]??9));
+    const order={cash:0,transfer:1,bank:1,card:2,other:3};
+    const data=r.data||[];
+    /* عرض فقط: التحويل والبطاقة حساب واحد «البنك». الصفوف والحسابات في القاعدة لا تتغير */
+    const members=data.filter(a=>a.payment_method==='transfer'||a.payment_method==='card');
+    let list=data;
+    if(members.length>=2){
+      const lead=members.find(a=>a.payment_method==='transfer')||members[0];
+      const sum=k=>Math.round(members.reduce((t,a)=>t+Number(a[k]||0),0)*100)/100;
+      const bank={treasury_account_id:lead.treasury_account_id,account_name:'البنك',payment_method:'bank',opening_balance:sum('opening_balance'),net_movements:sum('net_movements'),current_balance:sum('current_balance'),_ids:members.map(a=>a.treasury_account_id)};
+      list=data.filter(a=>!members.includes(a)).concat([bank]);
+    }
+    return list.sort((a,b)=>(order[a.payment_method]??9)-(order[b.payment_method]??9));
   }
   async function treasuryFetchEntries(build){
     const rows=[];let offset=0;
@@ -3860,8 +3870,8 @@ async function ensureSupabaseLoaded(){
   /* رصيد كل حساب حتى (دون) لحظة معيّنة = الرصيد الافتتاحي + صافي الحركات قبلها */
   async function treasuryAsOf(endIso,accounts){
     const rows=await treasuryFetchEntries(()=>sb.from('financial_entries').select('id,treasury_account_id,entry_type,amount').not('treasury_account_id','is',null).lt('entry_date',endIso).order('id',{ascending:true}));
-    const out={};accounts.forEach(a=>{out[a.treasury_account_id]=Number(a.opening_balance||0);});
-    rows.forEach(x=>{if(x.treasury_account_id in out)out[x.treasury_account_id]+=(x.entry_type==='income'?1:-1)*Number(x.amount||0);});
+    const out={},key={};accounts.forEach(a=>{out[a.treasury_account_id]=Number(a.opening_balance||0);(a._ids||[a.treasury_account_id]).forEach(i=>{key[i]=a.treasury_account_id;});});
+    rows.forEach(x=>{const k=key[x.treasury_account_id];if(k in out)out[k]+=(x.entry_type==='income'?1:-1)*Number(x.amount||0);});
     Object.keys(out).forEach(k=>out[k]=Math.round(out[k]*100)/100);
     return out;
   }
@@ -3890,7 +3900,7 @@ async function ensureSupabaseLoaded(){
       const shown=ledger.rows.filter(r=>!q||(r.desc+' '+r.category).toLowerCase().includes(q));
       const tin=shown.reduce((a,r)=>a+r.in,0),tout=shown.reduce((a,r)=>a+r.out,0);
       host.innerHTML=`<div class="stats">${stat('رصيد أول الفترة',money(ledger.opening),ledger.from)}${stat('إجمالي الوارد',money(ledger.rows.reduce((a,r)=>a+r.in,0)),'في الفترة')}${stat('إجمالي المنصرف',money(ledger.rows.reduce((a,r)=>a+r.out,0)),'في الفترة')}${stat('رصيد آخر الفترة',money(ledger.closing),ledger.to)}</div>
-        ${shown.length?`<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>وارد</th><th>منصرف</th><th>الرصيد</th></tr></thead><tbody>${shown.map(r=>`<tr><td>${dateTime(r.date)}</td><td>${esc(r.desc||r.category||'—')}${r.reversal?' <span class="badge cancelled">قيد عكسي</span>':''}</td><td>${r.in?money(r.in):'—'}</td><td>${r.out?money(r.out):'—'}</td><td>${money(r.balance)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات مطابقة في هذه الفترة.</div>'}${q?'<p class="muted small">الرصيد الجاري يخص كل حركات الحساب وليس نتيجة البحث فقط.</p>':''}`;
+        ${shown.length?`<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>وارد</th><th>منصرف</th><th>الرصيد</th></tr></thead><tbody>${shown.map(r=>`<tr><td>${dateTime(r.date)}</td><td>${esc(r.desc||r.category||'—')}${r.method?' <span class="badge">'+esc(TREASURY_METHOD_AR[r.method]||r.method)+'</span>':''}${r.reversal?' <span class="badge cancelled">قيد عكسي</span>':''}</td><td>${r.in?money(r.in):'—'}</td><td>${r.out?money(r.out):'—'}</td><td>${money(r.balance)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات مطابقة في هذه الفترة.</div>'}${q?'<p class="muted small">الرصيد الجاري يخص كل حركات الحساب وليس نتيجة البحث فقط.</p>':''}`;
     }
     async function loadLedger(){
       const id=$('trAccount').value,from=$('trFrom').value,to=$('trTo').value,host=$('trLedger');
@@ -3901,9 +3911,9 @@ async function ensureSupabaseLoaded(){
       try{
         const start=cairoDayBounds(from).start,end=cairoDayBounds(to).end;
         const before=await treasuryAsOf(start,[acc]);
-        const entries=await treasuryFetchEntries(()=>sb.from('financial_entries').select('id,entry_type,amount,category,description,entry_date,reversal_of').eq('treasury_account_id',id).gte('entry_date',start).lt('entry_date',end).order('entry_date',{ascending:true}).order('id',{ascending:true}));
+        const entries=await treasuryFetchEntries(()=>sb.from('financial_entries').select('id,entry_type,amount,category,description,entry_date,reversal_of,payment_method').in('treasury_account_id',acc._ids||[id]).gte('entry_date',start).lt('entry_date',end).order('entry_date',{ascending:true}).order('id',{ascending:true}));
         let bal=before[id];const opening=bal;
-        const rows=entries.map(x=>{const amt=Number(x.amount||0),inn=x.entry_type==='income'?amt:0,out=x.entry_type==='expense'?amt:0;bal=Math.round((bal+inn-out)*100)/100;return {date:x.entry_date,category:x.category||'',desc:x.description||'',in:inn,out,balance:bal,reversal:!!x.reversal_of};});
+        const rows=entries.map(x=>{const amt=Number(x.amount||0),inn=x.entry_type==='income'?amt:0,out=x.entry_type==='expense'?amt:0;bal=Math.round((bal+inn-out)*100)/100;return {date:x.entry_date,category:x.category||'',desc:x.description||'',in:inn,out,balance:bal,reversal:!!x.reversal_of,method:acc._ids?x.payment_method:''};});
         ledger={rows,name:acc.account_name,from,to,opening,closing:bal};
         drawLedger();
       }catch(e){msg(host,'تعذر تحميل الكشف: '+dbMsg(e));}
@@ -3913,7 +3923,7 @@ async function ensureSupabaseLoaded(){
     $('trSearch').addEventListener('input',()=>{if(ledger.rows.length||ledger.name)drawLedger();});
     $('trExport').addEventListener('click',()=>{
       if(!ledger.name){msg($('trLedger'),'اعرض الكشف أولًا ثم صدّره.');return;}
-      const rows=[['الحساب',ledger.name],['من',ledger.from,'إلى',ledger.to],['رصيد أول الفترة',ledger.opening],[],['التاريخ','البيان','البند','وارد','منصرف','الرصيد']].concat(ledger.rows.map(r=>[String(r.date||'').slice(0,16).replace('T',' '),r.desc,r.category,r.in||'',r.out||'',r.balance]));
+      const rows=[['الحساب',ledger.name],['من',ledger.from,'إلى',ledger.to],['رصيد أول الفترة',ledger.opening],[],['التاريخ','البيان','البند','طريقة الدفع','وارد','منصرف','الرصيد']].concat(ledger.rows.map(r=>[String(r.date||'').slice(0,16).replace('T',' '),r.desc,r.category,TREASURY_METHOD_AR[r.method]||'',r.in||'',r.out||'',r.balance]));
       downloadCsv(`sanad-treasury-${ledger.from}-${ledger.to}.csv`,rows);
     });
   }
@@ -3960,7 +3970,7 @@ async function ensureSupabaseLoaded(){
         const income=rows.filter(x=>x.entry_type==='income').reduce((a,x)=>a+Number(x.amount||0),0),expenses=rows.filter(x=>x.entry_type==='expense').reduce((a,x)=>a+Number(x.amount||0),0);
         const byMethod={};rows.forEach(x=>{const key=x.payment_method||'غير محدد';byMethod[key]??={income:0,expenses:0};byMethod[key][x.entry_type==='income'?'income':'expenses']+=Number(x.amount||0);});
         let acctRows=null;
-        if(!dept){try{const accs=await treasuryLoadAccounts();const bal=await treasuryAsOf(bounds.end,accs);acctRows=accs.map(a=>({id:a.treasury_account_id,name:a.account_name,method:a.payment_method,expected:bal[a.treasury_account_id]}));}catch(_){acctRows=null;}}
+        if(!dept){try{const accs=await treasuryLoadAccounts();const bal=await treasuryAsOf(bounds.end,accs);acctRows=accs.map(a=>({id:a.treasury_account_id,name:a.account_name,method:a.payment_method==='bank'?'transfer':a.payment_method,expected:bal[a.treasury_account_id]}));}catch(_){acctRows=null;}}
         const cashIn=rows.filter(x=>x.entry_type==='income'&&x.payment_method==='cash').reduce((a,x)=>a+Number(x.amount||0),0),cashOut=rows.filter(x=>x.entry_type==='expense'&&x.payment_method==='cash').reduce((a,x)=>a+Number(x.amount||0),0),expectedCash=cashIn-cashOut;
         host.innerHTML=`<div class="stats">${stat('إجمالي الإيرادات',money(income),'حسب القيود المسجلة')}${stat('إجمالي المصروفات',money(expenses),'حسب القيود المسجلة')}${stat('صافي اليوم',money(income-expenses),'الإيرادات ناقص المصروفات')}${stat('عدد القيود',rows.length,'تشمل القيود العكسية المسجلة')}</div>
           <div class="table-wrap"><table><thead><tr><th>طريقة الدفع</th><th>الإيرادات</th><th>المصروفات</th></tr></thead><tbody>${Object.entries(byMethod).map(([k,v])=>`<tr><td>${esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'})[k]||k)}</td><td>${money(v.income)}</td><td>${money(v.expenses)}</td></tr>`).join('')||'<tr><td colspan="3">لا توجد حركات</td></tr>'}</tbody></table></div>
