@@ -227,6 +227,17 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
  .hubtabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}.hubtab{flex:0 0 auto;white-space:nowrap}
 }
 @media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.brand p{max-width:130px}.welcome{padding:18px}}
+/* مجموعات فرعية داخل مجموعة الأقسام */
+.navsub{margin:3px 0}
+.navsubhead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:transparent;border:0;border-radius:9px;padding:8px 13px;font-size:11.5px;font-weight:750;color:#5E7B8D;text-align:right}
+.navsubhead:hover{background:#F2F7F9}
+.navsubhead .navarrow{transform:rotate(90deg)}
+.navsub.open .navsubhead .navarrow{transform:rotate(0)}
+.navsubbody{border-right:2px solid #E7EEF3;margin-right:16px;padding-right:2px}
+.navsubbody .navbtn{font-size:12.5px;min-height:40px}
+@media(max-width:850px){.navsubhead{color:#8CE5DF}.navsubhead:hover{background:rgba(255,255,255,.08)}.navsubbody{border-right-color:rgba(255,255,255,.18)}}
+/* القائمة الجانبية على الديسكتوب: تمرير داخلي حتى لا تختفي بنودها السفلية بعد إضافة الأقسام */
+@media(min-width:851px){.sidebar{max-height:calc(100vh - 116px);overflow-y:auto;overscroll-behavior:contain}}
 </style>
 </head>
 <body>
@@ -496,11 +507,12 @@ async function ensureSupabaseLoaded(){
     ['exportPage','⬇','تصدير Excel',['admin','accountant']],
     ['guide','?','دليل الاستخدام',['admin','secretary','receptionist','accountant','technical_manager','therapist']]
   ];
+  /* ترتيب المجموعات كما طلبه المدير: الإدارة، المالية، الأقسام، السكرتارية. مجموعة الدكاترة أُلغيت وبنودها انتقلت للسكرتارية */
   const NAV_GROUPS=[
-    {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','expenses','suppliers','staffPayroll','deptPnl','deptFinance','exportPage']},
-    {key:'secretary',label:'السكرتارية',ids:['patients','appointments','bulkSchedule','followup','packages','expenses','sharedPatients','alerts']},
-    {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','departments','staffAccess','audit','backup']},
-    {key:'doctors',label:'الدكاترة',ids:['doctors','doctorHours','therapistWork']}
+    {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','staffAccess','audit','backup']},
+    {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','expenses','suppliers','staffPayroll','deptPnl','deptFinance','exportPage','therapistWork']},
+    {key:'departments',label:'الأقسام',ids:['departments'],depts:true},
+    {key:'secretary',label:'السكرتارية',ids:['patients','appointments','bulkSchedule','followup','packages','expenses','sharedPatients','alerts','doctors','doctorHours']}
   ];
   /* دمج البنود المتشابهة في الوظيفة: كل صفحة قديمة ما زالت موجودة بنفس المسار والحسابات، وتظهر كتبويب داخل الصفحة المدمجة (بنفس صلاحيات كل تبويب) */
   const HUBS=[
@@ -510,7 +522,7 @@ async function ensureSupabaseLoaded(){
     {key:'hubCollect',icon:'▣',label:'الباقات والتحصيل',group:'finance',tabs:['packages','debts']},
     {key:'hubStock',icon:'▣',label:'المخزون والموردون',group:'admin',tabs:['stock','suppliers']},
     {key:'hubPatients',icon:'♙',label:'المرضى والمتابعة',group:'secretary',tabs:['patients','sharedPatients','followup','patientInsights']},
-    {key:'hubDoctors',icon:'⚕',label:'الأطباء وجداولهم',group:'doctors',tabs:['doctors','doctorHours','bulkSchedule','staffAccess']}
+    {key:'hubDoctors',icon:'⚕',label:'الأطباء وجداولهم',group:'secretary',tabs:['doctors','doctorHours','bulkSchedule']}
   ];
   const TAB_LABELS={};
   function hubOf(id){return HUBS.find(h=>h.tabs.includes(id))||null;}
@@ -883,12 +895,33 @@ async function ensureSupabaseLoaded(){
     const groupOf=x=>NAV_GROUPS.some(g=>inGroup(x,g))?1:null;
     const top=vis.filter(x=>!groupOf(x)&&x[0]!=='guide'),guide=vis.filter(x=>x[0]==='guide');
     const head=top.filter(x=>x[0]==='overview'),rest=top.filter(x=>x[0]!=='overview');
+    /* مجموعة الأقسام: بند «كل الأقسام» ثم بند لكل قسم من قاعدة البيانات، والضغط على القسم يفتح صفحة القسم نفسه */
+    const deptNavItem=(d,label)=>`<button class="navbtn ${state.page==='departments'&&state.selectedDepartment===d.id?'active':''}" data-dept-nav="${esc(d.id)}" type="button"><span class="navicon">◈</span><span>${esc(label||d.name)}</span></button>`;
+    /* تنظيم الأقسام كما طلبه المدير: ثلاث مجموعات فرعية قابلة للطي. كل بند يفتح صفحة القسم نفسه، وبند «جلسات علاج طبيعي» يفتح صفحة قسم العلاج الطبيعي للأطفال. أي قسم غير مذكور هنا يظهر بعدها حتى لا يختفي شيء */
+    const DEPT_NAV=[
+      {key:'pediatric',label:'العلاج الطبيعي للأطفال',items:[{id:'pediatric_pt',label:'جلسات العلاج الطبيعي'},{id:'hydrotherapy',label:'جلسات العلاج المائي'}]},
+      {key:'interventions',label:'قسم التدخلات',items:[{id:'skills'},{id:'sensory_integration'},{id:'occupational_therapy'},{id:'speech_therapy'}]},
+      {key:'adults',label:'قسم الكبار',items:[{id:'therapeutic_nutrition'},{id:'adult_male_pt'},{id:'adult_female_pt'}]}
+    ];
+    const deptGroupBody=()=>{
+      const list=allowedDepartments(),byId=new Map(list.map(d=>[d.id,d])),used=new Set();
+      let sub={};try{sub=JSON.parse(localStorage.getItem('sanad_nav_sub')||'{}')||{};}catch(_){}
+      let html='';
+      DEPT_NAV.forEach(b=>{
+        const ds=b.items.map(it=>{const d=byId.get(it.id);if(!d)return null;used.add(d.id);return {d,label:it.label};}).filter(Boolean);
+        if(!ds.length)return;
+        const open=sub[b.key]===true||ds.some(x=>state.page==='departments'&&state.selectedDepartment===x.d.id);
+        html+=`<div class="navsub ${open?'open':''}" data-sub="${b.key}"><button class="navsubhead" type="button" aria-expanded="${open}"><span>${esc(b.label)}</span><span class="navarrow" aria-hidden="true">▾</span></button><div class="navsubbody" ${open?'':'hidden'}>${ds.map(x=>deptNavItem(x.d,x.label)).join('')}</div></div>`;
+      });
+      return html+list.filter(d=>!used.has(d.id)).map(d=>deptNavItem(d)).join('');
+    };
     const groupsHtml=NAV_GROUPS.map(g=>{
       const items=vis.filter(x=>inGroup(x,g));
       if(!items.length)return '';
-      const hasCurrent=items.some(isCur);
+      const body=items.map(x=>g.depts?navItem([x[0],x[1],'كل الأقسام',x[3]]):navItem(x)).join('')+(g.depts?deptGroupBody():'');
+      const hasCurrent=items.some(isCur)||(g.depts&&state.page==='departments');
       const open=hasCurrent||saved[g.key]===true;
-      return `<div class="navgroup ${open?'open':''}" data-group="${g.key}"><button class="navgrouphead" type="button" aria-expanded="${open}"><span>${g.label}</span><span class="navarrow" aria-hidden="true">▾</span></button><div class="navgroupbody" ${open?'':'hidden'}>${items.map(navItem).join('')}</div></div>`;
+      return `<div class="navgroup ${open?'open':''}" data-group="${g.key}"><button class="navgrouphead" type="button" aria-expanded="${open}"><span>${g.label}</span><span class="navarrow" aria-hidden="true">▾</span></button><div class="navgroupbody" ${open?'':'hidden'}>${body}</div></div>`;
     }).join('');
     $('sidebar').innerHTML='<button class="navclose" id="navCloseBtn" type="button" aria-label="إغلاق القائمة">✕ إغلاق القائمة</button>'+head.map(navItem).join('')+groupsHtml+rest.map(navItem).join('')+guide.map(navItem).join('');
     $('sidebar').querySelectorAll('.navgrouphead').forEach(h=>h.addEventListener('click',()=>{
@@ -901,6 +934,13 @@ async function ensureSupabaseLoaded(){
     if(logoutEl)$('sidebar').appendChild(logoutEl);
     try{installQuickTools();}catch(_){}
     $('sidebar').querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.remove('nav-open');$('mobileMenuBtn')?.setAttribute('aria-expanded','false');if(b.dataset.page==='departments')state.selectedDepartment=null;showPage(b.dataset.page);}));
+    $('sidebar').querySelectorAll('[data-dept-nav]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.remove('nav-open');$('mobileMenuBtn')?.setAttribute('aria-expanded','false');state.selectedDepartment=b.dataset.deptNav;showPage('departments');}));
+    $('sidebar').querySelectorAll('.navsubhead').forEach(h=>h.addEventListener('click',()=>{
+      const box=h.parentElement,open=!box.classList.contains('open');
+      box.classList.toggle('open',open);h.setAttribute('aria-expanded',String(open));box.querySelector('.navsubbody').hidden=!open;
+      let st={};try{st=JSON.parse(localStorage.getItem('sanad_nav_sub')||'{}')||{};}catch(_){}
+      st[box.dataset.sub]=open;try{localStorage.setItem('sanad_nav_sub',JSON.stringify(st));}catch(_){}
+    }));
   }
   function setPage(title,body,actions=''){ $('sectionTitle').textContent=title;$('sectionBody').innerHTML=body;$('sectionActions').innerHTML=actions; }
   function stat(label,value,sub=''){return `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;}
