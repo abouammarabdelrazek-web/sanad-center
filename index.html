@@ -899,7 +899,7 @@ async function ensureSupabaseLoaded(){
     const deptNavItem=(d,label)=>`<button class="navbtn ${state.page==='departments'&&state.selectedDepartment===d.id?'active':''}" data-dept-nav="${esc(d.id)}" type="button"><span class="navicon">◈</span><span>${esc(label||d.name)}</span></button>`;
     /* تنظيم الأقسام كما طلبه المدير: ثلاث مجموعات فرعية قابلة للطي. كل بند يفتح صفحة القسم نفسه، وبند «جلسات علاج طبيعي» يفتح صفحة قسم العلاج الطبيعي للأطفال. أي قسم غير مذكور هنا يظهر بعدها حتى لا يختفي شيء */
     const DEPT_NAV=[
-      {key:'pediatric',label:'العلاج الطبيعي للأطفال',items:[{id:'pediatric_pt',label:'جلسات علاج طبيعي'},{id:'hydrotherapy'}]},
+      {key:'pediatric',label:'العلاج الطبيعي للأطفال',items:[{id:'pediatric_pt',label:'جلسات العلاج الطبيعي'},{id:'hydrotherapy',label:'جلسات العلاج المائي'}]},
       {key:'interventions',label:'قسم التدخلات',items:[{id:'skills'},{id:'sensory_integration'},{id:'occupational_therapy'},{id:'speech_therapy'}]},
       {key:'adults',label:'قسم الكبار',items:[{id:'therapeutic_nutrition'},{id:'adult_male_pt'},{id:'adult_female_pt'}]}
     ];
