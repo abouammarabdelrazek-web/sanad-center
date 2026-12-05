@@ -448,10 +448,10 @@ async function ensureSupabaseLoaded(){
     ['bulkSchedule','▤','توزيع جدول دكتور',['admin','secretary','receptionist']],
     ['operations','⚙','التشغيل المتقدم',['admin']],
     ['followup','◎','متابعة المرضى',['admin','secretary','receptionist','technical_manager']],
-    ['packages','▣','الباقات والتحصيل',['admin','secretary','receptionist']],
+    ['packages','▣','الباقات والتحصيل',['admin','secretary','receptionist','accountant']],
     ['debts','ج.م','تحصيل المديونيات',['admin','secretary','accountant']],
-    ['dailyFinance','ج.م','حركة مالية اليوم',['admin','secretary','receptionist']],
-    ['financialClosing','▣','الإقفال المالي',['admin']],
+    ['dailyFinance','ج.م','حركة مالية اليوم',['admin','secretary','receptionist','accountant']],
+    ['financialClosing','▣','الإقفال المالي',['admin','accountant']],
     ['treasury','ج.م','الخزينة',['admin','accountant']],
     ['finances','ج.م','التقارير المالية',['admin','accountant']],
     ['accountantData','▤','البيانات المالية — عرض فقط',['accountant']],
@@ -476,7 +476,7 @@ async function ensureSupabaseLoaded(){
     ['guide','?','دليل الاستخدام',['admin','secretary','receptionist','accountant','technical_manager','therapist']]
   ];
   const NAV_GROUPS=[
-    {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','suppliers','staffPayroll','deptPnl','deptFinance','exportPage']},
+    {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','expenses','suppliers','staffPayroll','deptPnl','deptFinance','exportPage']},
     {key:'secretary',label:'السكرتارية',ids:['patients','appointments','bulkSchedule','followup','packages','expenses','sharedPatients','alerts']},
     {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','departments','staffAccess','audit','backup']},
     {key:'doctors',label:'الدكاترة',ids:['doctors','doctorHours','therapistWork']}
@@ -508,7 +508,23 @@ async function ensureSupabaseLoaded(){
     });
     return out;
   }
+  /* المحاسب يعرض ويفلتر ويصدّر فقط: نزيل أزرار الكتابة من صفحات المالية التي فُتحت له (يعمل بعد كل رسم للصفحة) */
+  const RO_PAGES=['dailyFinance','financialClosing','packages'];
+  const RO_SELECTORS=['#addDailyFinance','#addPackageBtn','#executeFinancialClose','[data-void-financial]','[data-package-payment]','[data-package-settle]','[data-edit-package]','[data-approve-package]','[data-revoke-package-approval]','[data-acct-count]','#cashCounted','#closingNotes'].join(',');
+  let roObserverOn=false;
+  function installReadOnlyForAccountant(){
+    if(roObserverOn)return;roObserverOn=true;
+    const apply=()=>{
+      if(state.profile?.role!=='accountant'||!RO_PAGES.includes(state.page))return;
+      const root=document.getElementById('sectionBody'),act=document.getElementById('sectionActions');
+      [root,act].forEach(r=>r&&r.querySelectorAll(RO_SELECTORS).forEach(el=>{(el.closest('.field')||el).remove();}));
+      if(root&&!root.querySelector('[data-ro]'))root.insertAdjacentHTML('afterbegin','<div class="notice" data-ro>عرض فقط: المحاسب يعرض ويبحث ويصدّر، والتسجيل والتعديل للمدير الإداري.</div>');
+    };
+    const mo=new MutationObserver(()=>{mo.disconnect();try{apply();}finally{mo.observe(document.getElementById('sectionBody'),{childList:true,subtree:true});mo.observe(document.getElementById('sectionActions'),{childList:true,subtree:true});}});
+    mo.observe(document.getElementById('sectionBody'),{childList:true,subtree:true});mo.observe(document.getElementById('sectionActions'),{childList:true,subtree:true});
+  }
   function renderHubTabs(){
+    try{installReadOnlyForAccountant();}catch(_){}
     const old=document.getElementById('hubTabs');
     const h=hubOf(state.page),tabs=h?hubVisibleTabs(h):[];
     if(!h||tabs.length<2){old?.remove();return;}
@@ -842,11 +858,12 @@ async function ensureSupabaseLoaded(){
     /* تجميع القائمة فقط: لا حذف ولا تغيير مسار ولا تغيير في صلاحيات الظهور. أي بند غير مصنف يظهر خارج المجموعات */
     const vis=collapseHubs(visibleMenu());
     let saved={};try{saved=JSON.parse(localStorage.getItem('sanad_nav_groups')||'{}')||{};}catch(_){}
-    const groupOf=x=>{if(x[4])return x[4].group;for(const g of NAV_GROUPS)if(g.ids.includes(x[0]))return g.key;return null;};
+    const inGroup=(x,g)=>x[4]?x[4].group===g.key:g.ids.includes(x[0]);
+    const groupOf=x=>NAV_GROUPS.some(g=>inGroup(x,g))?1:null;
     const top=vis.filter(x=>!groupOf(x)&&x[0]!=='guide'),guide=vis.filter(x=>x[0]==='guide');
     const head=top.filter(x=>x[0]==='overview'),rest=top.filter(x=>x[0]!=='overview');
     const groupsHtml=NAV_GROUPS.map(g=>{
-      const items=vis.filter(x=>groupOf(x)===g.key);
+      const items=vis.filter(x=>inGroup(x,g));
       if(!items.length)return '';
       const hasCurrent=items.some(isCur);
       const open=hasCurrent||saved[g.key]===true;
@@ -1438,7 +1455,7 @@ async function ensureSupabaseLoaded(){
     const dn=id=>depts.find(d=>d.id===id)?.name||'—';
     const SHARED_RULE='مصروفات مشتركة';
     setPage('المصروفات',`
-      <div class="schedule-filters"><label>الشهر <input type="month" id="exMonth" value="${nowM}"></label></div>
+      ${isSec?'':`<div class="schedule-filters"><label>الشهر <input type="month" id="exMonth" value="${nowM}"></label></div>`}
       ${canAdd?`<section class="card"><h3>تسجيل مصروف</h3>
       <form id="exForm"><div class="form-grid">
         <div class="field"><label>التاريخ *</label><input name="entry_date" type="date" value="${today}" ${isSec?`min="${today}" max="${today}" readonly`:''} required></div>
@@ -1449,7 +1466,7 @@ async function ensureSupabaseLoaded(){
         <div class="field"><label>البيان / المورّد</label><input name="description" maxlength="200" placeholder="مثال: إيجار نوفمبر، شركة الكهرباء"></div>
       </div>${isSec?'<p class="muted small">تسجيل مصروف جديد فقط. التوزيع على الأقسام والتعديل والإلغاء من المدير الإداري.</p>':''}<p class="muted small">المصروف المشترك (إيجار، كهرباء، مياه، إنترنت...) يتوزع تلقائياً على الأقسام بالأوزان المسجلة في «التشغيل المتقدم» ويظهر في ربح كل قسم. مصروف القسم يُحسب على القسم مباشرة.</p>
       <button class="btn" type="submit">حفظ المصروف</button><div id="exMsg"></div></form></section>`:''}
-      <div id="exOut"><div class="empty">جارٍ التحميل…</div></div>`);
+      <div id="exOut">${isSec?'':'<div class="empty">جارٍ التحميل…</div>'}</div>`);
     const rpcAllocate=async id=>sb.rpc('sanad_allocate_expense_by_rule',{p_expense_entry_id:id,p_rule_name:SHARED_RULE});
     $('exForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),scope=f.get('scope'),amount=Number(f.get('amount'));
       if(!(amount>0)){msg($('exMsg'),'أدخل مبلغاً أكبر من صفر.');return;}
@@ -1464,6 +1481,7 @@ async function ensureSupabaseLoaded(){
       }
       btn.disabled=false;e.currentTarget.reset();msg($('exMsg'),'تم تسجيل المصروف'+(scope==='__shared'?' وتوزيعه على الأقسام.':'.'),'success');await load();});
     const load=async()=>{
+      if(isSec)return; /* السكرتارية: تسجيل فقط، بدون قائمة أو إجماليات */
       const month=$('exMonth').value||nowM,b=monthBoundsOf(month);$('exOut').innerHTML='<div class="empty">جارٍ التحميل…</div>';
       const [er,rr]=await Promise.all([
         sb.from('financial_entries').select('id,amount,category,description,department_id,entry_date,reversal_of,payment_method').eq('entry_type','expense').gte('entry_date',b.start).lt('entry_date',b.end).order('entry_date',{ascending:false}).limit(5000),
@@ -1488,7 +1506,7 @@ async function ensureSupabaseLoaded(){
       $('exOut').querySelectorAll('[data-alloc]').forEach(btn=>btn.addEventListener('click',async()=>{if(!confirm('توزيع هذا المصروف على الأقسام بالأوزان المسجلة؟'))return;btn.disabled=true;const r=await rpcAllocate(btn.dataset.alloc);if(r.error){alert('تعذر التوزيع: '+dbMsg(r.error));btn.disabled=false;return;}await load();}));
       $('exOut').querySelectorAll('[data-void]').forEach(btn=>btn.addEventListener('click',()=>voidFinancialEntry(btn.dataset.void,load)));
     };
-    $('exMonth').addEventListener('change',load);await load();
+    $('exMonth')?.addEventListener('change',load);await load();
   }
   async function departmentsPage(){
     if(!isRole('admin','secretary','receptionist','technical_manager','therapist')){setPage('الأقسام','<div class="notice error">غير مصرح لك بعرض ملفات الأقسام.</div>');return;}
@@ -3669,7 +3687,7 @@ async function ensureSupabaseLoaded(){
     loadWorkDetails();
   }
   async function packagesPage(){
-    if(!isRole('admin','secretary')){setPage('الباقات والتحصيل','<div class="notice error">إدارة الباقات والتحصيل متاحة للمدير الإداري والسكرتارية فقط.</div>');return;}
+    if(!isRole('admin','secretary','accountant')){setPage('الباقات والتحصيل','<div class="notice error">إدارة الباقات والتحصيل متاحة للمدير الإداري والسكرتارية والمحاسب (عرض فقط).</div>');return;}
     setPage('الباقات والتحصيل','<div class="empty">جارٍ تحميل الباقات…</div>','<button class="btn" id="addPackageBtn" type="button">+ إنشاء باقة جديدة</button>');
     $('addPackageBtn')?.addEventListener('click',packageForm);
     const {data,error}=await sb.from('sanad_package_summary').select('*').order('purchased_at',{ascending:false}).limit(3000);
@@ -4040,7 +4058,7 @@ async function ensureSupabaseLoaded(){
     });
   }
   async function financialClosingPage(){
-    if(!isAdmin()){setPage('الإقفال المالي','<div class="notice error">الإقفال المالي متاح للمدير الإداري فقط.</div>');return;}
+    if(!isRole('admin','accountant')){setPage('الإقفال المالي','<div class="notice error">الإقفال المالي متاح للمدير الإداري والمحاسب (عرض فقط).</div>');return;}
     const today=cairoDateString();
     const deptOptions=state.departments.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
     setPage('الإقفال المالي',`<p class="muted">معاينة إجمالي الإيرادات والمصروفات قبل إقفال اليوم. الإقفال يمنع إضافة حركات مالية جديدة إلى اليوم/القسم بعد اعتماده.</p>
@@ -4134,7 +4152,7 @@ async function ensureSupabaseLoaded(){
   }
 
   async function dailyFinancePage(){
-    if(!isRole('admin','secretary','receptionist')){setPage('حركة مالية اليوم','<div class="notice error">هذه الصفحة مخصصة للمدير الإداري والسكرتارية.</div>');return;}
+    if(!isRole('admin','secretary','receptionist','accountant')){setPage('حركة مالية اليوم','<div class="notice error">هذه الصفحة مخصصة للمدير الإداري والسكرتارية والمحاسب (عرض فقط).</div>');return;}
     const today=cairoDateString(),bounds=cairoDayBounds(today);
     setPage('حركة مالية اليوم','<div class="empty">جارٍ تحميل حركات اليوم…</div>','<button class="btn" id="addDailyFinance" type="button">+ تسجيل إيراد أو مصروف</button>');
     $('addDailyFinance')?.addEventListener('click',financeForm);
