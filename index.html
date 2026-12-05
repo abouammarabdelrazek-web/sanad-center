@@ -203,6 +203,9 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
 .navgrouphead:hover{background:#F1F8F9}.navarrow{display:inline-block;transition:transform .18s ease;transform:rotate(90deg)}.navgroup.open .navarrow{transform:rotate(0)}
 .navgroupbody[hidden]{display:none}.navgroupbody{border-right:2px solid #D6EBEE;margin-right:10px;padding-right:2px}
 @media(max-width:850px){.sidebar .navgrouphead{color:#8CE5DF}.sidebar .navgrouphead:hover{background:rgba(255,255,255,.08)}.sidebar .navgroupbody{border-right-color:rgba(255,255,255,.18)}}
+.hubtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0 0 10px;border-bottom:1px solid #E2EAF0}
+.hubtab{border:1px solid #D6E4EA;background:#fff;color:#405D70;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700}
+.hubtab:hover{background:#EAF7F7;color:#0E6973}.hubtab.active{background:#0E6973;border-color:#0E6973;color:#fff}
 </style>
 </head>
 <body>
@@ -478,6 +481,44 @@ async function ensureSupabaseLoaded(){
     {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','departments','staffAccess','audit','backup']},
     {key:'doctors',label:'الدكاترة',ids:['doctors','doctorHours','therapistWork']}
   ];
+  /* دمج البنود المتشابهة في الوظيفة: كل صفحة قديمة ما زالت موجودة بنفس المسار والحسابات، وتظهر كتبويب داخل الصفحة المدمجة (بنفس صلاحيات كل تبويب) */
+  const HUBS=[
+    {key:'hubReports',icon:'▥',label:'التقارير المالية والإدارية',group:'finance',tabs:['management','finances','accountantData','deptFinance']},
+    {key:'hubTreasury',icon:'ج.م',label:'الخزينة والإقفال اليومي',group:'finance',tabs:['dailyFinance','treasury','financialClosing']},
+    {key:'hubPayroll',icon:'ج.م',label:'المرتبات والأجور',group:'finance',tabs:['staffPayroll','therapistWork','deptPnl']},
+    {key:'hubCollect',icon:'▣',label:'الباقات والتحصيل',group:'finance',tabs:['packages','debts']},
+    {key:'hubStock',icon:'▣',label:'المخزون والموردون',group:'admin',tabs:['stock','suppliers']},
+    {key:'hubPatients',icon:'♙',label:'المرضى والمتابعة',group:'secretary',tabs:['patients','sharedPatients','followup','patientInsights']},
+    {key:'hubDoctors',icon:'⚕',label:'الأطباء وجداولهم',group:'doctors',tabs:['doctors','doctorHours','bulkSchedule','staffAccess']}
+  ];
+  const TAB_LABELS={};
+  function hubOf(id){return HUBS.find(h=>h.tabs.includes(id))||null;}
+  function hubVisibleTabs(h){const v=visibleMenu().map(x=>x[0]);return h.tabs.filter(t=>v.includes(t));}
+  /* يدمج بنود القائمة: لو الدور يرى تبويبين أو أكثر من نفس المجموعة يظهر بند واحد، وإلا يظهر البند كما هو */
+  function collapseHubs(list){
+    const out=[],done=new Set();
+    list.forEach(x=>{
+      const h=hubOf(x[0]);
+      if(!h){out.push(x);return;}
+      const tabs=hubVisibleTabs(h);
+      if(tabs.length<2){out.push(x);return;}
+      if(done.has(h.key))return;done.add(h.key);
+      const last=state.hubLast&&state.hubLast[h.key];
+      out.push([tabs.includes(last)?last:tabs[0],h.icon,h.label,x[3],h]);
+    });
+    return out;
+  }
+  function renderHubTabs(){
+    const old=document.getElementById('hubTabs');
+    const h=hubOf(state.page),tabs=h?hubVisibleTabs(h):[];
+    if(!h||tabs.length<2){old?.remove();return;}
+    state.hubLast=state.hubLast||{};state.hubLast[h.key]=state.page;
+    const names=Object.fromEntries(menu.map(m=>[m[0],m[2]]));
+    const html=tabs.map(t=>`<button class="hubtab ${t===state.page?'active':''}" type="button" data-hubtab="${t}">${esc(names[t]||t)}</button>`).join('');
+    let el=old;if(!el){el=document.createElement('div');el.id='hubTabs';el.className='hubtabs';$('sectionBody').parentNode.insertBefore(el,$('sectionBody'));}
+    el.innerHTML=html;
+    el.querySelectorAll('[data-hubtab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.hubtab==='departments')state.selectedDepartment=null;showPage(b.dataset.hubtab);}));
+  }
   function esc(v){return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   /* OPS-06: رسائل أخطاء عربية بدل نص Postgres الخام */
   function dbMsg(e){
@@ -792,20 +833,22 @@ async function ensureSupabaseLoaded(){
   }
   function renderNav(){
     const logoutEl=$('logoutBtn');
-    const navItem=([id,icon,originalLabel])=>{
+    const isCur=x=>x[4]?x[4].tabs.includes(state.page):x[0]===state.page;
+    const navItem=(x)=>{
+      const [id,icon,originalLabel]=x;
       const label=id==='overview'&&!isAdmin()?'الرئيسية':originalLabel;
-      return `<button class="navbtn ${state.page===id?'active':''}" data-page="${id}" type="button"><span class="navicon">${icon}</span><span>${label}</span></button>`;
+      return `<button class="navbtn ${isCur(x)?'active':''}" data-page="${id}" type="button"><span class="navicon">${icon}</span><span>${label}</span></button>`;
     };
     /* تجميع القائمة فقط: لا حذف ولا تغيير مسار ولا تغيير في صلاحيات الظهور. أي بند غير مصنف يظهر خارج المجموعات */
-    const vis=visibleMenu();
+    const vis=collapseHubs(visibleMenu());
     let saved={};try{saved=JSON.parse(localStorage.getItem('sanad_nav_groups')||'{}')||{};}catch(_){}
-    const groupOf=id=>{for(const g of NAV_GROUPS)if(g.ids.includes(id))return g.key;return null;};
-    const top=vis.filter(x=>!groupOf(x[0])&&x[0]!=='guide'),guide=vis.filter(x=>x[0]==='guide');
+    const groupOf=x=>{if(x[4])return x[4].group;for(const g of NAV_GROUPS)if(g.ids.includes(x[0]))return g.key;return null;};
+    const top=vis.filter(x=>!groupOf(x)&&x[0]!=='guide'),guide=vis.filter(x=>x[0]==='guide');
     const head=top.filter(x=>x[0]==='overview'),rest=top.filter(x=>x[0]!=='overview');
     const groupsHtml=NAV_GROUPS.map(g=>{
-      const items=vis.filter(x=>groupOf(x[0])===g.key);
+      const items=vis.filter(x=>groupOf(x)===g.key);
       if(!items.length)return '';
-      const hasCurrent=items.some(x=>x[0]===state.page);
+      const hasCurrent=items.some(isCur);
       const open=hasCurrent||saved[g.key]===true;
       return `<div class="navgroup ${open?'open':''}" data-group="${g.key}"><button class="navgrouphead" type="button" aria-expanded="${open}"><span>${g.label}</span><span class="navarrow" aria-hidden="true">▾</span></button><div class="navgroupbody" ${open?'':'hidden'}>${items.map(navItem).join('')}</div></div>`;
     }).join('');
@@ -1212,6 +1255,7 @@ async function ensureSupabaseLoaded(){
     state.page=page;
     try{history.replaceState(null,'','#page='+encodeURIComponent(page));}catch(_){}
     renderNav();
+    try{renderHubTabs();}catch(_){}
     // Render the selected section immediately; a slow statistics request must not
     // make the navigation appear unresponsive on mobile connections.
     try {
