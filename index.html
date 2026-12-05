@@ -450,6 +450,7 @@ async function ensureSupabaseLoaded(){
     ['therapistWork','◷','حساب عمل المعالجين',['admin','accountant','technical_manager']],
     ['stock','▣','المخزون',['admin','accountant','secretary','receptionist','technical_manager']],
     ['expenses','ج.م','المصروفات',['admin','accountant']],
+    ['suppliers','▣','الموردون والمشتريات',['admin','accountant']],
     ['deptPnl','ج.م','مرتبات الأطباء وربح الأقسام',['admin','accountant']],
     ['capacity','◔','الطاقة الاستيعابية',['admin','accountant']],
     ['audit','▤','سجل العمليات',['admin']],
@@ -1197,6 +1198,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='therapistWork') await therapistWorkPage();
       else if(page==='deptPnl') await departmentPnlPage();
       else if(page==='stock') await stockPage();
+      else if(page==='suppliers') await suppliersPage();
       else if(page==='expenses') await expensesPage();
       else if(page==='sharedPatients') await sharedPatientsPage();
       else if(page==='capacity') await capacityPage();
@@ -3186,6 +3188,58 @@ async function ensureSupabaseLoaded(){
     }
     $('stNew')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const row={name:String(f.get('name')).trim(),kind:f.get('kind'),unit:String(f.get('unit')||'قطعة').trim(),department_id:f.get('dept')||null,unit_cost:Number(f.get('cost')||0),min_qty:Number(f.get('min')||0),created_by:state.user.id};
       const r=await sb.from('inventory_items').insert(row);if(r.error){msg($('stNewMsg'),r.error.code==='23505'?'يوجد صنف بنفس الاسم والقسم.':'لم يتم الحفظ: '+dbMsg(r.error));return;}await stockPage();});
+  }
+  async function suppliersPage(){
+    if(!isRole('admin','accountant')){setPage('الموردون والمشتريات','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب.</div>');return;}
+    const isA=isRole('admin'),n=v=>Number(v||0),today=cairoDateString();
+    setPage('الموردون والمشتريات','<div class="empty">جارٍ التحميل…</div>');
+    const [pv,sp,it]=await Promise.all([sb.from('sanad_supplier_payables').select('*').order('invoice_date',{ascending:false}).limit(5000),sb.from('suppliers').select('id,name,phone,notes,is_active').order('name').limit(1000),sb.from('sanad_inventory_stock').select('item_id,name,unit,is_active').order('name').limit(2000)]);
+    if(pv.error||sp.error){setPage('الموردون والمشتريات','<div class="notice error">جداول الموردين لم تُنشأ بعد في قاعدة البيانات (تحتاج اعتماد ملف SQL): '+esc(dbMsg(pv.error||sp.error))+'</div>');return;}
+    const inv=(pv.data||[]).filter(x=>x.pay_status!=='void'),sups=sp.data||[],items=(it.error?[]:(it.data||[])).filter(x=>x.is_active!==false);
+    const open=inv.filter(x=>n(x.remaining)>0),overdue=open.filter(x=>x.is_overdue);
+    const bySup=new Map();open.forEach(x=>{const o=bySup.get(x.supplier_id)||{name:x.supplier_name,phone:x.supplier_phone,rem:0,cnt:0,od:0};o.rem+=n(x.remaining);o.cnt++;if(x.is_overdue)o.od+=n(x.remaining);bySup.set(x.supplier_id,o);});
+    const supOpts=sups.filter(s=>s.is_active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
+    const itemOpts='<option value="">بدون ربط بالمخزن</option>'+items.map(x=>'<option value="'+esc(x.item_id)+'">'+esc(x.name)+'</option>').join('');
+    const lineRow=()=>'<div class="form-grid supLine" style="border-bottom:1px dashed #ddd;margin-bottom:6px"><div class="field span-2"><label>البند *</label><input name="ld" maxlength="160"></div><div class="field"><label>الكمية</label><input name="lq" type="number" min="0.01" step="0.01" value="1"></div><div class="field"><label>سعر الوحدة</label><input name="lc" type="number" min="0" step="0.01" value="0"></div><div class="field span-2"><label>صنف المخزن (اختياري)</label><select name="li">'+itemOpts+'</select></div></div>';
+    const statusLab={unpaid:'غير مسدد',partial:'مسدد جزئيًا',paid:'مسدد'};
+    setPage('الموردون والمشتريات',`
+      <div class="stats">${stat('المستحق للموردين',money(open.reduce((a,x)=>a+n(x.remaining),0)),open.length+' فاتورة مفتوحة')}${stat('متأخر عن موعد السداد',money(overdue.reduce((a,x)=>a+n(x.remaining),0)),overdue.length+' فاتورة')}${stat('عدد الموردين',sups.length,'مسجلون')}</div>
+      ${overdue.length?'<div class="notice error"><b>فواتير متأخرة:</b> '+overdue.slice(0,6).map(x=>esc(x.supplier_name)+' ('+money(x.remaining)+')').join('، ')+'</div>':''}
+      <p class="muted small">هذه الشاشة تسجل فواتير الشراء وما تبقى على المركز للموردين. سداد الفاتورة يمكن أن يُسجَّل كمصروف واحد (اختياري). لا يتغير شيء في طريقة تسجيل شراء المخزن من شاشة المخزون. لا تسجل الشراء كمصروف من المخزون ومن سداد الفاتورة معًا حتى لا يتكرر.</p>
+      <h3>الرصيد المستحق لكل مورد</h3><div class="table-wrap"><table><thead><tr><th>المورد</th><th>الهاتف</th><th>فواتير مفتوحة</th><th>المتبقي</th><th>منه متأخر</th></tr></thead><tbody>${[...bySup.values()].sort((a,b)=>b.rem-a.rem).map(o=>'<tr><td>'+esc(o.name)+'</td><td>'+esc(o.phone||'—')+'</td><td>'+o.cnt+'</td><td><b>'+money(o.rem)+'</b></td><td>'+(o.od?'<span class="negative">'+money(o.od)+'</span>':'—')+'</td></tr>').join('')||'<tr><td colspan="5">لا يوجد مستحق للموردين.</td></tr>'}</tbody></table></div>
+      ${isA?`<section class="card"><h3>إضافة مورد</h3><form id="supNew"><div class="form-grid"><div class="field"><label>اسم المورد *</label><input name="name" required maxlength="120"></div><div class="field"><label>الهاتف</label><input name="phone" maxlength="30"></div><div class="field span-2"><label>ملاحظات</label><input name="notes" maxlength="200"></div></div><button class="btn" type="submit">إضافة المورد</button><div id="supNewMsg"></div></form></section>
+      <section class="card"><h3>فاتورة شراء جديدة</h3><form id="supInv"><div class="form-grid"><div class="field"><label>المورد *</label><select name="sid" required><option value="">اختر</option>${supOpts}</select></div><div class="field"><label>رقم الفاتورة</label><input name="no" maxlength="60"></div><div class="field"><label>تاريخ الفاتورة</label><input name="d" type="date" value="${today}"></div><div class="field"><label>موعد السداد</label><input name="due" type="date"></div><div class="field span-2"><label>ملاحظات</label><input name="notes" maxlength="200"></div></div><div id="supLines">${lineRow()}</div><button class="btn secondary" type="button" id="supAddLine">+ بند</button><div class="field" style="margin-top:8px"><label><input type="checkbox" name="recv"> أضف الكميات المرتبطة بأصناف المخزن إلى المخزن (بدون تسجيل مصروف)</label></div><button class="btn" type="submit">حفظ الفاتورة</button><div id="supInvMsg"></div></form></section>`:''}
+      <div id="supPayBox"></div>
+      <h3>الفواتير</h3><label class="muted small"><input type="checkbox" id="supOnlyOpen" checked> المفتوحة فقط</label>
+      <div id="supHost"><div class="table-wrap"><table><thead><tr><th>المورد</th><th>رقم</th><th>التاريخ</th><th>الاستحقاق</th><th>الإجمالي</th><th>المسدد</th><th>المتبقي</th><th>الحالة</th><th></th></tr></thead><tbody id="supRows"></tbody></table></div></div>
+      <div id="supDetail"></div>`);
+    const drawRows=()=>{const only=$('supOnlyOpen').checked;$('supRows').innerHTML=inv.filter(x=>!only||n(x.remaining)>0).map(x=>'<tr'+(x.is_overdue?' style="background:#FEF2F2"':'')+'><td>'+esc(x.supplier_name)+'</td><td>'+esc(x.invoice_number||'—')+'</td><td>'+esc(String(x.invoice_date).slice(0,10))+'</td><td>'+esc(x.due_date?String(x.due_date).slice(0,10):'—')+(x.is_overdue?' <span class="badge" style="background:#FEE2E2;color:#B91C1C">متأخر</span>':'')+'</td><td>'+money(x.total)+'</td><td>'+money(x.paid)+'</td><td><b>'+money(x.remaining)+'</b></td><td>'+(statusLab[x.pay_status]||x.pay_status)+'</td><td><button class="btn secondary" data-det="'+esc(x.invoice_id)+'" type="button">تفاصيل</button>'+(isA&&n(x.remaining)>0?' <button class="btn" data-pay="'+esc(x.invoice_id)+'" type="button">سداد</button>':'')+'</td></tr>').join('')||'<tr><td colspan="9">لا توجد فواتير.</td></tr>';};
+    drawRows();$('supOnlyOpen').addEventListener('change',drawRows);
+    $('supHost').addEventListener('click',async e=>{
+      const d=e.target.closest('[data-det]'),p=e.target.closest('[data-pay]');
+      if(d){const id=d.dataset.det,x=inv.find(z=>z.invoice_id===id);$('supDetail').innerHTML='<div class="empty">جارٍ التحميل…</div>';
+        const [ln,py]=await Promise.all([sb.from('purchase_invoice_lines').select('description,qty,unit_cost,line_total,inventory_movement_id').eq('invoice_id',id),sb.from('supplier_payments').select('amount,payment_date,payment_method,expense_entry_id,notes').eq('invoice_id',id).order('payment_date')]);
+        $('supDetail').innerHTML='<section class="card"><h3>فاتورة '+esc(x?.supplier_name||'')+' '+esc(x?.invoice_number||'')+'</h3><div class="table-wrap"><table><thead><tr><th>البند</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th>المخزن</th></tr></thead><tbody>'+((ln.data||[]).map(l=>'<tr><td>'+esc(l.description)+'</td><td>'+n(l.qty)+'</td><td>'+money(l.unit_cost)+'</td><td>'+money(l.line_total)+'</td><td>'+(l.inventory_movement_id?'أُضيف للمخزن':'—')+'</td></tr>').join('')||'<tr><td colspan="5">—</td></tr>')+'</tbody></table></div><h4>الدفعات</h4><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th>مصروف</th></tr></thead><tbody>'+((py.data||[]).map(r=>'<tr><td>'+esc(String(r.payment_date).slice(0,10))+'</td><td>'+money(r.amount)+'</td><td>'+esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',other:'أخرى'})[r.payment_method]||r.payment_method)+'</td><td>'+(r.expense_entry_id?'مسجل':'لا')+'</td></tr>').join('')||'<tr><td colspan="4">لا توجد دفعات.</td></tr>')+'</tbody></table></div>'+(isA&&x&&!n(x.paid)?'<button class="btn secondary" id="supVoid" type="button">إلغاء الفاتورة (لا دفعات عليها)</button>':'')+'</section>';
+        $('supVoid')?.addEventListener('click',async()=>{if(!confirm('إلغاء هذه الفاتورة؟ لن تظهر في المستحقات. الكميات المضافة للمخزن لا تتغير.'))return;const r=await sb.from('purchase_invoices').update({status:'void'}).eq('id',id);if(r.error){alert('تعذر الإلغاء: '+dbMsg(r.error));return;}suppliersPage();});
+      }
+      if(p){const id=p.dataset.pay,x=inv.find(z=>z.invoice_id===id);if(!x)return;
+        $('supPayBox').innerHTML='<section class="card"><h3>سداد فاتورة '+esc(x.supplier_name)+' '+esc(x.invoice_number||'')+'</h3><form id="supPay"><p>المتبقي: <b>'+money(x.remaining)+'</b></p><div class="form-grid"><div class="field"><label>المبلغ *</label><input name="amt" type="number" min="0.01" max="'+n(x.remaining)+'" step="0.01" value="'+n(x.remaining)+'" required></div><div class="field"><label>الطريقة</label><select name="m"><option value="cash">نقدي</option><option value="transfer">تحويل</option><option value="card">بطاقة</option><option value="other">أخرى</option></select></div><div class="field"><label>التاريخ</label><input name="d" type="date" value="'+today+'"></div><div class="field span-2"><label><input type="checkbox" name="book" checked> سجّل الدفعة كمصروف (مشتريات من موردين)</label></div><div class="field span-2"><label>ملاحظات</label><input name="notes" maxlength="200"></div></div><button class="btn" type="submit">تأكيد السداد</button> <button class="btn secondary" type="button" id="supPayX">إلغاء</button><div id="supPayMsg"></div></form></section>';
+        $('supPayBox').scrollIntoView({behavior:'smooth'});$('supPayX').addEventListener('click',()=>{$('supPayBox').innerHTML='';});
+        $('supPay').addEventListener('submit',async ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget),amt=Number(f.get('amt'));if(!(amt>0)||amt>n(x.remaining)+0.001){msg($('supPayMsg'),'المبلغ يجب أن يكون بين صفر والمتبقي.');return;}
+          const btn=ev.currentTarget.querySelector('button[type=submit]');btn.disabled=true;
+          const r=await sb.rpc('sanad_pay_purchase_invoice',{p_invoice_id:id,p_amount:amt,p_payment_method:String(f.get('m')),p_payment_date:f.get('d')||null,p_book_expense:!!f.get('book'),p_notes:String(f.get('notes')||'')||null});btn.disabled=false;
+          if(r.error){msg($('supPayMsg'),'لم يتم السداد: '+dbMsg(r.error));return;}await suppliersPage();});
+      }
+    });
+    $('supNew')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const r=await sb.from('suppliers').insert({name:String(f.get('name')).trim(),phone:String(f.get('phone')||'').trim()||null,notes:String(f.get('notes')||'').trim()||null,created_by:state.user.id});if(r.error){msg($('supNewMsg'),r.error.code==='23505'?'يوجد مورد بنفس الاسم.':'لم يتم الحفظ: '+dbMsg(r.error));return;}await suppliersPage();});
+    $('supAddLine')?.addEventListener('click',()=>{$('supLines').insertAdjacentHTML('beforeend',lineRow());});
+    $('supInv')?.addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form);
+      const lines=[...form.querySelectorAll('.supLine')].map(r=>({description:r.querySelector('[name=ld]').value.trim(),qty:Number(r.querySelector('[name=lq]').value),unit_cost:Number(r.querySelector('[name=lc]').value),inventory_item_id:r.querySelector('[name=li]').value||null})).filter(l=>l.description||l.unit_cost>0);
+      if(!f.get('sid')){msg($('supInvMsg'),'اختر المورد.');return;}
+      if(!lines.length||lines.some(l=>!l.description||!(l.qty>0)||!(l.unit_cost>=0))){msg($('supInvMsg'),'أكمل بيانات كل بند (الوصف والكمية والسعر).');return;}
+      const btn=form.querySelector('button[type=submit]');btn.disabled=true;
+      const r=await sb.rpc('sanad_create_purchase_invoice',{p_supplier_id:f.get('sid'),p_invoice_number:String(f.get('no')||'')||null,p_invoice_date:f.get('d')||null,p_due_date:f.get('due')||null,p_notes:String(f.get('notes')||'')||null,p_lines:lines,p_receive_stock:!!f.get('recv')});btn.disabled=false;
+      if(r.error){msg($('supInvMsg'),'لم يتم الحفظ: '+dbMsg(r.error));return;}await suppliersPage();});
   }
   async function departmentPnlPage(){
     if(!isRole('admin','accountant')){setPage('مرتبات الأطباء وربح الأقسام','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب.</div>');return;}
