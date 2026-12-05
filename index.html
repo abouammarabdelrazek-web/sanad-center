@@ -1360,7 +1360,7 @@ async function ensureSupabaseLoaded(){
         <div class="field"><label>البند *</label><select name="category" required><option value="">اختر البند</option>${expenseCategories.map(x=>'<option>'+esc(x)+'</option>').join('')}</select></div>
         <div class="field"><label>المبلغ بالجنيه *</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
         <div class="field"><label>يخص *</label><select name="scope" required><option value="__shared">مصروف مشترك (يوزع على الأقسام بالأوزان)</option>${depts.map(d=>'<option value="'+esc(d.id)+'">قسم: '+esc(d.name)+'</option>').join('')}<option value="__center">عام للمركز (بدون توزيع)</option></select></div>
-        <div class="field"><label>طريقة الدفع</label><select name="payment_method"><option value="cash">نقدي</option><option value="bank_transfer">تحويل</option><option value="card">بطاقة</option><option value="">غير محدد</option></select></div>
+        <div class="field"><label>طريقة الدفع</label><select name="payment_method"><option value="cash">نقدي</option><option value="transfer">تحويل</option><option value="card">بطاقة</option><option value="">غير محدد</option></select></div>
         <div class="field"><label>البيان / المورّد</label><input name="description" maxlength="200" placeholder="مثال: إيجار نوفمبر، شركة الكهرباء"></div>
       </div><p class="muted small">المصروف المشترك (إيجار، كهرباء، مياه، إنترنت...) يتوزع تلقائياً على الأقسام بالأوزان المسجلة في «التشغيل المتقدم» ويظهر في ربح كل قسم. مصروف القسم يُحسب على القسم مباشرة.</p>
       <button class="btn" type="submit">حفظ المصروف</button><div id="exMsg"></div></form></section>`:''}
