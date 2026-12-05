@@ -428,7 +428,7 @@ async function ensureSupabaseLoaded(){
   const $ = id => document.getElementById(id);
   const state = {user:null, profile:null, departments:[], managerDepartments:[], staff:[], page:'overview', patients:[], appointments:[], employees:[], therapists:[], finances:[], selectedDepartment:null, financeOffset:0, financeHasMore:false, financeYear:new Date().getFullYear(), financeMonth:new Date().getMonth(), managementDate:null, managementMonth:null, calendarDate:null};
   const roleNames = {admin:'مدير إداري', secretary:'سكرتارية', receptionist:'سكرتارية', accountant:'محاسب', technical_manager:'مدير قسم', therapist:'دكتور / معالج'};
-  const expenseCategories = ['إيجار','كهرباء ومياه','إنترنت واتصالات','أدوات ومستلزمات طبية','صيانة','نظافة وضيافة','مرتبات وأجور','تسويق وإعلانات','انتقالات ونقل','رسوم وتراخيص','مصروفات أخرى'];
+  const expenseCategories = ['إيجار','كهرباء ومياه','إنترنت واتصالات','أدوات ومستلزمات طبية','صيانة','نظافة وضيافة','مرتبات وأجور','تسويق وإعلانات','انتقالات ونقل','رسوم وتراخيص','مشتريات من موردين','سلف موظفين','مرتبات الإداريين','مصروفات أخرى'];
   const deptFallback = [
     ['pediatric_pt','العلاج الطبيعي للأطفال'],['sensory_integration','التكامل الحسي'],['skills','المهارات'],['occupational_therapy','العلاج الوظيفي'],['speech_therapy','التخاطب'],['therapeutic_nutrition','التغذية العلاجية'],['adult_male_pt','العلاج الطبيعي للكبار - رجال'],['adult_female_pt','العلاج الطبيعي للكبار - سيدات'],['hydrotherapy','العلاج المائي']
   ];
