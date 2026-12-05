@@ -206,6 +206,27 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
 .hubtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0 0 10px;border-bottom:1px solid #E2EAF0}
 .hubtab{border:1px solid #D6E4EA;background:#fff;color:#405D70;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700}
 .hubtab:hover{background:#EAF7F7;color:#0E6973}.hubtab.active{background:#0E6973;border-color:#0E6973;color:#fff}
+
+.navclose{display:none}
+@media(max-width:850px){
+ html,body{overflow-x:hidden;max-width:100vw}
+ .topbar{flex-wrap:wrap;row-gap:8px}
+ .top-actions{order:3;flex:1 1 100%;margin-inline-start:0;display:flex;flex-wrap:nowrap;min-width:0}
+ #gSearchWrap{flex:1 1 auto;min-width:0;width:100%}
+ #gSearch{flex:1 1 auto;width:auto!important;max-width:none!important;min-width:0}
+ #gQuick{flex:0 0 auto;max-width:42%}
+ #gResults{min-width:0!important;width:100%}
+ .layout,.main,.panel,.panel-head,.panel-body{min-width:0;max-width:100%}
+ .panel-head{flex-wrap:wrap;gap:8px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .notice,.card,.manager-card{max-width:100%;overflow-wrap:anywhere}
+ .table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .sidebar{top:0;z-index:41;padding-top:14px}
+ .nav-backdrop{inset:0;z-index:40}
+ .navclose{display:block;width:100%;margin:0 0 8px;padding:12px 14px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;border-radius:12px;font-weight:700}
+ .hubtabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}.hubtab{flex:0 0 auto;white-space:nowrap}
+}
+@media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.brand p{max-width:130px}.welcome{padding:18px}}
 </style>
 </head>
 <body>
@@ -869,13 +890,14 @@ async function ensureSupabaseLoaded(){
       const open=hasCurrent||saved[g.key]===true;
       return `<div class="navgroup ${open?'open':''}" data-group="${g.key}"><button class="navgrouphead" type="button" aria-expanded="${open}"><span>${g.label}</span><span class="navarrow" aria-hidden="true">▾</span></button><div class="navgroupbody" ${open?'':'hidden'}>${items.map(navItem).join('')}</div></div>`;
     }).join('');
-    $('sidebar').innerHTML=head.map(navItem).join('')+groupsHtml+rest.map(navItem).join('')+guide.map(navItem).join('');
+    $('sidebar').innerHTML='<button class="navclose" id="navCloseBtn" type="button" aria-label="إغلاق القائمة">✕ إغلاق القائمة</button>'+head.map(navItem).join('')+groupsHtml+rest.map(navItem).join('')+guide.map(navItem).join('');
     $('sidebar').querySelectorAll('.navgrouphead').forEach(h=>h.addEventListener('click',()=>{
       const box=h.parentElement,open=!box.classList.contains('open');
       box.classList.toggle('open',open);h.setAttribute('aria-expanded',String(open));box.querySelector('.navgroupbody').hidden=!open;
       let st={};try{st=JSON.parse(localStorage.getItem('sanad_nav_groups')||'{}')||{};}catch(_){}
       st[box.dataset.group]=open;try{localStorage.setItem('sanad_nav_groups',JSON.stringify(st));}catch(_){}
     }));
+    $('navCloseBtn')?.addEventListener('click',()=>{document.body.classList.remove('nav-open');$('mobileMenuBtn')?.setAttribute('aria-expanded','false');});
     if(logoutEl)$('sidebar').appendChild(logoutEl);
     try{installQuickTools();}catch(_){}
     $('sidebar').querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.remove('nav-open');$('mobileMenuBtn')?.setAttribute('aria-expanded','false');if(b.dataset.page==='departments')state.selectedDepartment=null;showPage(b.dataset.page);}));
