@@ -227,6 +227,8 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
  .hubtabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}.hubtab{flex:0 0 auto;white-space:nowrap}
 }
 @media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.brand p{max-width:130px}.welcome{padding:18px}}
+/* القائمة الجانبية على الديسكتوب: تمرير داخلي حتى لا تختفي بنودها السفلية بعد إضافة الأقسام */
+@media(min-width:851px){.sidebar{max-height:calc(100vh - 116px);overflow-y:auto;overscroll-behavior:contain}}
 </style>
 </head>
 <body>
@@ -496,11 +498,12 @@ async function ensureSupabaseLoaded(){
     ['exportPage','⬇','تصدير Excel',['admin','accountant']],
     ['guide','?','دليل الاستخدام',['admin','secretary','receptionist','accountant','technical_manager','therapist']]
   ];
+  /* ترتيب المجموعات كما طلبه المدير: الإدارة، المالية، الأقسام، السكرتارية. مجموعة الدكاترة أُلغيت وبنودها انتقلت للسكرتارية */
   const NAV_GROUPS=[
-    {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','expenses','suppliers','staffPayroll','deptPnl','deptFinance','exportPage']},
-    {key:'secretary',label:'السكرتارية',ids:['patients','appointments','bulkSchedule','followup','packages','expenses','sharedPatients','alerts']},
-    {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','departments','staffAccess','audit','backup']},
-    {key:'doctors',label:'الدكاترة',ids:['doctors','doctorHours','therapistWork']}
+    {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','staffAccess','audit','backup']},
+    {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','expenses','suppliers','staffPayroll','deptPnl','deptFinance','exportPage','therapistWork']},
+    {key:'departments',label:'الأقسام',ids:['departments'],depts:true},
+    {key:'secretary',label:'السكرتارية',ids:['patients','appointments','bulkSchedule','followup','packages','expenses','sharedPatients','alerts','doctors','doctorHours']}
   ];
   /* دمج البنود المتشابهة في الوظيفة: كل صفحة قديمة ما زالت موجودة بنفس المسار والحسابات، وتظهر كتبويب داخل الصفحة المدمجة (بنفس صلاحيات كل تبويب) */
   const HUBS=[
@@ -510,7 +513,7 @@ async function ensureSupabaseLoaded(){
     {key:'hubCollect',icon:'▣',label:'الباقات والتحصيل',group:'finance',tabs:['packages','debts']},
     {key:'hubStock',icon:'▣',label:'المخزون والموردون',group:'admin',tabs:['stock','suppliers']},
     {key:'hubPatients',icon:'♙',label:'المرضى والمتابعة',group:'secretary',tabs:['patients','sharedPatients','followup','patientInsights']},
-    {key:'hubDoctors',icon:'⚕',label:'الأطباء وجداولهم',group:'doctors',tabs:['doctors','doctorHours','bulkSchedule','staffAccess']}
+    {key:'hubDoctors',icon:'⚕',label:'الأطباء وجداولهم',group:'secretary',tabs:['doctors','doctorHours','bulkSchedule']}
   ];
   const TAB_LABELS={};
   function hubOf(id){return HUBS.find(h=>h.tabs.includes(id))||null;}
@@ -883,12 +886,15 @@ async function ensureSupabaseLoaded(){
     const groupOf=x=>NAV_GROUPS.some(g=>inGroup(x,g))?1:null;
     const top=vis.filter(x=>!groupOf(x)&&x[0]!=='guide'),guide=vis.filter(x=>x[0]==='guide');
     const head=top.filter(x=>x[0]==='overview'),rest=top.filter(x=>x[0]!=='overview');
+    /* مجموعة الأقسام: بند «كل الأقسام» ثم بند لكل قسم من قاعدة البيانات، والضغط على القسم يفتح صفحة القسم نفسه */
+    const deptNavItem=d=>`<button class="navbtn ${state.page==='departments'&&state.selectedDepartment===d.id?'active':''}" data-dept-nav="${esc(d.id)}" type="button"><span class="navicon">◈</span><span>${esc(d.name)}</span></button>`;
     const groupsHtml=NAV_GROUPS.map(g=>{
       const items=vis.filter(x=>inGroup(x,g));
       if(!items.length)return '';
-      const hasCurrent=items.some(isCur);
+      const body=items.map(x=>g.depts?navItem([x[0],x[1],'كل الأقسام',x[3]]):navItem(x)).join('')+(g.depts?allowedDepartments().map(deptNavItem).join(''):'');
+      const hasCurrent=items.some(isCur)||(g.depts&&state.page==='departments');
       const open=hasCurrent||saved[g.key]===true;
-      return `<div class="navgroup ${open?'open':''}" data-group="${g.key}"><button class="navgrouphead" type="button" aria-expanded="${open}"><span>${g.label}</span><span class="navarrow" aria-hidden="true">▾</span></button><div class="navgroupbody" ${open?'':'hidden'}>${items.map(navItem).join('')}</div></div>`;
+      return `<div class="navgroup ${open?'open':''}" data-group="${g.key}"><button class="navgrouphead" type="button" aria-expanded="${open}"><span>${g.label}</span><span class="navarrow" aria-hidden="true">▾</span></button><div class="navgroupbody" ${open?'':'hidden'}>${body}</div></div>`;
     }).join('');
     $('sidebar').innerHTML='<button class="navclose" id="navCloseBtn" type="button" aria-label="إغلاق القائمة">✕ إغلاق القائمة</button>'+head.map(navItem).join('')+groupsHtml+rest.map(navItem).join('')+guide.map(navItem).join('');
     $('sidebar').querySelectorAll('.navgrouphead').forEach(h=>h.addEventListener('click',()=>{
@@ -901,6 +907,7 @@ async function ensureSupabaseLoaded(){
     if(logoutEl)$('sidebar').appendChild(logoutEl);
     try{installQuickTools();}catch(_){}
     $('sidebar').querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.remove('nav-open');$('mobileMenuBtn')?.setAttribute('aria-expanded','false');if(b.dataset.page==='departments')state.selectedDepartment=null;showPage(b.dataset.page);}));
+    $('sidebar').querySelectorAll('[data-dept-nav]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.remove('nav-open');$('mobileMenuBtn')?.setAttribute('aria-expanded','false');state.selectedDepartment=b.dataset.deptNav;showPage('departments');}));
   }
   function setPage(title,body,actions=''){ $('sectionTitle').textContent=title;$('sectionBody').innerHTML=body;$('sectionActions').innerHTML=actions; }
   function stat(label,value,sub=''){return `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;}
