@@ -437,6 +437,7 @@ async function ensureSupabaseLoaded(){
     ['management','▥','لوحة الإدارة والتقارير',['admin']],
     ['patients','♙','المرضى',['admin','secretary','receptionist','technical_manager','therapist']],
     ['appointments','▦','المواعيد والجلسات',['admin','secretary','receptionist','technical_manager']],
+    ['doctorHours','◷','ساعات الأطباء والإجازات',['admin','secretary','receptionist','technical_manager']],
     ['bulkSchedule','▤','توزيع جدول دكتور',['admin','secretary','receptionist']],
     ['operations','⚙','التشغيل المتقدم',['admin']],
     ['followup','◎','متابعة المرضى',['admin','secretary','receptionist','technical_manager']],
@@ -786,6 +787,7 @@ async function ensureSupabaseLoaded(){
       return `<button class="navbtn ${state.page===id?'active':''}" data-page="${id}" type="button"><span class="navicon">${icon}</span><span>${label}</span></button>`;
     }).join('');
     if(logoutEl)$('sidebar').appendChild(logoutEl);
+    try{installQuickTools();}catch(_){}
     $('sidebar').querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.remove('nav-open');$('mobileMenuBtn')?.setAttribute('aria-expanded','false');if(b.dataset.page==='departments')state.selectedDepartment=null;showPage(b.dataset.page);}));
   }
   function setPage(title,body,actions=''){ $('sectionTitle').textContent=title;$('sectionBody').innerHTML=body;$('sectionActions').innerHTML=actions; }
@@ -1007,6 +1009,7 @@ async function ensureSupabaseLoaded(){
       const opening=String(settings.opening_time).slice(0,5),closing=String(settings.closing_time).slice(0,5),step=Number(settings.slot_interval_minutes||15);
       const toMinutes=t=>{const [h,m]=String(t).slice(0,5).split(':').map(Number);return h*60+m;};
       const startDay=new Date(cairoDayBounds(day).start);
+      const docAvail=await loadDoctorAvailability();
       const toDate=mins=>new Date(startDay.getTime()+mins*60000);
       const intervals=rows=>rows.map(x=>({start:new Date(x.appointment_at).getTime(),end:new Date(x.appointment_end_at||new Date(x.appointment_at).getTime()+Number(x.duration_minutes||45)*60000).getTime()}));
       const gapTotal=rows=>{const xs=intervals(rows).sort((a,b)=>a.start-b.start);let gap=0;for(let i=1;i<xs.length;i++)gap+=Math.max(0,(xs[i].start-xs[i-1].end)/60000);return gap;};
@@ -1022,6 +1025,7 @@ async function ensureSupabaseLoaded(){
               const start=toDate(minute),end=new Date(start.getTime()+Number(w.duration_minutes)*60000);
               const patientConflict=schedule.some(x=>x.patient_id===w.patient_id&&new Date(x.appointment_at)<end&&new Date(x.appointment_end_at||new Date(x.appointment_at).getTime()+Number(x.duration_minutes||45)*60000)>start);
               if(patientConflict)continue;
+              if(!doctorAvailableAt(docAvail,doctor.id,start,end).ok)continue;
               const doctorConflict=doctorRows.some(x=>new Date(x.appointment_at)<end&&new Date(x.appointment_end_at||new Date(x.appointment_at).getTime()+Number(x.duration_minutes||45)*60000)>start);
               if(doctorConflict)continue;
               const room=rooms.find(r=>(!r.department_id||r.department_id===w.department_id)&&!schedule.some(x=>x.room_id===r.id&&new Date(x.appointment_at)<end&&new Date(x.appointment_end_at||new Date(x.appointment_at).getTime()+Number(x.duration_minutes||45)*60000)>start));
@@ -1202,6 +1206,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='therapistWork') await therapistWorkPage();
       else if(page==='deptPnl') await departmentPnlPage();
       else if(page==='stock') await stockPage();
+      else if(page==='doctorHours') await doctorHoursPage();
       else if(page==='patientInsights') await patientInsightsPage();
       else if(page==='suppliers') await suppliersPage();
       else if(page==='staffPayroll') await staffPayrollPage();
@@ -2559,6 +2564,10 @@ async function ensureSupabaseLoaded(){
             return;
           }
         }
+        if(payload.therapist_id&&!['cancelled','no_show'].includes(payload.status)){
+          const av=await loadDoctorAvailability();const ok=doctorAvailableAt(av,payload.therapist_id,appointmentDate,appointmentEndDate);
+          if(!ok.ok){if(ok.reason==='leave'){msg(message,ok.text+'. اختر دكتورًا آخر أو يومًا آخر.');return;}if(!confirm(ok.text+'. هل تريد حجز الموعد رغم ذلك؟'))return;}
+        }
         if(!editId)payload.created_by=sessionData.session.user.id;
         let savedId=null;
         if(editId){
@@ -3360,6 +3369,88 @@ async function ensureSupabaseLoaded(){
     ['inFrom','inTo','inA','inB'].forEach(id=>$(id).addEventListener('change',render));
     $('inXls').addEventListener('click',()=>window._inExport&&window._inExport());
     render();
+  }
+  /* ===== ساعات عمل الأطباء والإجازات (يمنع عرض/حجز مواعيد وقت إجازة الدكتور أو خارج ساعاته) ===== */
+  const DOC_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  async function loadDoctorAvailability(){
+    try{
+      const [h,l]=await Promise.all([sb.from('sanad_doctor_hours').select('therapist_id,weekday,start_time,end_time,is_off').limit(5000),sb.from('sanad_doctor_leave').select('therapist_id,start_date,end_date,reason').gte('end_date',cairoDateString()).limit(5000)]);
+      if(h.error||l.error)return {hours:new Map(),leave:[],ok:false};
+      const hours=new Map();(h.data||[]).forEach(x=>{(hours.get(x.therapist_id)||hours.set(x.therapist_id,[]).get(x.therapist_id)).push(x);});
+      return {hours,leave:l.data||[],ok:true};
+    }catch(e){return {hours:new Map(),leave:[],ok:false};}
+  }
+  function doctorAvailableAt(av,therapistId,start,end){
+    if(!av||!av.ok||!therapistId)return {ok:true};
+    const fmt=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Africa/Cairo'});
+    const mins=d=>{const p=fmt.format(d).split(':');return (+p[0]%24)*60+ +p[1];};
+    const day=cairoDateString(start);
+    const lv=av.leave.find(x=>x.therapist_id===therapistId&&String(x.start_date).slice(0,10)<=day&&day<=String(x.end_date).slice(0,10));
+    if(lv)return {ok:false,reason:'leave',text:'الدكتور في إجازة'+(lv.reason?' ('+lv.reason+')':'')+' من '+String(lv.start_date).slice(0,10)+' إلى '+String(lv.end_date).slice(0,10)};
+    const rows=av.hours.get(therapistId);
+    if(!rows||!rows.length)return {ok:true};
+    const wd=new Date(day+'T12:00:00Z').getUTCDay();
+    const r=rows.find(x=>Number(x.weekday)===wd);
+    if(!r||r.is_off)return {ok:false,reason:'off',text:'يوم '+DOC_DAYS[wd]+' إجازة أسبوعية للدكتور'};
+    const s=String(r.start_time).slice(0,5).split(':'),e=String(r.end_time).slice(0,5).split(':');
+    const a=mins(start),b=mins(end)||24*60;
+    if(a<+s[0]*60+ +s[1]||b>+e[0]*60+ +e[1])return {ok:false,reason:'hours',text:'خارج ساعات عمل الدكتور يوم '+DOC_DAYS[wd]+' ('+String(r.start_time).slice(0,5)+' – '+String(r.end_time).slice(0,5)+')'};
+    return {ok:true};
+  }
+  async function doctorHoursPage(){
+    if(!isRole('admin','secretary','receptionist','technical_manager')){setPage('ساعات عمل الأطباء','<div class="notice error">غير مصرح لك بعرض هذه الصفحة.</div>');return;}
+    const canEdit=isRole('admin','secretary'),today=cairoDateString();
+    setPage('ساعات عمل الأطباء والإجازات','<div class="empty">جارٍ التحميل…</div>');
+    try{await refreshCalendarTherapists();}catch(e){setPage('ساعات عمل الأطباء والإجازات','<div class="notice error">'+esc(e.message)+'</div>');return;}
+    const docs=state.therapists||[];
+    const [h,l]=await Promise.all([sb.from('sanad_doctor_hours').select('*').limit(5000),sb.from('sanad_doctor_leave').select('*').gte('end_date',today).order('start_date').limit(2000)]);
+    if(h.error||l.error){setPage('ساعات عمل الأطباء والإجازات','<div class="notice error">جداول ساعات الأطباء لم تُنشأ بعد في قاعدة البيانات (تحتاج اعتماد ملف SQL): '+esc(dbMsg(h.error||l.error))+'</div>');return;}
+    const hrs=h.data||[],lvs=l.data||[],dn=id=>docs.find(d=>d.id===id)?.full_name||'—';
+    const sel=state.docHoursSel&&docs.some(d=>d.id===state.docHoursSel)?state.docHoursSel:docs[0]?.id;
+    const my=hrs.filter(x=>x.therapist_id===sel);
+    const rowFor=wd=>my.find(x=>Number(x.weekday)===wd);
+    setPage('ساعات عمل الأطباء والإجازات',`
+      <p class="muted small">الدكتور الذي لم تُسجَّل له ساعات يُعتبر متاحًا في أي وقت. بعد تسجيل ساعاته، يمنع النظام الحجز خارجها وفي الإجازات، ولا يقترح جدول الانتظار مواعيد في هذه الأوقات.</p>
+      <div class="schedule-filters"><label>الدكتور <select id="dhDoc">${docs.map(d=>'<option value="'+esc(d.id)+'" '+(d.id===sel?'selected':'')+'>'+esc(d.full_name)+'</option>').join('')}</select></label></div>
+      <section class="card"><h3>الساعات الأسبوعية</h3><form id="dhForm"><div class="table-wrap"><table><thead><tr><th>اليوم</th><th>إجازة</th><th>من</th><th>إلى</th></tr></thead><tbody>${DOC_DAYS.map((nm,wd)=>{const r=rowFor(wd);return '<tr><td>'+nm+'</td><td><input type="checkbox" name="off'+wd+'" '+(r?.is_off?'checked':'')+(canEdit?'':' disabled')+'></td><td><input type="time" name="s'+wd+'" value="'+esc(r&&!r.is_off?String(r.start_time).slice(0,5):'09:00')+'"'+(canEdit?'':' disabled')+'></td><td><input type="time" name="e'+wd+'" value="'+esc(r&&!r.is_off?String(r.end_time).slice(0,5):'17:00')+'"'+(canEdit?'':' disabled')+'></td></tr>';}).join('')}</tbody></table></div>
+      ${canEdit?'<label><input type="checkbox" name="clear"> لا تقيّد هذا الدكتور (حذف كل ساعاته)</label><br><button class="btn" type="submit">حفظ الساعات</button> ':''}<div id="dhMsg"></div></form></section>
+      <section class="card"><h3>الإجازات القادمة</h3>${canEdit?'<form id="lvForm" class="schedule-filters"><label>الدكتور<select name="doc">'+docs.map(d=>'<option value="'+esc(d.id)+'" '+(d.id===sel?'selected':'')+'>'+esc(d.full_name)+'</option>').join('')+'</select></label><label>من<input type="date" name="from" value="'+today+'" required></label><label>إلى<input type="date" name="to" value="'+today+'" required></label><label>السبب<input name="reason" maxlength="120"></label><button class="btn" type="submit">إضافة إجازة</button></form><div id="lvMsg"></div>':''}
+      <div class="table-wrap"><table><thead><tr><th>الدكتور</th><th>من</th><th>إلى</th><th>السبب</th>${canEdit?'<th></th>':''}</tr></thead><tbody>${lvs.map(x=>'<tr><td>'+esc(dn(x.therapist_id))+'</td><td>'+esc(String(x.start_date).slice(0,10))+'</td><td>'+esc(String(x.end_date).slice(0,10))+'</td><td>'+esc(x.reason||'—')+'</td>'+(canEdit?'<td><button class="btn secondary" data-del-lv="'+esc(x.id)+'" type="button">حذف</button></td>':'')+'</tr>').join('')||'<tr><td colspan="5">لا توجد إجازات قادمة.</td></tr>'}</tbody></table></div></section>`);
+    $('dhDoc').addEventListener('change',()=>{state.docHoursSel=$('dhDoc').value;doctorHoursPage();});
+    $('dhForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);
+      const del=await sb.from('sanad_doctor_hours').delete().eq('therapist_id',sel);if(del.error){msg($('dhMsg'),'لم يتم الحفظ: '+dbMsg(del.error));return;}
+      if(f.get('clear')){await doctorHoursPage();return;}
+      const rows=[];for(let wd=0;wd<7;wd++){const off=!!f.get('off'+wd),s=f.get('s'+wd),en=f.get('e'+wd);if(!off&&(!s||!en||en<=s)){msg($('dhMsg'),'راجع وقت '+DOC_DAYS[wd]+': النهاية يجب أن تكون بعد البداية.');return;}rows.push({therapist_id:sel,weekday:wd,start_time:off?'00:00':s,end_time:off?'00:01':en,is_off:off});}
+      const ins=await sb.from('sanad_doctor_hours').insert(rows);if(ins.error){msg($('dhMsg'),'لم يتم الحفظ: '+dbMsg(ins.error));return;}await doctorHoursPage();});
+    $('lvForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);if(f.get('to')<f.get('from')){msg($('lvMsg'),'تاريخ النهاية قبل البداية.');return;}
+      const r=await sb.from('sanad_doctor_leave').insert({therapist_id:f.get('doc'),start_date:f.get('from'),end_date:f.get('to'),reason:String(f.get('reason')||'').trim()||null,created_by:state.user.id});if(r.error){msg($('lvMsg'),'لم يتم الحفظ: '+dbMsg(r.error));return;}
+      const cnt=await sb.from('sanad_calendar_appointments').select('id',{count:'exact',head:true}).eq('therapist_id',f.get('doc')).eq('status','scheduled').gte('appointment_at',cairoDayBounds(f.get('from')).start).lt('appointment_at',cairoDayBounds(addDays(f.get('to'),1)).start);
+      if(!cnt.error&&cnt.count)alert('تنبيه: يوجد '+cnt.count+' موعد مجدول لهذا الدكتور خلال فترة الإجازة. لم يتم تغييرها، راجعها وانقلها.');
+      await doctorHoursPage();});
+    $('sectionBody').querySelectorAll('[data-del-lv]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('حذف هذه الإجازة؟'))return;const r=await sb.from('sanad_doctor_leave').delete().eq('id',b.dataset.delLv);if(r.error){alert('تعذر الحذف: '+dbMsg(r.error));return;}await doctorHoursPage();}));
+  }
+  /* ===== بحث عام وإضافة سريعة في الشريط العلوي ===== */
+  function installQuickTools(){
+    const role=state.profile?.role,host=document.querySelector('.top-actions');
+    if(!host||!role||role==='accountant'||document.getElementById('gSearchWrap'))return;
+    const canAddP=['admin','secretary'].includes(role),canAddA=['admin','secretary','receptionist'].includes(role);
+    const wrap=document.createElement('div');wrap.id='gSearchWrap';wrap.style.cssText='position:relative;display:flex;gap:6px;align-items:center';
+    wrap.innerHTML='<input id="gSearch" type="search" autocomplete="off" placeholder="بحث عن مريض: الاسم أو الهاتف أو الكود" style="width:230px;max-width:46vw;padding:7px 10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:13px"><div id="gResults" hidden style="position:absolute;top:100%;right:0;z-index:50;background:#fff;border:1px solid #cbd5e1;border-radius:10px;min-width:280px;max-height:320px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.15)"></div>'+((canAddP||canAddA)?'<select id="gQuick" style="padding:7px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:13px"><option value="">＋ إضافة سريعة</option>'+(canAddP?'<option value="patient">مريض جديد</option>':'')+(canAddA?'<option value="appt">موعد جديد</option>':'')+'</select>':'');
+    host.insertBefore(wrap,host.firstChild);
+    const box=wrap.querySelector('#gResults'),inp=wrap.querySelector('#gSearch');let timer=null,seq=0;
+    const close=()=>{box.hidden=true;};
+    inp.addEventListener('input',()=>{clearTimeout(timer);const q=inp.value.trim();if(q.length<2){close();return;}timer=setTimeout(async()=>{
+      const my=++seq,safe=q.replace(/[,()*%\\]/g,' ').trim();if(!safe)return;
+      let qb=sb.from('patients').select('id,file_number,full_name,phone,is_active').limit(8);
+      qb=/^\d+$/.test(safe)?qb.or('phone.ilike.*'+safe+'*,file_number.eq.'+safe+',full_name.ilike.*'+safe+'*'):qb.or('full_name.ilike.*'+safe+'*,phone.ilike.*'+safe+'*');
+      const r=await qb;if(my!==seq)return;
+      box.hidden=false;
+      if(r.error){box.innerHTML='<div style="padding:10px" class="muted small">تعذر البحث: '+esc(dbMsg(r.error))+'</div>';return;}
+      box.innerHTML=(r.data||[]).map(p=>'<button type="button" data-gp="'+esc(p.id)+'" style="display:block;width:100%;text-align:right;padding:9px 12px;border:0;border-bottom:1px solid #eef2f6;background:#fff;cursor:pointer;font:inherit;font-size:13px"><b>'+esc(p.full_name)+'</b> <span class="muted small">#'+esc(p.file_number??'—')+' · '+esc(p.phone||'بدون هاتف')+(p.is_active===false?' · غير نشط':'')+'</span></button>').join('')||'<div style="padding:10px" class="muted small">لا توجد نتائج.</div>';},250);});
+    box.addEventListener('click',e=>{const b=e.target.closest('[data-gp]');if(!b)return;close();inp.value='';patientFilePage(b.dataset.gp);});
+    document.addEventListener('click',e=>{if(!wrap.contains(e.target))close();});
+    inp.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+    wrap.querySelector('#gQuick')?.addEventListener('change',e=>{const v=e.target.value;e.target.value='';if(v==='patient')patientForm();else if(v==='appt')appointmentForm();});
   }
   async function departmentPnlPage(){
     if(!isRole('admin','accountant')){setPage('مرتبات الأطباء وربح الأقسام','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب.</div>');return;}
