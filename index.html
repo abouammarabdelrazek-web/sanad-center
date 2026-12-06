@@ -476,7 +476,7 @@ async function ensureSupabaseLoaded(){
     ['management','▥','لوحة الإدارة والتقارير',['admin']],
     ['patients','♙','المرضى',['admin','secretary','technical_manager','therapist']],
     ['appointments','▦','المواعيد والجلسات',['admin','secretary','technical_manager']],
-    ['collect','ج.م','تحصيل اليوم',['admin','secretary']],
+    ['collect','ج.م','التحصيل',['admin','secretary']],
     ['doctorHours','◷','ساعات الأطباء والإجازات',['admin','secretary','technical_manager']],
     ['bulkSchedule','▤','توزيع جدول دكتور',['admin','secretary']],
     ['operations','⚙','التشغيل المتقدم',['admin']],
@@ -887,7 +887,7 @@ async function ensureSupabaseLoaded(){
     $('welcomeSub').textContent=state.profile.role==='secretary'?'مساحة عمل السكرتارية — المهام اليومية فقط.':state.profile.role==='technical_manager'?'مساحة عمل المدير الفني — الأقسام المسندة فقط.':state.profile.role==='therapist'?'مساحة عمل المعالج — القسم أو الأقسام المسندة فقط.':state.profile.role==='accountant'?'مساحة عمل المحاسب — البيانات المالية والتقارير.': 'لديك صلاحية إدارة المركز بالكامل.';
     renderNav();
     const hashPage=(/[#&]page=([a-zA-Z0-9_-]+)/.exec(location.hash)||[])[1];
-    await showPage(hashPage||'overview');
+    await showPage(hashPage||(state.profile.role==='secretary'?'collect':'overview'));
   }
   function renderNav(){
     const logoutEl=$('logoutBtn');
@@ -1393,8 +1393,8 @@ async function ensureSupabaseLoaded(){
       $('retrySectionBtn')?.addEventListener('click', () => showPage(page));
     }
     const statsHost=$('stats');
-    if(state.profile?.role==='admin'){
-      // The admin dashboard owns its KPI cards; hide the legacy header stats to avoid duplicates.
+    if(state.profile?.role==='admin' || page==='collect'){
+      // The admin dashboard and the collection screen own their own figures; hide the legacy header stats.
       statsHost.innerHTML='';
       statsHost.style.display='none';
     }else{
@@ -1526,6 +1526,11 @@ async function ensureSupabaseLoaded(){
     };
     $('spMonth').addEventListener('change',load);$('spDept').addEventListener('change',load);await load();
   }
+  /* مصروف: نفس الشكل المحاسبي في كل الشاشات (شاشة المصروفات وشاشة التحصيل) */
+  function expensePayloadFrom(f){
+    const scope=f.get('scope')||'__center';
+    return {entry_type:'expense',amount:Number(f.get('amount')),entry_date:new Date(new Date(cairoDayBounds(f.get('entry_date')).start).getTime()+12*60*60*1000).toISOString(),category:f.get('category'),department_id:(scope==='__shared'||scope==='__center')?null:scope,payment_method:f.get('payment_method')||null,description:f.get('description')||null,created_by:state.user.id};
+  }
   async function expensesPage(){
     if(!isRole('admin','accountant','secretary')){setPage('المصروفات','<div class="notice error">هذه الصفحة متاحة للمدير الإداري والمحاسب والسكرتارية.</div>');return;}
     const canEdit=isRole('admin'),isSec=isRole('secretary'),canAdd=isRole('admin','secretary'),depts=state.departments||[],nowM=cairoDateString().slice(0,7),today=cairoDateString();
@@ -1549,7 +1554,7 @@ async function ensureSupabaseLoaded(){
       if(!(amount>0)){msg($('exMsg'),'أدخل مبلغاً أكبر من صفر.');return;}
       if(!confirm('تسجيل مصروف '+money(amount)+' ('+f.get('category')+') '+(scope==='__shared'?'ويوزع على الأقسام بالأوزان؟':scope==='__center'?'عام للمركز بدون توزيع؟':'على قسم '+dn(scope)+'؟')))return;
       const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;
-      const payload={entry_type:'expense',amount,entry_date:new Date(new Date(cairoDayBounds(f.get('entry_date')).start).getTime()+12*60*60*1000).toISOString(),category:f.get('category'),department_id:(scope==='__shared'||scope==='__center')?null:scope,payment_method:f.get('payment_method')||null,description:f.get('description')||null,created_by:state.user.id};
+      const payload=expensePayloadFrom(f);
       const ins=await sb.from('financial_entries').insert(payload).select('id').maybeSingle();
       if(ins.error){btn.disabled=false;msg($('exMsg'),'لم يتم الحفظ: '+dbMsg(ins.error));return;}
       if(scope==='__shared'){
@@ -4288,31 +4293,37 @@ async function ensureSupabaseLoaded(){
     const text=['تقرير آخر اليوم',waDateLong(day),'الدكاترة: '+rows.length,'جلسات مكتملة: '+total.completed,'ساعات العمل: '+dayReportHours(total.minutes).toFixed(2),'اعتذارات: '+total.cancelled].join('\n');
     await waDialog({title:'تقرير آخر اليوم',text,recipients:[],hint:'الصورة جاهزة للمشاركة.',images});
   }
-  /* ===== تحصيل اليوم: شاشة واحدة لجلسات اليوم ومبالغها ===== */
-  const collectCss='<style>.col-list{display:flex;flex-direction:column;gap:6px}.col-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e3ebe9;border-radius:12px;padding:10px 12px}.col-row.off{background:#f6f7f7;opacity:.72}.col-who{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px}.col-who b{font-size:15px}.col-who small{color:#5b7370;font-size:12px;line-height:1.7}.col-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:left;white-space:nowrap}.col-amt{font-weight:700;font-size:15px}.col-side .btn{padding:7px 12px}</style>';
+  /* ===== التحصيل: شاشة السكرتيرة الواحدة (جلسات + فلوس المرضى + مصروفات) ===== */
+  const collectCss='<style>.col-list{display:flex;flex-direction:column;gap:6px}.col-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e3ebe9;border-radius:12px;padding:10px 12px}.col-row.off{background:#f6f7f7;opacity:.72}.col-who{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px}.col-who b{font-size:15px}.col-who small{color:#5b7370;font-size:12px;line-height:1.7}.col-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:left;white-space:nowrap}.col-amt{font-weight:700;font-size:15px}.col-side .btn{padding:7px 12px}.cmoney{background:#0f3f3a;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 10px}.cmoney-row{display:flex;gap:8px;justify-content:space-between;text-align:center}.cmoney-row>div{flex:1;min-width:0}.cmoney-row small{display:block;font-size:11px;opacity:.8;margin-bottom:2px}.cmoney-row b{font-size:17px;white-space:nowrap}.cmoney-methods{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18);font-size:12px;opacity:.95}.ctabs{display:flex;gap:6px;margin:0 0 10px;background:#eef4f3;border-radius:12px;padding:4px}.ctabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 4px;font-size:13px;color:#3d5754;cursor:pointer}.ctabs button.on{background:#fff;color:#0f3f3a;font-weight:700;box-shadow:0 1px 3px rgba(15,63,58,.12)}.csearch{width:100%;padding:11px 12px;border:1px solid #cfdcda;border-radius:11px;margin-bottom:10px;font-size:14px}</style>';
   function collectDue(a){
     if(a.appointment_type==='assessment')return Number(a.assessment_price||0);
     if(a.package_id)return 0;
     return Number(a.session_price??0);
   }
   function collectIsPackage(a){return a.appointment_type!=='assessment'&&!!a.package_id;}
+  function collectAdd(map,code,amount){const k=String(code||'');map[k]=Math.round(((map[k]||0)+Number(amount||0))*100)/100;}
+  function collectSum(map){return Math.round(Object.values(map).reduce((a,b)=>a+Number(b||0),0)*100)/100;}
   async function collectPage(){
-    if(!isRole('admin','secretary')){setPage('تحصيل اليوم','<div class="notice error">هذه الشاشة متاحة للمدير الإداري والسكرتارية.</div>');return;}
+    if(!isRole('admin','secretary')){setPage('التحصيل','<div class="notice error">هذه الشاشة متاحة للمدير الإداري والسكرتارية.</div>');return;}
     const day=state.collectDate||cairoDateString();
     state.collectDate=day;
+    const tab=['sessions','money','expenses'].includes(state.collectTab)?state.collectTab:'sessions';
     let bounds;
-    try{bounds=cairoDayBounds(day);}catch(e){setPage('تحصيل اليوم','<div class="notice error">'+esc(e.message)+'</div>');return;}
+    try{bounds=cairoDayBounds(day);}catch(e){setPage('التحصيل','<div class="notice error">'+esc(e.message)+'</div>');return;}
     const flash=state.collectFlash||'';state.collectFlash='';
-    setPage('تحصيل اليوم','<div class="empty">جارٍ تحميل جلسات اليوم…</div>');
+    setPage('التحصيل','<div class="empty">جارٍ تحميل يوم التحصيل…</div>');
     try{await refreshCalendarTherapists();}catch(e){}
-    const [ar,rr]=await Promise.all([
+    const [ar,rr,pr,er]=await Promise.all([
       sb.from('sanad_calendar_appointments').select('id,patient_id,therapist_id,appointment_at,status,appointment_type,package_id,session_price,assessment_price,collected_amount,payment_method,patients(full_name)').gte('appointment_at',bounds.start).lt('appointment_at',bounds.end).order('appointment_at',{ascending:true}).limit(2000),
-      sb.from('patient_account_receipts').select('id,calendar_appointment_id,amount,payment_method,payment_date,patient_id').gte('payment_date',bounds.start).lt('payment_date',bounds.end).limit(5000)
+      sb.from('patient_account_receipts').select('id,calendar_appointment_id,amount,payment_method,payment_date,patient_id').gte('payment_date',bounds.start).lt('payment_date',bounds.end).limit(5000),
+      sb.from('package_payments').select('id,patient_id,package_id,amount,payment_method,payment_date,voided_at').gte('payment_date',bounds.start).lt('payment_date',bounds.end).limit(3000),
+      sb.from('financial_entries').select('id,amount,category,description,payment_method,entry_date,department_id,reversal_of').eq('entry_type','expense').gte('entry_date',bounds.start).lt('entry_date',bounds.end).order('entry_date',{ascending:false}).limit(2000)
     ]);
-    if(ar.error){setPage('تحصيل اليوم','<div class="notice error">تعذر تحميل مواعيد اليوم: '+esc(dbMsg(ar.error))+'</div>');return;}
+    if(ar.error){setPage('التحصيل','<div class="notice error">تعذر تحميل مواعيد اليوم: '+esc(dbMsg(ar.error))+'</div>');return;}
     const appts=ar.data||[];
-    const receiptsError=!!rr.error;
-    const receipts=rr.data||[];
+    const receiptsError=!!rr.error,receipts=rr.data||[];
+    const pkgPays=pr.error?[]:(pr.data||[]).filter(x=>!x.voided_at);
+    const expenses=er.error?[]:(er.data||[]);
     const ids=new Set(appts.map(a=>a.id));
     const rcByAppt=new Map();
     receipts.forEach(x=>{if(x.calendar_appointment_id&&ids.has(x.calendar_appointment_id)&&!rcByAppt.has(x.calendar_appointment_id))rcByAppt.set(x.calendar_appointment_id,x);});
@@ -4321,18 +4332,19 @@ async function ensureSupabaseLoaded(){
       const due=collectDue(a),collected=Number(a.collected_amount||0);
       return {a,due,collected,rc:rcByAppt.get(a.id)||null,time:cairoTime(new Date(a.appointment_at)),patient:a.patients?.full_name||'—',doctor:a.therapist_id?staffName(a.therapist_id):'غير محدد',isPackage:collectIsPackage(a)};
     });
-    const byMethod={};
-    const addM=(code,kind,amt)=>{const k=String(code||'');byMethod[k]??={session:0,other:0};byMethod[k][kind]+=Number(amt||0);};
-    let sessionTotal=0,otherTotal=0,dueOpen=0,waiting=0,closed=0;
+    const inBy={},outBy={};
+    receipts.forEach(x=>collectAdd(inBy,x.payment_method,x.amount));
+    pkgPays.forEach(x=>collectAdd(inBy,x.payment_method,x.amount));
+    expenses.forEach(x=>collectAdd(outBy,x.payment_method,x.amount));
+    const totalIn=collectSum(inBy),totalOut=collectSum(outBy),net=Math.round((totalIn-totalOut)*100)/100;
+    const methodCodes=[...new Set([...PAY_METHOD_CODES,...Object.keys(inBy),...Object.keys(outBy)].filter(Boolean))];
+    let dueOpen=0,waiting=0;
     rows.forEach(r=>{
-      if(r.a.status==='completed'&&r.collected>0){addM(r.a.payment_method,'session',r.collected);sessionTotal+=r.collected;}
       if(r.a.status==='completed'&&r.collected<=0&&r.due>0)dueOpen+=r.due;
       if(r.a.status==='scheduled'){dueOpen+=Math.max(0,r.due);waiting++;}
-      if(r.a.status==='cancelled'||r.a.status==='no_show')closed++;
     });
-    otherPay.forEach(x=>{addM(x.payment_method,'other',x.amount);otherTotal+=Number(x.amount||0);});
-    const methodCodes=[...new Set([...PAY_METHOD_CODES,...Object.keys(byMethod).filter(Boolean)])];
-    const methodTable=`<div class="col-list">${methodCodes.map(c=>{const v=byMethod[c]||{session:0,other:0};return `<div class="col-row"><div class="col-who"><b>${esc(payMethodLabel(c))}</b><small>جلسات اليوم ${money(v.session)} · مدفوعات أخرى ${money(v.other)}</small></div><div class="col-side"><span class="col-amt">${money(v.session+v.other)}</span></div></div>`;}).join('')}<div class="col-row"><div class="col-who"><b>الإجمالي</b><small>جلسات اليوم ${money(sessionTotal)} · مدفوعات أخرى ${money(otherTotal)}</small></div><div class="col-side"><span class="col-amt">${money(sessionTotal+otherTotal)}</span></div></div></div>`;
+    const moneyBar=`<div class="cmoney"><div class="cmoney-row"><div><small>داخل</small><b>${money(totalIn)}</b></div><div><small>خارج</small><b>${money(totalOut)}</b></div><div><small>الصافي</small><b>${money(net)}</b></div></div><div class="cmoney-methods">${methodCodes.map(c=>`<span>${esc(payMethodLabel(c))}: ${money((inBy[c]||0)-(outBy[c]||0))}</span>`).join('')}</div></div>`;
+    const tabsBar=`<div class="ctabs" role="tablist"><button type="button" data-ctab="sessions" class="${tab==='sessions'?'on':''}">الجلسات (${rows.length})</button><button type="button" data-ctab="money" class="${tab==='money'?'on':''}">فلوس المرضى</button><button type="button" data-ctab="expenses" class="${tab==='expenses'?'on':''}">المصروفات</button></div>`;
     const rowHtml=r=>{
       const a=r.a,off=a.status==='cancelled'||a.status==='no_show';
       const meta=[r.time,r.doctor,a.appointment_type==='assessment'?'كشف':'جلسة',r.isPackage?'على باقة':''].filter(Boolean).join(' · ');
@@ -4351,23 +4363,94 @@ async function ensureSupabaseLoaded(){
       }
       return `<div class="col-row ${off?'off':''}"><div class="col-who"><b>${esc(r.patient)}</b><small>${esc(meta)}</small></div><div class="col-side">${side}</div></div>`;
     };
+    let tabBody='';
+    if(tab==='sessions'){
+      tabBody=`<p class="muted small" style="margin:0 0 8px">جلسات اليوم بترتيب الوقت. «إتمام وتحصيل» بيسجل المبلغ وطريقة الدفع ويقفل الجلسة في خطوة واحدة، والزرار بيختفي بعدها.</p>
+        ${waiting?`<div class="notice" style="margin:0 0 8px">لسه ${waiting} جلسة مجدولة، ومستحق عليهم ${money(dueOpen)}.</div>`:''}
+        ${receiptsError?'<div class="notice error" style="margin:0 0 8px">سجل الإيصالات مش متاح للقراءة من الحساب ده، فوقت التسجيل هيظهر ناقص.</div>':''}
+        ${rows.length?`<div class="col-list">${rows.map(rowHtml).join('')}</div>`:'<div class="empty">لا توجد مواعيد في اليوم المختار.</div>'}
+        ${otherPay.length?`<h4 style="margin:16px 0 8px">مدفوعات أخرى اليوم (${otherPay.length})</h4><div class="col-list">${otherPay.map(x=>`<div class="col-row"><div class="col-who"><b>${money(x.amount)}</b><small>${esc(payMethodLabel(x.payment_method))}${x.payment_date?' · '+esc(cairoTime(new Date(x.payment_date))):''}</small></div><div class="col-side"><small class="muted">${x.calendar_appointment_id?'جلسة من يوم آخر':'سداد مديونية'}</small></div></div>`).join('')}</div>`:''}`;
+    }
+    let debtors=null,debtError='';
+    if(tab==='money'){
+      const dl=await loadDebtList();
+      if(dl.error)debtError=dl.error;else debtors=dl.list||[];
+      tabBody=`<input class="csearch" id="collectSearch" type="search" placeholder="ابحث بالاسم أو الهاتف أو رقم الملف…" aria-label="بحث المرضى">
+        ${debtError?`<div class="notice error">تعذر تحميل المديونيات: ${esc(debtError)}</div>`:''}
+        ${debtors&&debtors.length?`<div class="col-list" id="collectDebtors">${debtors.map(x=>`<div class="col-row" data-debt-row data-search="${esc((x.name+' '+(x.file||'')+' '+(x.phone||'')).toLocaleLowerCase('ar'))}"><div class="col-who"><b>${esc(x.name)}</b><small>${esc(x.file||'—')}${x.phone?' · '+esc(x.phone):''}${x.days===null?' · لم يسدد أبدًا':' · آخر سداد قبل '+x.days+' يوم'}</small></div><div class="col-side"><span class="col-amt">${money(x.bal)}</span><button class="btn secondary" type="button" data-debt-pay="${esc(x.id)}" data-debt-name="${esc(x.name)}" data-debt-bal="${x.bal}">سداد</button></div></div>`).join('')}</div>`:(debtors?'<div class="empty">لا توجد مديونيات مستحقة.</div>':'')}
+        <div class="toolbar" style="margin-top:12px"><button class="btn secondary" type="button" id="collectPackages">الباقات والتحصيل</button></div>`;
+    }
+    if(tab==='expenses'){
+      const isSec=isRole('secretary'),depts=state.departments||[],today=cairoDateString(),entryDay=isSec?today:day;
+      const exList=expenses.length?`<div class="col-list">${expenses.map(x=>`<div class="col-row"><div class="col-who"><b>${esc(x.category||'—')}</b><small>${esc(x.description||'بدون بيان')}${x.department_id?' · '+esc(deptName(x.department_id)):' · عام للمركز'}</small></div><div class="col-side"><span class="col-amt">${money(x.amount)}</span><small class="muted">${esc(payMethodLabel(x.payment_method))}${x.entry_date?' · '+esc(cairoTime(new Date(x.entry_date))):''}</small></div></div>`).join('')}</div><p class="muted small" style="margin:8px 0 0">الإجمالي الخارج في اليوم: ${money(totalOut)}. تعديل أو إلغاء مصروف من شاشة «المصروفات».</p>`:'<div class="empty">لا توجد مصروفات مسجلة في اليوم المختار.</div>';
+      tabBody=`<section class="card" style="margin:0 0 12px"><h3 style="margin-top:0">تسجيل مصروف</h3>
+        <form id="cexForm"><div class="form-grid">
+          <div class="field"><label>البند *</label><select name="category" required><option value="">اختر البند</option>${expenseCategories.map(x=>'<option>'+esc(x)+'</option>').join('')}</select></div>
+          <div class="field"><label>المبلغ بالجنيه *</label><input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal"></div>
+          <div class="field"><label>يخص *</label><select name="scope" required>${depts.map(d=>'<option value="'+esc(d.id)+'">قسم: '+esc(d.name)+'</option>').join('')}<option value="__center" selected>عام للمركز</option></select></div>
+          <div class="field"><label>طريقة الدفع</label><select name="payment_method"><option value="cash">نقدي</option><option value="transfer">تحويل</option><option value="wallet">محفظة إلكترونية</option><option value="card">بطاقة</option><option value="">غير محدد</option></select></div>
+          <div class="field span-2"><label>البيان / المورّد</label><input name="description" maxlength="200" placeholder="مثال: إيجار نوفمبر، شركة الكهرباء"></div>
+        </div>
+        <input type="hidden" name="entry_date" value="${esc(entryDay)}">
+        ${isSec&&day!==today?'<div class="notice">السكرتيرة تسجل مصروف النهاردة بس. غيّر اليوم لـ«اليوم» لو عايز تسجل عليه.</div>':''}
+        <button class="btn" type="submit">حفظ المصروف</button><div id="cexMsg"></div></form></section>
+        <h4 style="margin:16px 0 8px">مصروفات اليوم</h4>${exList}`;
+    }
     const body=`
       ${flash?`<div class="notice">${esc(flash)}</div>`:''}
-      <p class="muted small">جلسات اليوم بترتيب الوقت. «إتمام وتحصيل» بيسجل المبلغ وطريقة الدفع ويقفل الجلسة في خطوة واحدة. الجلسة اللي اتقفلت بيظهر مكان الزرار المبلغ وطريقته، فمفيش تحصيل مرتين لنفس الجلسة.</p>
       <div class="schedule-filters"><label>اليوم <input type="date" id="collectDate" value="${esc(day)}"></label><button class="btn ghost" type="button" id="collectToday">اليوم</button></div>
-      <div class="stats">${stat('جلسات اليوم',rows.length,'مجدولة ومكتملة وملغاة')}${stat('متحصّل',money(sessionTotal),'من جلسات اليوم')}${stat('غير محصّل',money(dueOpen),'مستحق على جلسات لم تُحصّل')}${stat('مدفوعات أخرى',money(otherTotal),'سداد مديونية أو جلسة من يوم آخر')}</div>
-      <h4 style="margin:16px 0 8px">إجمالي اليوم حسب طريقة الدفع</h4>
-      ${methodTable}
-      ${receiptsError?'<div class="notice error" style="margin-top:10px">سجل الإيصالات مش متاح للقراءة من الحساب ده، فوقت التسجيل وقائمة «مدفوعات أخرى» هتظهر ناقصة. المبالغ المسجلة على المواعيد نفسها ظاهرة.</div>':''}
-      <h4 style="margin:18px 0 8px">الجلسات (${rows.length})</h4>
-      ${rows.length?`<div class="col-list">${rows.map(rowHtml).join('')}</div>`:'<div class="empty">لا توجد مواعيد في اليوم المختار.</div>'}
-      ${otherPay.length?`<h4 style="margin:18px 0 8px">مدفوعات أخرى اليوم (${otherPay.length})</h4><div class="col-list">${otherPay.map(x=>`<div class="col-row"><div class="col-who"><b>${money(x.amount)}</b><small>${esc(payMethodLabel(x.payment_method))}${x.payment_date?' · '+esc(cairoTime(new Date(x.payment_date))):''}</small></div><div class="col-side"><small class="muted">${x.calendar_appointment_id?'جلسة من يوم آخر':'سداد مديونية'}</small></div></div>`).join('')}</div>`:''}
+      ${moneyBar}
+      ${tabsBar}
+      ${tabBody}
       ${collectCss}`;
-    setPage('تحصيل اليوم',body,'<button class="btn secondary" id="collectDebt" type="button">سداد مديونية</button>');
+    setPage('التحصيل',body,'<button class="btn secondary" id="collectDebt" type="button">سداد مديونية</button>');
     $('collectDate').addEventListener('change',e=>{state.collectDate=e.target.value||cairoDateString();collectPage();});
     $('collectToday').addEventListener('click',()=>{state.collectDate=cairoDateString();collectPage();});
-    $('collectDebt').addEventListener('click',()=>showPage('debts'));
+    $('collectDebt').addEventListener('click',()=>{state.collectTab='money';collectPage();});
+    $('sectionBody').querySelectorAll('[data-ctab]').forEach(b=>b.addEventListener('click',()=>{state.collectTab=b.dataset.ctab;collectPage();}));
     $('sectionBody').querySelectorAll('[data-collect]').forEach(b=>b.addEventListener('click',()=>collectSession(b.dataset.collect)));
+    $('sectionBody').querySelectorAll('[data-debt-pay]').forEach(b=>b.addEventListener('click',()=>collectDebtSheet(b.dataset.debtPay,b.dataset.debtName,Number(b.dataset.debtBal))));
+    $('collectPackages')?.addEventListener('click',()=>showPage('packages'));
+    $('collectSearch')?.addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase('ar');document.querySelectorAll('#collectDebtors [data-debt-row]').forEach(el=>{el.hidden=!!q&&!String(el.dataset.search||'').includes(q);});});
+    $('cexForm')?.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const f=new FormData(e.currentTarget),amount=Number(f.get('amount')),scope=f.get('scope')||'__center';
+      if(!(amount>0)){msg($('cexMsg'),'أدخل مبلغًا أكبر من صفر.');return;}
+      const where=scope==='__center'?'عام للمركز بدون توزيع':'على قسم '+deptName(scope);
+      if(!confirm('تسجيل مصروف '+money(amount)+' ('+f.get('category')+') '+where+'؟'))return;
+      const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;
+      const ins=await sb.from('financial_entries').insert(expensePayloadFrom(f)).select('id').maybeSingle();
+      btn.disabled=false;
+      if(ins.error){msg($('cexMsg'),'لم يتم الحفظ: '+dbMsg(ins.error));return;}
+      state.collectFlash='تم تسجيل مصروف '+money(amount)+' ('+f.get('category')+').';
+      await collectPage();
+    });
+  }
+  async function collectDebtSheet(patientId,patientName,balance){
+    if(!isRole('admin','secretary'))return;
+    const v=await askForm({
+      title:'سداد مديونية',
+      intro:'المريض: '+patientName+' · المستحق: '+money(balance),
+      submitLabel:'تسجيل السداد',
+      fields:[
+        {name:'amount',label:'المبلغ المسدد (ج.م)',value:String(balance),required:true},
+        {name:'method',label:'طريقة الدفع',type:'select',options:[['','اختر الطريقة…'],...PAY_METHODS]},
+        {name:'notes',label:'ملاحظات (اختياري)',type:'textarea',value:''}
+      ],
+      validate:vals=>{
+        const amt=Number(vals.amount);
+        if(!Number.isFinite(amt)||amt<=0)return 'أدخل مبلغًا أكبر من صفر.';
+        if(amt>balance)return 'المبلغ أكبر من المستحق ('+money(balance)+').';
+        if(!PAY_METHOD_CODES.includes(vals.method))return 'اختر طريقة الدفع.';
+        return '';
+      }
+    });
+    if(!v)return;
+    const amount=Number(v.amount);
+    const res=await postDebtPayment(patientId,amount,v.method,new Date().toISOString(),String(v.notes||'').trim());
+    if(res.error){alert('تعذر تسجيل السداد: '+dbMsg(res.error));return;}
+    state.collectFlash='تم تسجيل سداد '+money(amount)+' من '+patientName+' ('+payMethodLabel(v.method)+').';
+    await collectPage();
   }
   async function collectSession(id){
     if(!isRole('admin','secretary'))return;
@@ -5229,6 +5312,9 @@ async function ensureSupabaseLoaded(){
     $('debtXlsx').addEventListener('click',()=>{const dn=id=>state.departments.find(d=>d.id===id)?.name||'';const rows=[['اسم المريض','رقم الملف','الهاتف','الأقسام','إجمالي المستحق','المسدد','الرصيد','آخر سداد','أيام منذ آخر سداد']].concat(list.map(x=>[x.name,x.file,x.phone,x.depts.map(dn).join('، '),x.charges,x.paid,x.bal,x.last?cairoLocalInput(new Date(x.last)).slice(0,10):'لم يسدد',x.days===null?'':x.days]));downloadXlsx('sanad-debts-'+cairoDateString()+'.xlsx','المديونيات',rows);});
     render();
   }
+  async function postDebtPayment(patientId,amount,method,paymentDate,notes){
+    return await sb.rpc('sanad_record_patient_debt_payment',{p_patient_id:patientId,p_amount:amount,p_payment_method:method,p_payment_date:paymentDate,p_notes:notes||null});
+  }
   function patientDebtPaymentForm(patientId,patientName,balance){
     if(!isRole('admin','secretary'))return;
     const isSecretary=isRole('secretary');
@@ -5253,7 +5339,7 @@ async function ensureSupabaseLoaded(){
         paymentDate=parsedDate.toISOString();
       }
       const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
-      const result=await sb.rpc('sanad_record_patient_debt_payment',{p_patient_id:patientId,p_amount:amount,p_payment_method:method,p_payment_date:paymentDate,p_notes:String(fd.get('notes')||'').trim()||null});
+      const result=await postDebtPayment(patientId,amount,method,paymentDate,String(fd.get('notes')||'').trim());
       submit.disabled=false;
       if(result.error){msg($('debtPaymentMessage'),'تعذر تسجيل السداد: '+dbMsg(result.error));return;}
       const receiptId=typeof result.data==='string'?result.data:(Array.isArray(result.data)?result.data[0]:null);
