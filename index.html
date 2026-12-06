@@ -2101,10 +2101,27 @@ async function ensureSupabaseLoaded(){
     if(Number.isNaN(d.getTime()))return cairoDateString();
     return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
   }
-  function cairoTime(v){
+  function cairoHourMin(v){
     const d=v instanceof Date?v:new Date(v);
-    if(Number.isNaN(d.getTime()))return 'وقت غير محدد';
-    return d.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'});
+    if(Number.isNaN(d.getTime()))return null;
+    try{
+      const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);
+      const h=Number((parts.find(x=>x.type==='hour')||{}).value);
+      const m=(parts.find(x=>x.type==='minute')||{}).value||'00';
+      if(!Number.isFinite(h))return null;
+      return {h:h,m:String(m).padStart(2,'0')};
+    }catch(_){
+      const off=d.getTime()+2*3600*1000;
+      const t=new Date(off);
+      return {h:t.getUTCHours(),m:String(t.getUTCMinutes()).padStart(2,'0')};
+    }
+  }
+  /* 12 ساعة: 00:30 ← 12:30 ص، 12:00 ← 12:00 م، 13:00 ← 01:00 م */
+  function cairoTime(v){
+    const hm=cairoHourMin(v);
+    if(!hm)return 'وقت غير محدد';
+    const h12=hm.h%12===0?12:hm.h%12;
+    return String(h12).padStart(2,'0')+':'+hm.m+' '+(hm.h<12?'ص':'م');
   }
   /* جدول الأسبوع لكل دكتور: الأيام أعمدة (من السبت) والوقت صفوف، والموعد كتلة بطول مدته */
   const WG_HOUR_PX=96;
@@ -2715,7 +2732,7 @@ async function ensureSupabaseLoaded(){
   function waEscXml(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
   function waClipText(v,n){const t=String(v==null?'':v);return t.length>n?t.slice(0,n-1)+'…':t;}
   function waCountLabel(n){return n===1?'موعد واحد':n===2?'موعدان':n<=10?n+' مواعيد':n+' موعدًا';}
-  function waClock24(date){try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(date));}catch(_){return cairoTime(new Date(date));}}
+  function waClock24(date){const hm=cairoHourMin(date);if(!hm)return cairoTime(date);return String(hm.h).padStart(2,'0')+':'+hm.m;}
   function waScheduleSize(img){
     const secs=img.sections||[];
     let h=150+48+64;
