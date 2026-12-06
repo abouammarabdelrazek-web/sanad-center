@@ -2730,82 +2730,185 @@ async function ensureSupabaseLoaded(){
   }
   /* صورة الجدول: SVG ثم رسمها على canvas — النص العربي بيتشكل صح لأن المتصفح هو اللي بيرسمه */
   function waEscXml(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-  function waClipText(v,n){const t=String(v==null?'':v);return t.length>n?t.slice(0,n-1)+'…':t;}
   function waCountLabel(n){return n===1?'موعد واحد':n===2?'موعدان':n<=10?n+' مواعيد':n+' موعدًا';}
   function waClock24(date){const hm=cairoHourMin(date);if(!hm)return cairoTime(date);return String(hm.h).padStart(2,'0')+':'+hm.m;}
-  function waScheduleSize(img){
-    const secs=img.sections||[];
-    let h=150+48+64;
-    secs.forEach(x=>{h+=(x.title?42:0)+((x.rows||[]).length)*46;});
-    return {W:1200,H:h};
+  /* صورة الجدول: SVG ثم رسمها على canvas — النص العربي بيتشكل صح لأن المتصفح هو اللي بيرسمه.
+     مفيش أي قص للنص: عرض الأعمدة بيتقاس من أوسع خلية، ولو مش مكفي بيتقسم النص سطرين ويكبر الصف.
+     التصدير JPEG بعرض 1200 بكسل على خلفية بيضاء — PNG بخلفية شفافة بيتعرض فاضي في واتساب.
+     واليوم الطويل بيتقسم صفحات بعنوان «صفحة ١ من ٢» بدل صورة طويلة أوي. */
+  const WA_IMG_W=1200,WA_IMG_MAXH=2400,WA_IMG_Q=0.92,WA_PAD=44,WA_HEAD=150,WA_TH=48;
+  const WA_FONT="'Noto Sans Arabic','Tahoma','Segoe UI',Arial,sans-serif";
+  let waCtx=null;
+  function waMeasure(text,size,weight){
+    if(!waCtx){const c=document.createElement('canvas');waCtx=c.getContext('2d');}
+    waCtx.font=(weight?weight+' ':'')+size+'px '+WA_FONT;
+    return waCtx.measureText(String(text==null?'':text)).width;
   }
-  function waScheduleSvg(img){
-    const secs=img.sections||[];
-    const size=waScheduleSize(img),W=size.W,H=size.H,PAD=44,HEAD=150,TH=48,RH=46;
-    const FONT="'Noto Sans Arabic','Tahoma','Segoe UI',Arial,sans-serif";
-    const cols=[{x:1160,k:'time',t:'الوقت',max:14},{x:1000,k:'patient',t:'الاسم',max:24},{x:740,k:'dept',t:'القسم',max:24},{x:460,k:'duration',t:'المدة',max:6},{x:380,k:'room',t:'الغرفة',max:16}];
-    const hd=img.header||{};
-    let o='';
-    o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#ffffff"/>';
-    o+='<rect x="0" y="0" width="'+W+'" height="'+HEAD+'" fill="#0f5c56"/>';
-    o+='<text x="'+(W-PAD)+'" y="54" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="28" font-weight="700" fill="#ffffff">مركز سند للعلاج الطبيعي والتأهيل</text>';
-    o+='<text x="'+(W-PAD)+'" y="94" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="26" fill="#e8f2f0">'+waEscXml(hd.title||'')+'</text>';
-    o+='<text x="'+(W-PAD)+'" y="126" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="20" fill="#cfe3df">'+waEscXml(hd.date||'')+'</text>';
-    o+='<rect x="0" y="'+HEAD+'" width="'+W+'" height="'+TH+'" fill="#eef4f3"/>';
-    cols.forEach(c=>{o+='<text x="'+c.x+'" y="'+(HEAD+32)+'" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="19" font-weight="700" fill="#0f5c56">'+c.t+'</text>';});
-    let y=HEAD+TH,total=0;
-    secs.forEach(sec=>{
-      if(sec.title){
-        o+='<rect x="0" y="'+y+'" width="'+W+'" height="42" fill="#dcebe8"/>';
-        o+='<text x="'+(W-PAD)+'" y="'+(y+29)+'" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="21" font-weight="700" fill="#0f5c56">'+waEscXml(sec.title)+'</text>';
-        y+=42;
+  /* تقسيم النص على سطور بعرض العمود — مفيش «…» خالص */
+  function waWrap(text,size,weight,maxW){
+    const t=String(text==null?'':text);
+    if(!t)return [''];
+    if(maxW<=0)return [t];
+    if(waMeasure(t,size,weight)<=maxW)return [t];
+    const words=t.split(/\s+/).filter(Boolean);
+    const lines=[];let cur='';
+    words.forEach(w=>{
+      const cand=cur?cur+' '+w:w;
+      if(!cur||waMeasure(cand,size,weight)<=maxW){cur=cand;return;}
+      lines.push(cur);cur=w;
+    });
+    if(cur)lines.push(cur);
+    const out=[];
+    lines.forEach(l=>{
+      if(waMeasure(l,size,weight)<=maxW){out.push(l);return;}
+      let buf='';
+      for(const ch of l){
+        if(buf&&waMeasure(buf+ch,size,weight)>maxW){out.push(buf);buf=ch;}
+        else buf+=ch;
       }
-      (sec.rows||[]).forEach((r,i)=>{
-        if(i%2)o+='<rect x="0" y="'+y+'" width="'+W+'" height="'+RH+'" fill="#f8fbfa"/>';
-        o+='<line x1="0" y1="'+(y+RH)+'" x2="'+W+'" y2="'+(y+RH)+'" stroke="#e3ebe9" stroke-width="1"/>';
-        cols.forEach(c=>{o+='<text x="'+c.x+'" y="'+(y+30)+'" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="19" fill="#12312e">'+waEscXml(waClipText(r[c.k],c.max))+'</text>';});
-        y+=RH;total++;
+      if(buf)out.push(buf);
+    });
+    return out.length?out:[''];
+  }
+  const WA_COLS=[{k:'time',t:'الوقت',min:140,max:230},{k:'patient',t:'الاسم',min:170,max:360},{k:'dept',t:'القسم',min:190,max:430},{k:'duration',t:'المدة',min:60,max:100},{k:'room',t:'الغرفة',min:84,max:200}];
+  /* عرض كل عمود من أوسع خلية فيه ومن عنوانه — ولو المجموع أكبر من الصفحة ينقص بالنسب لحد الأدنى */
+  function waColWidths(secs){
+    const rows=[];
+    (secs||[]).forEach(s=>(s.rows||[]).forEach(r=>rows.push(r)));
+    const widths=WA_COLS.map(c=>{
+      let need=waMeasure(c.t,19,700);
+      rows.forEach(r=>{const w=waMeasure(r[c.k],19,0);if(w>need)need=w;});
+      return Math.min(Math.max(need+14,c.min),c.max);
+    });
+    const gap=22,avail=WA_IMG_W-2*WA_PAD-gap*(WA_COLS.length-1);
+    const total=widths.reduce((a,b)=>a+b,0);
+    if(total>avail){
+      let excess=total-avail,guard=0;
+      while(excess>0.5&&guard++<40){
+        const flex=widths.map((w,i)=>i).filter(i=>w>WA_COLS[i].min+0.5);
+        if(!flex.length)break;
+        const share=excess/flex.length;
+        flex.forEach(i=>{const d=Math.min(share,widths[i]-WA_COLS[i].min);widths[i]-=d;excess-=d;});
+      }
+    }else if(total<avail&&total>0){
+      const extra=avail-total;
+      widths.forEach((w,i)=>{widths[i]=w+extra*w/total;});
+    }
+    return widths;
+  }
+  function waRowLines(row,widths){
+    return WA_COLS.map((c,i)=>waWrap(row[c.k],19,0,widths[i]-14));
+  }
+  function waRowHeight(row,widths){
+    return Math.max.apply(null,waRowLines(row,widths).map(l=>l.length))*26+20;
+  }
+  function waTitleLines(title){return waWrap(title,21,700,WA_IMG_W-2*WA_PAD);}
+  function waTitleH(title){return title?waTitleLines(title).length*28+14:0;}
+  /* تقسيم اليوم صفحات: عنوان القسم يفضل مع أول صفوفه، ولو القسم أطول من صفحة بيكمل بعنوان «(تابع)» */
+  function waSchedulePages(img,widths){
+    const pages=[];let cur=[],used=0;
+    const avail=WA_IMG_MAXH-(WA_HEAD+WA_TH+64);
+    const close=()=>{if(cur.length){pages.push(cur);cur=[];used=0;}};
+    (img.sections||[]).forEach(sec=>{
+      let block={title:sec.title||'',rows:[]};
+      cur.push(block);used+=waTitleH(block.title);
+      (sec.rows||[]).forEach(r=>{
+        const h=waRowHeight(r,widths);
+        if(used+h>avail&&block.rows.length){
+          close();
+          block={title:String(sec.title||'').split(' — ')[0]+' (تابع)',rows:[]};
+          cur.push(block);used+=waTitleH(block.title);
+        }
+        block.rows.push(r);used+=h;
       });
     });
-    o+='<text x="'+(W-PAD)+'" y="'+(H-24)+'" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="18" fill="#4a6b67">عدد المواعيد: '+total+'</text>';
-    o+='<text x="'+PAD+'" y="'+(H-24)+'" text-anchor="end" direction="rtl" font-family="'+FONT+'" font-size="16" fill="#8aa5a1">مركز سند — نظام إدارة المركز</text>';
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+o+'</svg>';
+    close();
+    return pages.length?pages:[[]];
   }
-  async function waScheduleBlob(img){
-    const size=waScheduleSize(img);
-    const svg=waScheduleSvg(img);
-    const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+  function waScheduleSvg(img,page,pageNo,pageCount,widths){
+    const blocks=page||[];
+    const gap=22;
+    const xs=[];let x=WA_IMG_W-WA_PAD;
+    widths.forEach(w=>{xs.push(x);x-=w+gap;});
+    let H=WA_HEAD+WA_TH+64;
+    blocks.forEach(b=>{H+=waTitleH(b.title);b.rows.forEach(r=>{H+=waRowHeight(r,widths);});});
+    const hd=img.header||{};
+    let o='';
+    o+='<rect x="0" y="0" width="'+WA_IMG_W+'" height="'+H+'" fill="#ffffff"/>';
+    o+='<rect x="0" y="0" width="'+WA_IMG_W+'" height="'+WA_HEAD+'" fill="#0f5c56"/>';
+    o+='<text x="'+(WA_IMG_W-WA_PAD)+'" y="54" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="28" font-weight="700" fill="#ffffff">مركز سند للعلاج الطبيعي والتأهيل</text>';
+    o+='<text x="'+(WA_IMG_W-WA_PAD)+'" y="94" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="26" fill="#e8f2f0">'+waEscXml(hd.title||'')+'</text>';
+    o+='<text x="'+(WA_IMG_W-WA_PAD)+'" y="126" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="20" fill="#cfe3df">'+waEscXml(hd.date||'')+'</text>';
+    o+='<rect x="0" y="'+WA_HEAD+'" width="'+WA_IMG_W+'" height="'+WA_TH+'" fill="#eef4f3"/>';
+    WA_COLS.forEach((c,i)=>{o+='<text x="'+xs[i]+'" y="'+(WA_HEAD+32)+'" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="19" font-weight="700" fill="#0f5c56">'+c.t+'</text>';});
+    let y=WA_HEAD+WA_TH,total=0;
+    blocks.forEach(block=>{
+      if(block.title){
+        const tl=waTitleLines(block.title),bh=waTitleH(block.title);
+        o+='<rect x="0" y="'+y+'" width="'+WA_IMG_W+'" height="'+bh+'" fill="#dcebe8"/>';
+        tl.forEach((line,li)=>{o+='<text x="'+(WA_IMG_W-WA_PAD)+'" y="'+(y+29+li*28)+'" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="21" font-weight="700" fill="#0f5c56">'+waEscXml(line)+'</text>';});
+        y+=bh;
+      }
+      block.rows.forEach((r,i)=>{
+        const rh=waRowHeight(r,widths),lines=waRowLines(r,widths);
+        if(i%2)o+='<rect x="0" y="'+y+'" width="'+WA_IMG_W+'" height="'+rh+'" fill="#f8fbfa"/>';
+        o+='<line x1="0" y1="'+(y+rh)+'" x2="'+WA_IMG_W+'" y2="'+(y+rh)+'" stroke="#e3ebe9" stroke-width="1"/>';
+        lines.forEach((cell,ci)=>{
+          cell.forEach((line,li)=>{o+='<text x="'+xs[ci]+'" y="'+(y+28+li*26)+'" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="19" fill="#12312e">'+waEscXml(line)+'</text>';});
+        });
+        y+=rh;total++;
+      });
+    });
+    o+='<text x="'+(WA_IMG_W-WA_PAD)+'" y="'+(H-24)+'" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="18" fill="#4a6b67">عدد المواعيد: '+total+(pageCount>1?' — صفحة '+pageNo+' من '+pageCount:'')+'</text>';
+    o+='<text x="'+WA_PAD+'" y="'+(H-24)+'" text-anchor="end" direction="rtl" font-family="'+WA_FONT+'" font-size="16" fill="#8aa5a1">مركز سند — نظام إدارة المركز</text>';
+    const HH=Math.round(H);
+    return {H:HH,svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+WA_IMG_W+'" height="'+HH+'" viewBox="0 0 '+WA_IMG_W+' '+HH+'">'+o+'</svg>'};
+  }
+  async function waScheduleBlob(img,page,pageNo,pageCount,widths){
+    const built=waScheduleSvg(img,page,pageNo,pageCount,widths);
+    const url=URL.createObjectURL(new Blob([built.svg],{type:'image/svg+xml;charset=utf-8'}));
     try{
       const im=new Image();
       await new Promise((res,rej)=>{im.onload=res;im.onerror=()=>rej(new Error('تعذر رسم الصورة'));im.src=url;});
-      const scale=2;
       const c=document.createElement('canvas');
-      c.width=size.W*scale;c.height=size.H*scale;
+      c.width=WA_IMG_W;c.height=built.H;
       const ctx=c.getContext('2d');
       ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);
-      ctx.scale(scale,scale);
-      ctx.drawImage(im,0,0,size.W,size.H);
-      const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+      ctx.drawImage(im,0,0,WA_IMG_W,built.H);
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',WA_IMG_Q));
       if(!blob)throw new Error('تعذر إنشاء الصورة');
       return blob;
     }finally{URL.revokeObjectURL(url);}
   }
-  /* مشاركة الصورة: قائمة مشاركة أندرويد لو مدعومة، وإلا تنزيل الصورة */
-  async function waShareFile(blob,filename){
-    let file=null;
-    try{file=new File([blob],filename,{type:'image/png'});}catch(_){file=null;}
+  async function waScheduleFiles(img){
+    const widths=waColWidths(img.sections||[]);
+    const pages=waSchedulePages(img,widths);
+    const base=String(img.filename||'schedule').replace(/\.(png|jpe?g)$/i,'');
+    const out=[];
+    for(let i=0;i<pages.length;i++){
+      const blob=await waScheduleBlob(img,pages[i],i+1,pages.length,widths);
+      out.push({blob,filename:(pages.length>1?base+'-'+(i+1):base)+'.jpg'});
+    }
+    return out;
+  }
+  /* مشاركة الصور: قائمة مشاركة أندرويد لو مدعومة (صفحة أو أكثر)، وإلا تنزيلها */
+  async function waShareFiles(files){
     try{
-      if(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-        await navigator.share({files:[file],title:'جدول الدكتور'});
+      const list=(files||[]).map(f=>new File([f.blob],f.filename,{type:'image/jpeg'}));
+      if(list.length&&navigator.share&&navigator.canShare&&navigator.canShare({files:list})){
+        await navigator.share({files:list,title:'جدول الدكتور'});
         return 'shared';
       }
     }catch(e){
       if(e&&e.name==='AbortError')return 'cancelled';
     }
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);a.download=filename;
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href),8000);
+    for(const f of (files||[])){
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(f.blob);a.download=f.filename;
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),8000);
+      await new Promise(r=>setTimeout(r,250));
+    }
     return 'downloaded';
   }
   function waDateLong(date){try{return new Date(date).toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}catch(_){return cairoDateString(new Date(date));}}
@@ -2855,8 +2958,8 @@ async function ensureSupabaseLoaded(){
         const label=shareBtn.textContent;
         shareBtn.disabled=true;shareBtn.textContent='جارٍ تجهيز الصورة…';
         try{
-          const blob=await waScheduleBlob(image);
-          const res=await waShareFile(blob,image.filename||'schedule.png');
+          const files=await waScheduleFiles(image);
+          const res=await waShareFiles(files);
           if(st)st.textContent=res==='shared'?'تم فتح قائمة المشاركة':res==='cancelled'?'جاهزة':'تم تنزيل الصورة';
         }catch(e){
           alert('تعذر تجهيز الصورة: '+(e&&e.message?e.message:'خطأ غير معروف'));
