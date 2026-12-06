@@ -635,7 +635,7 @@ async function ensureSupabaseLoaded(){
   }
   // ---------- الحذف (للمدير الإداري فقط) ----------
   /* UX-01: نموذج حقيقي بدل prompt() في مسارات الفلوس */
-  function askForm({title,intro='',fields=[],submitLabel='متابعة',danger=false,validate=null}){
+  function askForm({title,intro='',notice='',fields=[],submitLabel='متابعة',danger=false,validate=null}){
     return new Promise(resolve=>{
       const wrap=document.createElement('div');
       wrap.style.cssText='position:fixed;inset:0;background:rgba(15,30,29,.55);z-index:60;display:grid;place-items:center;padding:16px;overflow:auto';
@@ -645,7 +645,7 @@ async function ensureSupabaseLoaded(){
         if(f.type==='textarea')return `<textarea id="${id}" name="${esc(f.name)}" rows="3"${req}>${esc(f.value||'')}</textarea>`;
         return `<input id="${id}" name="${esc(f.name)}" type="text" value="${esc(f.value||'')}"${req}>`;
       };
-      wrap.innerHTML=`<form role="dialog" aria-modal="true" aria-labelledby="askFormTitle" novalidate style="background:#fff;border-radius:16px;max-width:460px;width:100%;padding:20px;box-shadow:var(--shadow)"><h3 id="askFormTitle" style="margin:0 0 10px;color:${danger?'#991b1b':'inherit'}">${esc(title)}</h3>${intro?`<p class="muted small" style="margin:6px 0 10px">${esc(intro)}</p>`:''}${fields.map(f=>`<div class="field" style="margin-bottom:10px"><label for="askf_${esc(f.name)}">${esc(f.label)}${f.required?' *':''}</label>${inputHtml(f)}</div>`).join('')}<div id="askFormError" class="notice error hidden" role="alert" style="margin:8px 0"></div><div class="toolbar" style="justify-content:flex-start;margin-top:10px"><button class="btn${danger?' danger':''}" id="askFormOk" type="submit">${esc(submitLabel)}</button><button class="btn secondary" id="askFormCancel" type="button">إلغاء</button></div></form>`;
+      wrap.innerHTML=`<form role="dialog" aria-modal="true" aria-labelledby="askFormTitle" novalidate style="background:#fff;border-radius:16px;max-width:460px;width:100%;padding:20px;box-shadow:var(--shadow)"><h3 id="askFormTitle" style="margin:0 0 10px;color:${danger?'#991b1b':'inherit'}">${esc(title)}</h3>${intro?`<p class="muted small" style="margin:6px 0 10px">${esc(intro)}</p>`:''}${notice?`<div class="notice error" style="margin:6px 0 10px">${esc(notice)}</div>`:''}${fields.map(f=>`<div class="field" style="margin-bottom:10px"><label for="askf_${esc(f.name)}">${esc(f.label)}${f.required?' *':''}</label>${inputHtml(f)}</div>`).join('')}<div id="askFormError" class="notice error hidden" role="alert" style="margin:8px 0"></div><div class="toolbar" style="justify-content:flex-start;margin-top:10px"><button class="btn${danger?' danger':''}" id="askFormOk" type="submit">${esc(submitLabel)}</button><button class="btn secondary" id="askFormCancel" type="button">إلغاء</button></div></form>`;
       document.body.appendChild(wrap);
       const form=wrap.querySelector('form'),errBox=wrap.querySelector('#askFormError');
       const lastFocus=document.activeElement;
@@ -3438,6 +3438,33 @@ async function ensureSupabaseLoaded(){
       form.insertBefore(box,form.firstChild);
     }catch(e){}
   }
+  async function patientBalanceInfo(patientId){
+    try{
+      if(!patientId)return {due:0,credit:0};
+      const r=await sb.from('sanad_patient_account_summary').select('outstanding_balance,total_charges,total_paid').eq('patient_id',patientId).maybeSingle();
+      if(r.error||!r.data)return {due:0,credit:0};
+      const outstanding=Number(r.data.outstanding_balance||0);
+      const charges=Number(r.data.total_charges||0),paid=Number(r.data.total_paid||0);
+      const due=outstanding>0?Math.round(outstanding*100)/100:0;
+      const credit=outstanding<0?Math.round(-outstanding*100)/100:Math.max(0,Math.round((paid-charges)*100)/100);
+      return {due,credit};
+    }catch(e){return {due:0,credit:0};}
+  }
+  function balanceNoticeText(info){
+    if(!info)return '';
+    const parts=[];
+    if(info.due>0)parts.push('على المريض: '+money(info.due));
+    if(info.credit>0)parts.push('للمريض عند المركز: '+money(info.credit));
+    if(!parts.length)return '';
+    return '⚠️ تنبيه: '+parts.join(' · ')+'. راجع الرصيد قبل تسجيل الدفعة.';
+  }
+  async function showBalanceInForm(hostId,patientId){
+    const host=document.getElementById(hostId);
+    if(!host)return;
+    host.innerHTML='';
+    const text=balanceNoticeText(await patientBalanceInfo(patientId));
+    if(text)host.innerHTML='<div class="notice error" style="margin:0 0 10px">'+esc(text)+'</div>';
+  }
   async function completeAssessment(id){
     if(!isRole('admin','secretary'))return;
     const {data:appt,error:loadError}=await sb.from('sanad_calendar_appointments').select('status,appointment_type,package_id,assessment_price,patient_id,patients(full_name)').eq('id',id).maybeSingle();
@@ -4332,10 +4359,12 @@ async function ensureSupabaseLoaded(){
     const ids=new Set(appts.map(a=>a.id));
     const rcByAppt=new Map();
     receipts.forEach(x=>{if(x.calendar_appointment_id&&ids.has(x.calendar_appointment_id)&&!rcByAppt.has(x.calendar_appointment_id))rcByAppt.set(x.calendar_appointment_id,x);});
-    const otherPay=receipts.filter(x=>!x.calendar_appointment_id||!ids.has(x.calendar_appointment_id));
+    const debtPay=receipts.filter(x=>!x.calendar_appointment_id);
+    const prevPay=receipts.filter(x=>x.calendar_appointment_id&&!ids.has(x.calendar_appointment_id));
     const sumOf=list=>Math.round(list.reduce((n,x)=>n+Number(x.amount||0),0)*100)/100;
     const sessIn=sumOf(receipts.filter(x=>x.calendar_appointment_id&&ids.has(x.calendar_appointment_id)));
-    const otherIn=sumOf(otherPay);
+    const debtIn=sumOf(debtPay);
+    const prevIn=sumOf(prevPay);
     const pkgIn=sumOf(pkgPays);
     const rows=appts.map(a=>{
       const due=collectDue(a),collected=Number(a.collected_amount||0);
@@ -4352,7 +4381,7 @@ async function ensureSupabaseLoaded(){
       if(r.a.status==='completed'&&r.collected<=0&&r.due>0)dueOpen+=r.due;
       if(r.a.status==='scheduled'){dueOpen+=Math.max(0,r.due);waiting++;}
     });
-    const moneyBar=`<div class="cmoney"><div class="cmoney-row"><div><small>داخل</small><b>${money(totalIn)}</b></div><div><small>خارج</small><b>${money(totalOut)}</b></div><div><small>الصافي</small><b>${money(net)}</b></div></div><div class="cmoney-methods">${methodCodes.map(c=>`<span>${esc(payMethodLabel(c))}: ${money((inBy[c]||0)-(outBy[c]||0))}</span>`).join('')}</div><div style="margin-top:8px;font-size:12px;line-height:1.7;opacity:.9">داخل ${money(totalIn)} = جلسات ${money(sessIn)} + مدفوعات أخرى ${money(otherIn)} + باقات ${money(pkgIn)}<br>خارج ${money(totalOut)} = مصروفات اليوم (تحت في تبويب «المصروفات»)</div></div>`;
+    const moneyBar=`<div class="cmoney"><div class="cmoney-row"><div><small>داخل</small><b>${money(totalIn)}</b></div><div><small>خارج</small><b>${money(totalOut)}</b></div><div><small>الصافي</small><b>${money(net)}</b></div></div><div class="cmoney-methods">${methodCodes.map(c=>`<span>${esc(payMethodLabel(c))}: ${money((inBy[c]||0)-(outBy[c]||0))}</span>`).join('')}</div><div style="margin-top:8px;font-size:12px;line-height:1.7;opacity:.9">داخل ${money(totalIn)} = جلسات ${money(sessIn)} + سداد مديونيات ${money(debtIn)} + جلسات أيام سابقة ${money(prevIn)} + باقات ${money(pkgIn)}<br>خارج ${money(totalOut)} = مصروفات اليوم (تحت في تبويب «المصروفات»)</div></div>`;
     const tabsBar=`<div class="ctabs" role="tablist"><button type="button" data-ctab="sessions" class="${tab==='sessions'?'on':''}">الجلسات (${rows.length})</button><button type="button" data-ctab="money" class="${tab==='money'?'on':''}">فلوس المرضى</button><button type="button" data-ctab="expenses" class="${tab==='expenses'?'on':''}">المصروفات</button></div>`;
     const rowHtml=r=>{
       const a=r.a,off=a.status==='cancelled'||a.status==='no_show';
@@ -4379,9 +4408,10 @@ async function ensureSupabaseLoaded(){
         ${receiptsError?'<div class="notice error" style="margin:0 0 8px">سجل الإيصالات مش متاح للقراءة من الحساب ده، فوقت التسجيل هيظهر ناقص.</div>':''}
         ${rows.length?`<div class="col-list">${rows.map(rowHtml).join('')}</div>`:'<div class="empty">لا توجد مواعيد في اليوم المختار.</div>'}
         <p class="muted small" style="margin:12px 0 0">المحصّل من جلسات اليوم: <strong>${money(sessIn)}</strong></p>
-        ${otherPay.length?`<h4 style="margin:16px 0 8px">مدفوعات أخرى اليوم (${otherPay.length}) — ${money(otherIn)}</h4><div class="col-list">${otherPay.map(x=>`<div class="col-row"><div class="col-who"><b>${money(x.amount)}</b><small>${esc(payMethodLabel(x.payment_method))}${x.payment_date?' · '+esc(cairoTime(new Date(x.payment_date))):''}</small></div><div class="col-side"><small class="muted">${x.calendar_appointment_id?'جلسة من يوم آخر':'سداد مديونية'}</small></div></div>`).join('')}</div>`:''}
+        ${debtPay.length?`<h4 style="margin:16px 0 8px">سداد مديونيات اليوم (${debtPay.length}) — ${money(debtIn)}</h4><div class="col-list">${debtPay.map(x=>`<div class="col-row"><div class="col-who"><b>${money(x.amount)}</b><small>${esc(payMethodLabel(x.payment_method))}${x.payment_date?' · '+esc(cairoTime(new Date(x.payment_date))):''}</small></div><div class="col-side"><small class="muted">سداد مديونية</small></div></div>`).join('')}</div>`:''}
+        ${prevPay.length?`<h4 style="margin:16px 0 8px">جلسات أيام سابقة (${prevPay.length}) — ${money(prevIn)}</h4><div class="col-list">${prevPay.map(x=>`<div class="col-row"><div class="col-who"><b>${money(x.amount)}</b><small>${esc(payMethodLabel(x.payment_method))}${x.payment_date?' · '+esc(cairoTime(new Date(x.payment_date))):''}</small></div><div class="col-side"><small class="muted">جلسة من يوم آخر</small></div></div>`).join('')}</div>`:''}
         ${pkgPays.length?`<h4 style="margin:16px 0 8px">مدفوعات الباقات اليوم (${pkgPays.length}) — ${money(pkgIn)}</h4><div class="col-list">${pkgPays.map(x=>{const m=pkgMeta.get(x.package_id)||{};return `<div class="col-row"><div class="col-who"><b>${esc(m.patient_name||'مريض')}</b><small>${esc(m.package_name||'باقة')}${x.payment_date?' · '+esc(cairoTime(new Date(x.payment_date))):''}</small></div><div class="col-side"><span class="col-amt">${money(x.amount)}</span><small class="muted">${esc(payMethodLabel(x.payment_method))}</small></div></div>`;}).join('')}</div>`:''}
-        <div class="analysis-note" style="margin-top:14px">إجمالي الداخل في اليوم: <strong>${money(totalIn)}</strong> = جلسات ${money(sessIn)} + مدفوعات أخرى ${money(otherIn)} + باقات ${money(pkgIn)}.</div>`;
+        <div class="analysis-note" style="margin-top:14px">إجمالي الداخل في اليوم: <strong>${money(totalIn)}</strong> = جلسات ${money(sessIn)} + سداد مديونيات ${money(debtIn)} + جلسات أيام سابقة ${money(prevIn)} + باقات ${money(pkgIn)}.</div>`;
     }
     let debtors=null,debtError='';
     if(tab==='money'){
@@ -4453,9 +4483,11 @@ async function ensureSupabaseLoaded(){
   }
   async function collectDebtSheet(patientId,patientName,balance){
     if(!isRole('admin','secretary'))return;
+    const balNotice=balanceNoticeText(await patientBalanceInfo(patientId));
     const v=await askForm({
       title:'سداد مديونية',
       intro:'المريض: '+patientName+' · المستحق: '+money(balance),
+      notice:balNotice,
       submitLabel:'تسجيل السداد',
       fields:[
         {name:'amount',label:'المبلغ المسدد (ج.م)',value:String(balance),required:true},
@@ -4501,7 +4533,7 @@ async function ensureSupabaseLoaded(){
     const pts=pr.data||[],depts=state.departments||[];
     const html=`<div class="toolbar" style="margin:0 0 10px"><button class="btn ghost" type="button" id="cpBack2">رجوع</button></div>
       <section class="card" style="margin:0"><h3 style="margin-top:0">بيع باقة</h3>
-      <form id="cpSaleForm"><div class="form-grid">
+      <form id="cpSaleForm"><div id="cpBalSale"></div><div class="form-grid">
         <div class="field span-2"><label>المريض *</label><select name="patient_id" required><option value="">اختر المريض</option>${pts.map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)}</option>`).join('')}</select></div>
         <div class="field"><label>القسم *</label><select name="department_id" required>${depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></div>
         <div class="field"><label>نموذج الباقة</label><select id="cpPreset"><option value="">مخصص</option><option value="12" selected>باقة 12 جلسة</option><option value="24">باقة 24 جلسة</option></select></div>
@@ -4525,7 +4557,7 @@ async function ensureSupabaseLoaded(){
         const paid=Number(pay.value||0);
         $('cpCalc').innerHTML=`إجمالي الباقة: <strong>${money(total)}</strong> · المدفوع الآن: <strong>${money(paid)}</strong> · المتبقي: <strong>${money(Math.max(0,Math.round((total-paid)*100)/100))}</strong>`;
       };
-      f.elements.patient_id.addEventListener('change',()=>{const pt=pts.find(x=>x.id===f.elements.patient_id.value);const d=pt&&pt.department_id;if(d&&[...f.elements.department_id.options].some(o=>o.value===d))f.elements.department_id.value=d;});
+      f.elements.patient_id.addEventListener('change',()=>{const pid=f.elements.patient_id.value;const pt=pts.find(x=>x.id===pid);const d=pt&&pt.department_id;if(d&&[...f.elements.department_id.options].some(o=>o.value===d))f.elements.department_id.value=d;showBalanceInForm('cpBalSale',pid);});
       ['total_sessions','session_price'].forEach(n=>f.elements[n].addEventListener('input',calc));
       f.elements.pay_now.addEventListener('input',()=>{f.elements.pay_now.dataset.touched='1';calc();});
       $('cpPreset').addEventListener('change',e=>{const v=e.target.value;if(v){f.elements.total_sessions.value=v;if(!f.elements.package_name.value||/^باقة \d+ جلسة$/.test(f.elements.package_name.value))f.elements.package_name.value='باقة '+v+' جلسة';}calc();});
@@ -4571,6 +4603,7 @@ async function ensureSupabaseLoaded(){
     const html=`<div class="toolbar" style="margin:0 0 10px"><button class="btn ghost" type="button" id="cpBack3">رجوع</button></div>
       <section class="card" style="margin:0"><h3 style="margin-top:0">دفعة باقة</h3>
       <p class="muted small" style="margin-top:0">${esc(p.patient_name||'—')} — ${esc(p.package_name||'باقة')} · إجمالي ${money(p.package_total)} · مدفوع ${money(p.total_paid)} · متبقي <strong>${money(remaining)}</strong></p>
+      <div id="cpBalPay"></div>
       <form id="cpPayForm"><div class="form-grid">
         <div class="field"><label>المبلغ المحصل (ج.م) *</label><input name="amount" type="number" min="0.01" max="${remaining}" step="0.01" value="${remaining>0?String(remaining):''}" required inputmode="decimal"></div>
         <div class="field"><label>طريقة الدفع *</label><select name="payment_method" required><option value="">اختر الطريقة…</option>${PAY_METHODS.map(m=>`<option value="${esc(m[0])}">${esc(m[1])}</option>`).join('')}</select></div>
@@ -4580,6 +4613,7 @@ async function ensureSupabaseLoaded(){
       <div id="cpPayMsg"></div></form></section>`;
     const wire=()=>{
       const f=$('cpPayForm');if(!f)return;
+      showBalanceInForm('cpBalPay',p.patient_id);
       $('cpBack3')?.addEventListener('click',()=>{state.collectPanel='packages';collectPage();});
       f.addEventListener('submit',async e=>{
         e.preventDefault();
@@ -4621,9 +4655,11 @@ async function ensureSupabaseLoaded(){
       state.collectFlash='تم إتمام جلسة '+name+' وخصم جلسة واحدة من الباقة.';
       await collectPage();return;
     }
+    const balNotice=balanceNoticeText(await patientBalanceInfo(a.patient_id));
     const v=await askForm({
       title:'إتمام وتحصيل',
       intro:'المريض: '+name+' · الموعد: '+time+' · المستحق: '+money(price),
+      notice:balNotice,
       submitLabel:'تأكيد الإتمام',
       fields:[
         {name:'amount',label:'المبلغ المحصل (ج.م)',value:String(price),required:true},
