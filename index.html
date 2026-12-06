@@ -476,6 +476,7 @@ async function ensureSupabaseLoaded(){
     ['management','▥','لوحة الإدارة والتقارير',['admin']],
     ['patients','♙','المرضى',['admin','secretary','technical_manager','therapist']],
     ['appointments','▦','المواعيد والجلسات',['admin','secretary','technical_manager']],
+    ['collect','ج.م','تحصيل اليوم',['admin','secretary']],
     ['doctorHours','◷','ساعات الأطباء والإجازات',['admin','secretary','technical_manager']],
     ['bulkSchedule','▤','توزيع جدول دكتور',['admin','secretary']],
     ['operations','⚙','التشغيل المتقدم',['admin']],
@@ -489,6 +490,7 @@ async function ensureSupabaseLoaded(){
     ['accountantData','▤','البيانات المالية — عرض فقط',['accountant']],
     ['scheduleReview','▣','مراجعة وأرشفة جدول الشهر',['accountant']],
     ['therapistWork','◷','حساب عمل المعالجين',['admin','accountant','technical_manager']],
+    ['dayReport','▦','تقرير آخر اليوم',['admin','secretary','technical_manager']],
     ['stock','▣','المخزون',['admin','accountant','secretary','technical_manager']],
     ['expenses','ج.م','المصروفات',['admin','accountant','secretary']],
     ['patientInsights','◎','مصدر المرضى والاستبقاء',['admin']],
@@ -507,12 +509,20 @@ async function ensureSupabaseLoaded(){
     ['exportPage','⬇','تصدير Excel',['admin','accountant']],
     ['guide','?','دليل الاستخدام',['admin','secretary','accountant','technical_manager','therapist']]
   ];
+  /* طرق التحصيل المعتمدة: ثلاث طرق فقط للاختيار الجديد. الأكواد القديمة (card / transfer / wallet / other) باقية للعرض فقط حتى لا يتغيّر تاريخ التحصيلات القديمة */
+  const PAY_METHODS=[['cash','نقدي'],['vodafone_cash','فودافون كاش'],['instapay','إنستاباي']];
+  const PAY_METHOD_CODES=PAY_METHODS.map(x=>x[0]);
+  const PAY_METHOD_OLD={card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'};
+  function payMethodLabel(code){const k=String(code||'').trim();if(!k)return '—';const hit=PAY_METHODS.find(x=>x[0]===k);if(hit)return hit[1];return PAY_METHOD_OLD[k]||k;}
+  function payMethodMap(){const m={};PAY_METHODS.forEach(x=>{m[x[0]]=x[1];});Object.assign(m,PAY_METHOD_OLD);return m;}
+  const PAY_METHOD_LABELS=payMethodMap();
+  const TREASURY_METHOD_AR=Object.assign(payMethodMap(),{bank:'البنك'});
   /* ترتيب المجموعات كما طلبه المدير: الإدارة، المالية، الأقسام، السكرتارية. مجموعة الدكاترة أُلغيت وبنودها انتقلت للسكرتارية */
   const NAV_GROUPS=[
     {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','staffAccess','audit','backup']},
     {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','expenses','suppliers','staffPayroll','deptPnl','deptFinance','exportPage','therapistWork']},
     {key:'departments',label:'الأقسام',ids:['departments'],depts:true},
-    {key:'secretary',label:'السكرتارية',ids:['patients','appointments','bulkSchedule','followup','packages','expenses','sharedPatients','alerts','doctors','doctorHours']}
+    {key:'secretary',label:'السكرتارية',ids:['patients','appointments','collect','dayReport','bulkSchedule','followup','packages','expenses','sharedPatients','alerts','doctors','doctorHours']}
   ];
   /* دمج البنود المتشابهة في الوظيفة: كل صفحة قديمة ما زالت موجودة بنفس المسار والحسابات، وتظهر كتبويب داخل الصفحة المدمجة (بنفس صلاحيات كل تبويب) */
   const HUBS=[
@@ -575,6 +585,7 @@ async function ensureSupabaseLoaded(){
     const raw=String(e.message||e||''),code=String(e.code||'');
     if(/[\u0600-\u06FF]/.test(raw))return raw;
     const map={'23505':'القيمة موجودة بالفعل (تكرار).','23503':'السجل مرتبط ببيانات أخرى ولا يمكن تنفيذ العملية.','23502':'يوجد حقل مطلوب فارغ.','23514':'البيانات لا تحقق شروط النظام.','23P01':'يوجد تعارض في الموعد مع موعد آخر.','42501':'ليست لديك صلاحية لتنفيذ هذا الإجراء.','P0001':'تم رفض العملية من قواعد النظام.','PGRST116':'السجل المطلوب غير موجود.','PGRST301':'انتهت الجلسة، سجّل الدخول من جديد.','22P02':'قيمة غير صحيحة في أحد الحقول.','40001':'تعارض مؤقت، أعد المحاولة.'};
+    if(code==='23514'&&/payment_method/i.test(raw))return 'طريقة الدفع دي مش مسجلة في قاعدة البيانات بعد. سجّل الجلسة بـ«نقدي» دلوقتي وأبلغ المدير عشان نضيف الطريقة.';
     if(map[code])return map[code];
     if(/Failed to fetch|NetworkError|network/i.test(raw))return 'تعذر الاتصال بالإنترنت، تحقق من الاتصال وأعد المحاولة.';
     if(/JWT|expired/i.test(raw))return 'انتهت الجلسة، سجّل الدخول من جديد.';
@@ -1344,6 +1355,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='departments') await departmentsPage();
       else if(page==='patients') await patientsPage();
       else if(page==='appointments') await appointmentsPage();
+      else if(page==='collect') await collectPage();
       else if(page==='bulkSchedule') await bulkSchedulePage();
       else if(page==='operations') await advancedOperationsPage();
       else if(page==='packages') await packagesPage();
@@ -1359,6 +1371,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='audit') await auditLogPage();
       else if(page==='backup') await backupPage();
       else if(page==='therapistWork') await therapistWorkPage();
+      else if(page==='dayReport') await dayReportPage();
       else if(page==='deptPnl') await departmentPnlPage();
       else if(page==='stock') await stockPage();
       else if(page==='doctorHours') await doctorHoursPage();
@@ -1837,7 +1850,7 @@ async function ensureSupabaseLoaded(){
   }
   async function correctPatientPaymentForm(allocationId,patientId,currentAmount,currentMethod='cash'){
     if(!isRole('admin','secretary')){alert('تصحيح التحصيل متاح للمدير والسكرتارية فقط.');return;}
-    const methodOptions=[['cash','نقدي'],['card','بطاقة'],['transfer','تحويل'],['wallet','محفظة إلكترونية'],['other','أخرى']].map(([v,l])=>`<option value="${v}" ${v===currentMethod?'selected':''}>${l}</option>`).join('');
+    const methodOptions=[...PAY_METHODS,...(PAY_METHOD_CODES.includes(currentMethod)||!currentMethod?[]:[[currentMethod,payMethodLabel(currentMethod)]])].map(([v,l])=>`<option value="${v}" ${v===currentMethod?'selected':''}>${l}</option>`).join('');
     const body=`<div class="manager-card"><p>المبلغ المسجل حاليًا: <strong>${money(currentAmount)}</strong></p><p class="muted small">سيتم عكس التحصيل الأصلي محاسبيًا ثم تسجيل تحصيل جديد بالمبلغ الصحيح، مع الاحتفاظ بالإيصال القديم وسجل التصحيح.</p><form id="correctPatientPaymentForm"><div class="field"><label for="correctPaymentAmount">المبلغ الصحيح الذي تم تحصيله فعليًا (جنيه)</label><input id="correctPaymentAmount" name="amount" type="number" min="0.01" step="0.01" value="${Number(currentAmount).toFixed(2)}" required></div><div class="field"><label for="correctPaymentMethod">طريقة الدفع الصحيحة</label><select id="correctPaymentMethod" name="method" required>${methodOptions}</select></div><div class="field"><label for="correctPaymentReason">سبب التصحيح</label><textarea id="correctPaymentReason" name="reason" rows="3" minlength="3" required placeholder="مثال: تم إدخال 25 بدلًا من 250"></textarea></div><div id="correctPaymentMessage" aria-live="polite"></div><div class="toolbar"><button class="btn" type="submit">تأكيد التصحيح</button><button class="btn secondary" id="cancelCorrectPayment" type="button">إلغاء</button></div></form></div>`;
     setPage('تصحيح مبلغ تحصيل',body,'<button class="btn secondary" id="backCorrectPayment" type="button">العودة لملف المريض</button>');
     $('backCorrectPayment')?.addEventListener('click',()=>patientFilePage(patientId));
@@ -1868,7 +1881,7 @@ async function ensureSupabaseLoaded(){
     ]);
     if(patientResult.error||!patientResult.data||allocResult.error){setPage('إيصال التحصيل',`<div class="notice error">تعذر تحميل بيانات الإيصال: ${esc(patientResult.error?.message||allocResult.error?.message||'تعذر قراءة بيانات المريض')}</div>`);return;}
     const patient=patientResult.data,allocations=allocResult.data||[];
-    const method={cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'};
+    const method=PAY_METHOD_LABELS;
     const fmt=v=>v?new Date(v).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'full',timeStyle:'short'}):'—';
     const receiptNo='SANAD-'+receipt.id.slice(-8).toUpperCase();
     const body=`<div class="manager-card" id="receiptCard"><div style="text-align:center"><h2 style="margin:0">مركز سند للعلاج الطبيعي والتأهيل</h2><h3 style="margin:8px 0">إيصال تحصيل</h3><div class="muted small">رقم الإيصال: ${esc(receiptNo)}</div></div><hr><div class="info-grid">${info('اسم المريض',esc(patient.full_name))}${info('رقم الملف',esc(patient.file_number??'—'))}${info('رقم الهاتف',esc(patient.phone||'—'))}${info('تاريخ ووقت التحصيل',esc(fmt(receipt.payment_date)))}${info('طريقة الدفع',esc(method[receipt.payment_method]||receipt.payment_method))}${info('مبلغ التحصيل',money(receipt.amount))}</div>${receipt.notes?`<p><strong>ملاحظات:</strong> ${esc(receipt.notes)}</p>`:''}${allocations.length?`<h4>توزيع مبلغ التحصيل</h4><div class="table-wrap"><table><thead><tr><th>معرف المديونية</th><th>المبلغ المخصص</th></tr></thead><tbody>${allocations.map(x=>`<tr><td>${esc(x.charge_id)}</td><td>${money(x.amount)}</td></tr>`).join('')}</tbody><tfoot><tr><th>الإجمالي المخصص</th><th>${money(allocations.reduce((n,x)=>n+Number(x.amount||0),0))}</th></tr></tfoot></table></div>`:''}<p style="margin-top:24px;text-align:center">تم استلام المبلغ الموضح أعلاه لصالح مركز سند.</p><div style="display:flex;justify-content:space-between;margin-top:34px"><span>توقيع المستلم: ................</span><span>ختم المركز: ................</span></div></div>`;
@@ -1879,7 +1892,7 @@ async function ensureSupabaseLoaded(){
   function printPatientReceipt(receipt,patient,receiptNo){
     document.getElementById('printRoot')?.remove();
     const root=document.createElement('div');root.id='printRoot';
-    const method={cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'};
+    const method=PAY_METHOD_LABELS;
     const fmt=v=>v?new Date(v).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'full',timeStyle:'short'}):'—';
     root.innerHTML=`<div style="max-width:760px;margin:auto"><h2 style="text-align:center;margin:0">مركز سند للعلاج الطبيعي والتأهيل</h2><h3 style="text-align:center;margin:8px 0">إيصال تحصيل مديونية</h3><p style="text-align:center">رقم الإيصال: <strong>${esc(receiptNo)}</strong></p><hr><p>اسم المريض: <strong>${esc(patient.full_name)}</strong></p><p>رقم الملف: ${esc(patient.file_number??'—')} — الهاتف: ${esc(patient.phone||'—')}</p><p>تاريخ ووقت التحصيل: ${esc(fmt(receipt.payment_date))}</p><p>طريقة الدفع: ${esc(method[receipt.payment_method]||receipt.payment_method)}</p><h2 style="text-align:center;margin:28px 0">المبلغ المستلم: ${money(receipt.amount)}</h2>${receipt.notes?`<p>ملاحظات: ${esc(receipt.notes)}</p>`:''}<p style="margin-top:36px">توقيع المستلم: ............................ <span style="float:left">ختم المركز: ............................</span></p></div>`;
     document.body.appendChild(root);
@@ -1942,7 +1955,7 @@ async function ensureSupabaseLoaded(){
     const p=pRes.data;
     const deptIds=[...new Set([...(lRes.data||[]).map(x=>x.department_id),p.department_id].filter(Boolean))];
     const appts=aRes.data||[],pkgs=kRes.data||[],pays=payRes.data||[],medicalRecord=clinicalEnabled?medicalRes.data:null,clinicalSessions=clinicalEnabled?(sessionsRes.data||[]):[];
-    const method={cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'};
+    const method=PAY_METHOD_LABELS;
     const fmt=v=>v?new Date(v).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'short',timeStyle:'short'}):'—';
     const completed=appts.filter(a=>a.status==='completed').length;
     const upcoming=appts.filter(a=>!['cancelled','completed','no_show'].includes(a.status)&&new Date(a.appointment_at).getTime()>=Date.now()).length;
@@ -1998,7 +2011,7 @@ async function ensureSupabaseLoaded(){
       appts.filter(a=>a.status==='completed'&&!a.package_id&&a.appointment_type!=='assessment'&&!ledgerAppointmentIds.has(a.id)).forEach(a=>{const eid=entryByAppt[a.id];stmtRows.push({date:a.appointment_at,label:'جلسة فردية — '+deptName(a.department_id)+' (سجل قديم)',type:'session',charge:Number(a.session_price||0),paid:Number(a.collected_amount||0),voided:eid?reversedEntries.has(eid):false});});
       stmtInfo={remainingSessions:pkgs.filter(k=>k.status==='active').reduce((n,k)=>n+Number(k.remaining_sessions||0),0)};
       const statementHtml=`<h4 style="margin-top:22px">كشف حساب المريض</h4><div id="stmtSummary"></div><div class="chart-filters"><div class="field"><label>من تاريخ</label><input type="date" id="stmtFrom"></div><div class="field"><label>إلى تاريخ</label><input type="date" id="stmtTo"></div><div class="field"><label>النوع</label><select id="stmtType"><option value="all">الكل</option><option value="package">الباقات</option><option value="payment">دفعات الباقات والتحصيلات</option><option value="session">الجلسات الفردية</option><option value="assessment">الكشوف المستقلة</option></select></div><button class="btn secondary" id="stmtPrint" type="button">طباعة / حفظ PDF</button></div><div id="stmtBody"></div>`;
-      const refundRows=refundsRes.data||[];const refundHtml=`<h4 style="margin-top:22px">إثباتات رد مبالغ الجلسات (${refundRows.length})</h4>${refundRows.length?`<div class="table-wrap"><table><thead><tr><th>تاريخ الرد</th><th>المبلغ</th><th>الطريقة</th><th>الرقم المرجعي</th><th>الإثبات المسجل</th><th>سجل بواسطة</th></tr></thead><tbody>${refundRows.map(x=>`<tr><td>${fmt(x.refunded_at)}</td><td>${money(x.amount)}</td><td>${esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'})[x.refund_method]||x.refund_method)}</td><td>${esc(x.refund_reference||'—')}</td><td>${esc(x.proof_notes||'—')}</td><td>${esc(x.created_by||'—')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد مبالغ مردودة مسجلة لهذا المريض.</div>'}`;money_html=`<h4 style="margin-top:22px">الباقات</h4>${pkgTable}<h4 style="margin-top:22px">المعاملات المالية (${moves.length})</h4>${moveTable}${refundHtml}${statementHtml}`;
+      const refundRows=refundsRes.data||[];const refundHtml=`<h4 style="margin-top:22px">إثباتات رد مبالغ الجلسات (${refundRows.length})</h4>${refundRows.length?`<div class="table-wrap"><table><thead><tr><th>تاريخ الرد</th><th>المبلغ</th><th>الطريقة</th><th>الرقم المرجعي</th><th>الإثبات المسجل</th><th>سجل بواسطة</th></tr></thead><tbody>${refundRows.map(x=>`<tr><td>${fmt(x.refunded_at)}</td><td>${money(x.amount)}</td><td>${esc((PAY_METHOD_LABELS)[x.refund_method]||x.refund_method)}</td><td>${esc(x.refund_reference||'—')}</td><td>${esc(x.proof_notes||'—')}</td><td>${esc(x.created_by||'—')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد مبالغ مردودة مسجلة لهذا المريض.</div>'}`;money_html=`<h4 style="margin-top:22px">الباقات</h4>${pkgTable}<h4 style="margin-top:22px">المعاملات المالية (${moves.length})</h4>${moveTable}${refundHtml}${statementHtml}`;
     }
     let clinicalHtml='';
     const printMedicalReport=()=>{
@@ -2649,16 +2662,50 @@ async function ensureSupabaseLoaded(){
       if(saved.length)msg($('sheetMessage'),`تم حفظ ${saved.length} موعد بنجاح.`,'success');else msg($('sheetMessage'),'لم يتم حفظ أي موعد. راجع أسباب الفشل بالأسفل.');
     });
   }
+  /* سياسة الاعتذار بنفس منطق قاعدة البيانات: نفس اليوم، عدد الأيام المجانية، ووقت القطع */
+  function waCancellationCounted(apptAt,now,pol){
+    const p=pol||{};
+    const sameDay=p.same_day_counted===undefined?true:!!p.same_day_counted;
+    const free=Number(p.days_before_free===undefined?2:p.days_before_free);
+    const cutoff=String(p.previous_day_cutoff||'20:00').slice(0,5).split(':').map(Number);
+    const days=Math.round((Date.parse(cairoDateString(apptAt)+'T00:00:00Z')-Date.parse(cairoDateString(now)+'T00:00:00Z'))/86400000);
+    if(days===0)return sameDay;
+    if(days>=free)return false;
+    if(days===1){const hm=cairoHourMin(now);const nowMin=hm?(Number(hm.h)*60+Number(hm.m)):0;return nowMin>=((cutoff[0]||20)*60+(cutoff[1]||0));}
+    return true;
+  }
+  /* إلغاء الموعد: السكرتيرة تختار محسوب ولا غير محسوب، وسياسة المركز هي الافتراضي */
   async function cancelAppointment(id){
     if(!isRole('admin','secretary'))return;
-    const reason=await askReason('سبب الاعتذار أو الإلغاء (اختياري)',{title:'إلغاء الموعد',required:false,value:'اعتذار المريض',danger:false});
-    if(reason===null)return;
-    if(!confirm('تأكيد إلغاء الموعد؟ سيتم تطبيق سياسة الاعتذار تلقائيًا وتسجيل هل يُحسب الاعتذار أم لا.'))return;
-    const freed=await sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status').eq('id',id).maybeSingle();
-    const {data,error}=await sb.rpc('sanad_cancel_appointment_with_policy',{p_appointment_id:id,p_reason:reason.trim()||null});
-    if(error){alert('تعذر إلغاء الموعد: '+dbMsg(error));return;}
-    alert(data?.counted===true?'تم إلغاء الموعد. الاعتذار محسوب طبقًا لسياسة المركز.':'تم إلغاء الموعد. الاعتذار غير محسوب طبقًا لسياسة المركز.');
-    try{if(freed.data&&freed.data.status!=='completed')await offerWaitlistFill(freed.data);}catch(e){console.error('waitlist offer failed',e?.message||e);}
+    const cur=await sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status,patients(full_name)').eq('id',id).maybeSingle();
+    if(cur.error||!cur.data){alert('تعذر تحميل الموعد: '+(cur.error?dbMsg(cur.error):'الموعد غير موجود'));return;}
+    const a=cur.data;
+    if(a.status==='cancelled'){alert('هذا الموعد ملغي بالفعل.');return;}
+    if(a.status==='completed'){alert('هذا الموعد مكتمل — استخدم «تصحيح جلسة مكتملة» بدل الإلغاء.');return;}
+    const polRes=await sb.from('sanad_cancellation_policy').select('same_day_counted,days_before_free,previous_day_cutoff').eq('id',true).maybeSingle();
+    const autoCounted=waCancellationCounted(new Date(a.appointment_at),new Date(),polRes&&!polRes.error?polRes.data:null);
+    const res=await askForm({
+      title:'إلغاء الموعد',
+      intro:'المريض: '+(a.patients?.full_name||'—')+' · الموعد: '+cairoTime(new Date(a.appointment_at)),
+      fields:[
+        {name:'counted',label:'هل يُحسب الاعتذار؟',type:'select',options:[['auto','حسب سياسة المركز ('+(autoCounted?'محسوب':'غير محسوب')+')'],['yes','محسوب'],['no','غير محسوب']]},
+        {name:'reason',label:'سبب الاعتذار (اختياري)',type:'textarea',value:'اعتذار المريض'}
+      ],
+      submitLabel:'تأكيد الإلغاء',
+      danger:true
+    });
+    if(!res)return;
+    const counted=res.counted==='yes'?true:res.counted==='no'?false:null;
+    const reason=String(res.reason||'').trim()||null;
+    let rpc=await sb.rpc('sanad_cancel_appointment_with_policy',{p_appointment_id:id,p_reason:reason,p_counted:counted});
+    if(rpc.error&&/could not find|schema cache|no function matches/i.test(String(rpc.error.message||''))){
+      rpc=await sb.rpc('sanad_cancel_appointment_with_policy',{p_appointment_id:id,p_reason:reason});
+    }
+    if(rpc.error){alert('تعذر إلغاء الموعد: '+dbMsg(rpc.error));return;}
+    const saved=rpc.data&&typeof rpc.data==='object'?rpc.data.counted:undefined;
+    const finalCounted=(saved===true||saved===false)?saved:(counted===null?autoCounted:counted);
+    alert('تم إلغاء الموعد. الاعتذار '+(finalCounted?'محسوب':'غير محسوب')+'.');
+    try{await offerWaitlistFill(a);}catch(e){console.error('waitlist offer failed',e?.message||e);}
     await appointmentsPage();
   }
   // قائمة الانتظار التلقائية: بعد الإلغاء نعرض المرضى المنتظرين المناسبين للمكان الفاضي.
@@ -2772,23 +2819,24 @@ async function ensureSupabaseLoaded(){
   }
   const WA_COLS=[{k:'time',t:'الوقت',min:140,max:230},{k:'patient',t:'الاسم',min:170,max:360},{k:'dept',t:'القسم',min:190,max:430},{k:'duration',t:'المدة',min:60,max:100},{k:'room',t:'الغرفة',min:84,max:200}];
   /* عرض كل عمود من أوسع خلية فيه ومن عنوانه — ولو المجموع أكبر من الصفحة ينقص بالنسب لحد الأدنى */
-  function waColWidths(secs){
+  function waCols(img){return (img&&Array.isArray(img.columns)&&img.columns.length)?img.columns:WA_COLS;}
+  function waColWidths(secs,cols){
     const rows=[];
     (secs||[]).forEach(s=>(s.rows||[]).forEach(r=>rows.push(r)));
-    const widths=WA_COLS.map(c=>{
+    const widths=cols.map(c=>{
       let need=waMeasure(c.t,19,700);
       rows.forEach(r=>{const w=waMeasure(r[c.k],19,0);if(w>need)need=w;});
       return Math.min(Math.max(need+14,c.min),c.max);
     });
-    const gap=22,avail=WA_IMG_W-2*WA_PAD-gap*(WA_COLS.length-1);
+    const gap=22,avail=WA_IMG_W-2*WA_PAD-gap*(cols.length-1);
     const total=widths.reduce((a,b)=>a+b,0);
     if(total>avail){
       let excess=total-avail,guard=0;
       while(excess>0.5&&guard++<40){
-        const flex=widths.map((w,i)=>i).filter(i=>w>WA_COLS[i].min+0.5);
+        const flex=widths.map((w,i)=>i).filter(i=>w>cols[i].min+0.5);
         if(!flex.length)break;
         const share=excess/flex.length;
-        flex.forEach(i=>{const d=Math.min(share,widths[i]-WA_COLS[i].min);widths[i]-=d;excess-=d;});
+        flex.forEach(i=>{const d=Math.min(share,widths[i]-cols[i].min);widths[i]-=d;excess-=d;});
       }
     }else if(total<avail&&total>0){
       const extra=avail-total;
@@ -2796,16 +2844,16 @@ async function ensureSupabaseLoaded(){
     }
     return widths;
   }
-  function waRowLines(row,widths){
-    return WA_COLS.map((c,i)=>waWrap(row[c.k],19,0,widths[i]-14));
+  function waRowLines(row,widths,cols){
+    return cols.map((c,i)=>waWrap(row[c.k],19,0,widths[i]-14));
   }
-  function waRowHeight(row,widths){
-    return Math.max.apply(null,waRowLines(row,widths).map(l=>l.length))*26+20;
+  function waRowHeight(row,widths,cols){
+    return Math.max.apply(null,waRowLines(row,widths,cols).map(l=>l.length))*26+20;
   }
   function waTitleLines(title){return waWrap(title,21,700,WA_IMG_W-2*WA_PAD);}
   function waTitleH(title){return title?waTitleLines(title).length*28+14:0;}
   /* تقسيم اليوم صفحات: عنوان القسم يفضل مع أول صفوفه، ولو القسم أطول من صفحة بيكمل بعنوان «(تابع)» */
-  function waSchedulePages(img,widths){
+  function waSchedulePages(img,widths,cols){
     const pages=[];let cur=[],used=0;
     const avail=WA_IMG_MAXH-(WA_HEAD+WA_TH+64);
     const close=()=>{if(cur.length){pages.push(cur);cur=[];used=0;}};
@@ -2813,7 +2861,7 @@ async function ensureSupabaseLoaded(){
       let block={title:sec.title||'',rows:[]};
       cur.push(block);used+=waTitleH(block.title);
       (sec.rows||[]).forEach(r=>{
-        const h=waRowHeight(r,widths);
+        const h=waRowHeight(r,widths,cols);
         if(used+h>avail&&block.rows.length){
           close();
           block={title:String(sec.title||'').split(' — ')[0]+' (تابع)',rows:[]};
@@ -2825,13 +2873,13 @@ async function ensureSupabaseLoaded(){
     close();
     return pages.length?pages:[[]];
   }
-  function waScheduleSvg(img,page,pageNo,pageCount,widths){
+  function waScheduleSvg(img,page,pageNo,pageCount,widths,cols){
     const blocks=page||[];
     const gap=22;
     const xs=[];let x=WA_IMG_W-WA_PAD;
     widths.forEach(w=>{xs.push(x);x-=w+gap;});
     let H=WA_HEAD+WA_TH+64;
-    blocks.forEach(b=>{H+=waTitleH(b.title);b.rows.forEach(r=>{H+=waRowHeight(r,widths);});});
+    blocks.forEach(b=>{H+=waTitleH(b.title);b.rows.forEach(r=>{H+=waRowHeight(r,widths,cols);});});
     const hd=img.header||{};
     let o='';
     o+='<rect x="0" y="0" width="'+WA_IMG_W+'" height="'+H+'" fill="#ffffff"/>';
@@ -2840,7 +2888,7 @@ async function ensureSupabaseLoaded(){
     o+='<text x="'+(WA_IMG_W-WA_PAD)+'" y="94" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="26" fill="#e8f2f0">'+waEscXml(hd.title||'')+'</text>';
     o+='<text x="'+(WA_IMG_W-WA_PAD)+'" y="126" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="20" fill="#cfe3df">'+waEscXml(hd.date||'')+'</text>';
     o+='<rect x="0" y="'+WA_HEAD+'" width="'+WA_IMG_W+'" height="'+WA_TH+'" fill="#eef4f3"/>';
-    WA_COLS.forEach((c,i)=>{o+='<text x="'+xs[i]+'" y="'+(WA_HEAD+32)+'" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="19" font-weight="700" fill="#0f5c56">'+c.t+'</text>';});
+    cols.forEach((c,i)=>{o+='<text x="'+xs[i]+'" y="'+(WA_HEAD+32)+'" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="19" font-weight="700" fill="#0f5c56">'+c.t+'</text>';});
     let y=WA_HEAD+WA_TH,total=0;
     blocks.forEach(block=>{
       if(block.title){
@@ -2850,7 +2898,7 @@ async function ensureSupabaseLoaded(){
         y+=bh;
       }
       block.rows.forEach((r,i)=>{
-        const rh=waRowHeight(r,widths),lines=waRowLines(r,widths);
+        const rh=waRowHeight(r,widths,cols),lines=waRowLines(r,widths,cols);
         if(i%2)o+='<rect x="0" y="'+y+'" width="'+WA_IMG_W+'" height="'+rh+'" fill="#f8fbfa"/>';
         o+='<line x1="0" y1="'+(y+rh)+'" x2="'+WA_IMG_W+'" y2="'+(y+rh)+'" stroke="#e3ebe9" stroke-width="1"/>';
         lines.forEach((cell,ci)=>{
@@ -2859,13 +2907,13 @@ async function ensureSupabaseLoaded(){
         y+=rh;total++;
       });
     });
-    o+='<text x="'+(WA_IMG_W-WA_PAD)+'" y="'+(H-24)+'" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="18" fill="#4a6b67">عدد المواعيد: '+total+(pageCount>1?' — صفحة '+pageNo+' من '+pageCount:'')+'</text>';
+    o+='<text x="'+(WA_IMG_W-WA_PAD)+'" y="'+(H-24)+'" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="18" fill="#4a6b67">'+(img.footer!=null?waEscXml(img.footer):'عدد المواعيد: '+total)+(pageCount>1?' — صفحة '+pageNo+' من '+pageCount:'')+'</text>';
     o+='<text x="'+WA_PAD+'" y="'+(H-24)+'" text-anchor="end" direction="rtl" font-family="'+WA_FONT+'" font-size="16" fill="#8aa5a1">مركز سند — نظام إدارة المركز</text>';
     const HH=Math.round(H);
     return {H:HH,svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+WA_IMG_W+'" height="'+HH+'" viewBox="0 0 '+WA_IMG_W+' '+HH+'">'+o+'</svg>'};
   }
-  async function waScheduleBlob(img,page,pageNo,pageCount,widths){
-    const built=waScheduleSvg(img,page,pageNo,pageCount,widths);
+  async function waScheduleBlob(img,page,pageNo,pageCount,widths,cols){
+    const built=waScheduleSvg(img,page,pageNo,pageCount,widths,cols);
     const url=URL.createObjectURL(new Blob([built.svg],{type:'image/svg+xml;charset=utf-8'}));
     try{
       const im=new Image();
@@ -2881,12 +2929,13 @@ async function ensureSupabaseLoaded(){
     }finally{URL.revokeObjectURL(url);}
   }
   async function waScheduleFiles(img){
-    const widths=waColWidths(img.sections||[]);
-    const pages=waSchedulePages(img,widths);
+    const cols=waCols(img);
+    const widths=waColWidths(img.sections||[],cols);
+    const pages=waSchedulePages(img,widths,cols);
     const base=String(img.filename||'schedule').replace(/\.(png|jpe?g)$/i,'');
     const out=[];
     for(let i=0;i<pages.length;i++){
-      const blob=await waScheduleBlob(img,pages[i],i+1,pages.length,widths);
+      const blob=await waScheduleBlob(img,pages[i],i+1,pages.length,widths,cols);
       out.push({blob,filename:(pages.length>1?base+'-'+(i+1):base)+'.jpg'});
     }
     return out;
@@ -2913,7 +2962,7 @@ async function ensureSupabaseLoaded(){
   }
   function waDateLong(date){try{return new Date(date).toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}catch(_){return cairoDateString(new Date(date));}}
   /* معاينة رسالة واتساب: النص جاهز، والفتح فقط — لا نسجل «أرسلت» ولا «وصلت» */
-  function waDialog({title,text,parts,image,recipients=[],hint,patientId,routePage,routeLabel}){
+  function waDialog({title,text,parts,image,images,recipients=[],hint,patientId,routePage,routeLabel}){
     return new Promise(resolve=>{
       const allParts=(parts&&parts.length?parts:[text||'']).filter(x=>String(x||'').length);
       let partIndex=0;
@@ -2931,7 +2980,7 @@ async function ensureSupabaseLoaded(){
         ${image?'<div class="small muted" style="margin:0 0 6px">الصورة بتفتح قائمة المشاركة — اختار المحادثة أو الجروب من هناك.</div>':''}
         <div class="toolbar" style="margin-top:8px">
           <button class="btn secondary" type="button" data-copy>نسخ الرسالة</button>
-          ${image?'<button class="btn secondary" type="button" data-share-img>إرسال الجدول كصورة</button>':''}
+          ${(image||(images&&images.length))?'<button class="btn secondary" type="button" data-share-img>إرسال الجدول كصورة</button>':''}
           ${usable.length?'<a class="btn" data-open target="_blank" rel="noopener noreferrer">فتح واتساب</a>':''}
           ${!usable.length&&patientId?'<button class="btn secondary" type="button" data-open-file>فتح ملف المريض</button>':''}
           ${!usable.length&&routePage&&visibleMenu().some(x=>x[0]===routePage)?`<button class="btn secondary" type="button" data-open-route>${esc(routeLabel||'فتح الملف')}</button>`:''}
@@ -2958,7 +3007,9 @@ async function ensureSupabaseLoaded(){
         const label=shareBtn.textContent;
         shareBtn.disabled=true;shareBtn.textContent='جارٍ تجهيز الصورة…';
         try{
-          const files=await waScheduleFiles(image);
+          const specs=(images&&images.length)?images:(image?[image]:[]);
+          const files=[];
+          for(const spec of specs)files.push(...await waScheduleFiles(spec));
           const res=await waShareFiles(files);
           if(st)st.textContent=res==='shared'?'تم فتح قائمة المشاركة':res==='cancelled'?'جاهزة':'تم تنزيل الصورة';
         }catch(e){
@@ -3390,7 +3441,7 @@ async function ensureSupabaseLoaded(){
     if(appt.package_id){if(!confirm('هذا كشف قديم مرتبط بباقة. سيتم الاحتفاظ بسلوكه التاريخي دون تحصيل مستقل. هل تريد إتمامه؟'))return;const oldResult=await callCompleteAppointment(id,0,null,null,null);if(oldResult.error){alert('تعذر إتمام الكشف: '+dbMsg(oldResult.error));return;}await appointmentsPage();return;}
     const price=Number(appt.assessment_price||0);
     if(!Number.isFinite(price)||price<=0){alert('سعر الكشف المستقل غير مسجل. افتح تعديل الموعد وسجل السعر أولًا.');return;}
-    const html='<form id="completeAssessmentForm"><p>المريض: <strong>'+esc(appt.patients?.full_name||'—')+'</strong></p><div class="notice">الكشف خدمة مستقلة. السعر المحفوظ: <strong>'+money(price)+'</strong>. سيتم تسجيل استحقاق الكشف مستقلًا عن أي باقة.</div><div class="field"><label>المبلغ المحصل الآن (ج.م)</label><input name="collected_amount" type="number" min="0" max="'+price+'" step="0.01" value="0" required></div><div class="field"><label>طريقة التحصيل</label><select name="payment_method"><option value="" selected>لم يتم التحصيل الآن</option><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="transfer">تحويل</option><option value="wallet">محفظة إلكترونية</option><option value="other">أخرى</option></select></div><div class="toolbar"><button class="btn" type="submit">تأكيد إتمام الكشف</button><button class="btn ghost" id="cancelAssessment" type="button">رجوع</button></div><div id="assessmentMessage"></div></form>';
+    const html='<form id="completeAssessmentForm"><p>المريض: <strong>'+esc(appt.patients?.full_name||'—')+'</strong></p><div class="notice">الكشف خدمة مستقلة. السعر المحفوظ: <strong>'+money(price)+'</strong>. سيتم تسجيل استحقاق الكشف مستقلًا عن أي باقة.</div><div class="field"><label>المبلغ المحصل الآن (ج.م)</label><input name="collected_amount" type="number" min="0" max="'+price+'" step="0.01" value="0" required></div><div class="field"><label>طريقة التحصيل</label><select name="payment_method"><option value="" selected>لم يتم التحصيل الآن</option><option value="cash">نقدي</option><option value="vodafone_cash">فودافون كاش</option><option value="instapay">إنستاباي</option></select></div><div class="toolbar"><button class="btn" type="submit">تأكيد إتمام الكشف</button><button class="btn ghost" id="cancelAssessment" type="button">رجوع</button></div><div id="assessmentMessage"></div></form>';
     setPage('إتمام الكشف',html);
     showPatientBalanceWarning('completeAssessmentForm',appt.patient_id);
     $('cancelAssessment').addEventListener('click',appointmentsPage);
@@ -3430,7 +3481,7 @@ async function ensureSupabaseLoaded(){
     const isPackage=!!appt.package_id;
     const price=Number(appt.session_price??0);
     if(!isPackage&&(!Number.isFinite(price)||price<=0)){alert('سعر الجلسة غير مسجل في الموعد. افتح تعديل الموعد وسجل السعر أولًا، ثم أعد إتمام الجلسة.');return;}
-    const formHtml=`<form id="completeSessionForm"><p>المريض: <strong>${esc(appt.patients?.full_name||'—')}</strong></p>${isPackage?'<div class="notice">هذه الجلسة على باقة. سيتم خصم جلسة واحدة فقط من الباقة، ولن يُسجل إيراد جديد عند إتمامها.</div>':`<div class="notice">سعر الجلسة المحفوظ مع الموعد: <strong>${money(price)}</strong>. لا يمكن تغييره من شاشة الإتمام؛ عدّل الموعد قبل إتمامه إذا لزم.</div><div class="field"><label>إجمالي المبلغ المحصل الآن (ج.م)</label><input name="collected_amount" type="number" min="0" step="0.01" value="${esc(price)}" required></div><div class="field"><label>طريقة التحصيل</label><select name="payment_method"><option value="" selected>لا يوجد تحصيل الآن</option><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="transfer">تحويل</option><option value="wallet">محفظة إلكترونية</option><option value="other">أخرى</option></select></div><small class="muted">يمكن أن يشمل المبلغ المحصل تسوية مديونية سابقة؛ يوزعه النظام على الأقدم أولًا. الإيراد يُسجل عند التحصيل الفعلي فقط.</small>`}<div class="toolbar"><button class="btn" type="submit">تأكيد أن الجلسة مكتملة</button><button class="btn ghost" id="cancelCompleteSession" type="button">رجوع</button></div><div id="completeSessionMessage"></div></form>`;
+    const formHtml=`<form id="completeSessionForm"><p>المريض: <strong>${esc(appt.patients?.full_name||'—')}</strong></p>${isPackage?'<div class="notice">هذه الجلسة على باقة. سيتم خصم جلسة واحدة فقط من الباقة، ولن يُسجل إيراد جديد عند إتمامها.</div>':`<div class="notice">سعر الجلسة المحفوظ مع الموعد: <strong>${money(price)}</strong>. لا يمكن تغييره من شاشة الإتمام؛ عدّل الموعد قبل إتمامه إذا لزم.</div><div class="field"><label>إجمالي المبلغ المحصل الآن (ج.م)</label><input name="collected_amount" type="number" min="0" step="0.01" value="${esc(price)}" required></div><div class="field"><label>طريقة التحصيل</label><select name="payment_method"><option value="" selected>لا يوجد تحصيل الآن</option><option value="cash">نقدي</option><option value="vodafone_cash">فودافون كاش</option><option value="instapay">إنستاباي</option></select></div><small class="muted">يمكن أن يشمل المبلغ المحصل تسوية مديونية سابقة؛ يوزعه النظام على الأقدم أولًا. الإيراد يُسجل عند التحصيل الفعلي فقط.</small>`}<div class="toolbar"><button class="btn" type="submit">تأكيد أن الجلسة مكتملة</button><button class="btn ghost" id="cancelCompleteSession" type="button">رجوع</button></div><div id="completeSessionMessage"></div></form>`;
     setPage('تأكيد الجلسة',formHtml);
     showPatientBalanceWarning('completeSessionForm',appt.patient_id);
     $('cancelCompleteSession').addEventListener('click',appointmentsPage);
@@ -3438,7 +3489,7 @@ async function ensureSupabaseLoaded(){
       e.preventDefault();const f=new FormData(e.currentTarget);const amount=isPackage?0:Number(f.get('collected_amount'));const selectedMethod=String(f.get('payment_method')||'');const method=isPackage||amount===0?null:selectedMethod;const sessionPrice=isPackage?null:price;
       if(!Number.isFinite(amount)||amount<0){msg($('completeSessionMessage'),'أدخل مبلغًا صحيحًا.');return;}
       if(!isPackage&&(!Number.isFinite(sessionPrice)||sessionPrice<=0)){msg($('completeSessionMessage'),'سعر الجلسة المحفوظ غير صحيح؛ عدّل الموعد أولًا.');return;}
-      if(!isPackage&&amount>0&&!['cash','card','transfer','wallet','other'].includes(method)){msg($('completeSessionMessage'),'اختر طريقة تحصيل صحيحة.');return;}
+      if(!isPackage&&amount>0&&!PAY_METHOD_CODES.includes(method)){msg($('completeSessionMessage'),'اختر طريقة تحصيل صحيحة.');return;}
       const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;
       const result=await callCompleteAppointment(id,amount,method,sessionPrice);
       btn.disabled=false;
@@ -3985,7 +4036,7 @@ async function ensureSupabaseLoaded(){
       const d=e.target.closest('[data-det]'),p=e.target.closest('[data-pay]');
       if(d){const id=d.dataset.det,x=inv.find(z=>z.invoice_id===id);$('supDetail').innerHTML='<div class="empty">جارٍ التحميل…</div>';
         const [ln,py]=await Promise.all([sb.from('purchase_invoice_lines').select('description,qty,unit_cost,line_total,inventory_movement_id').eq('invoice_id',id),sb.from('supplier_payments').select('amount,payment_date,payment_method,expense_entry_id,notes').eq('invoice_id',id).order('payment_date')]);
-        $('supDetail').innerHTML='<section class="card"><h3>فاتورة '+esc(x?.supplier_name||'')+' '+esc(x?.invoice_number||'')+'</h3><div class="table-wrap"><table><thead><tr><th>البند</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th>المخزن</th></tr></thead><tbody>'+((ln.data||[]).map(l=>'<tr><td>'+esc(l.description)+'</td><td>'+n(l.qty)+'</td><td>'+money(l.unit_cost)+'</td><td>'+money(l.line_total)+'</td><td>'+(l.inventory_movement_id?'أُضيف للمخزن':'—')+'</td></tr>').join('')||'<tr><td colspan="5">—</td></tr>')+'</tbody></table></div><h4>الدفعات</h4><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th>مصروف</th></tr></thead><tbody>'+((py.data||[]).map(r=>'<tr><td>'+esc(String(r.payment_date).slice(0,10))+'</td><td>'+money(r.amount)+'</td><td>'+esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'})[r.payment_method]||r.payment_method)+'</td><td>'+(r.expense_entry_id?'مسجل':'لا')+'</td></tr>').join('')||'<tr><td colspan="4">لا توجد دفعات.</td></tr>')+'</tbody></table></div>'+(isA&&x&&!n(x.paid)?'<button class="btn secondary" id="supVoid" type="button">إلغاء الفاتورة (لا دفعات عليها)</button>':'')+'</section>';
+        $('supDetail').innerHTML='<section class="card"><h3>فاتورة '+esc(x?.supplier_name||'')+' '+esc(x?.invoice_number||'')+'</h3><div class="table-wrap"><table><thead><tr><th>البند</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th>المخزن</th></tr></thead><tbody>'+((ln.data||[]).map(l=>'<tr><td>'+esc(l.description)+'</td><td>'+n(l.qty)+'</td><td>'+money(l.unit_cost)+'</td><td>'+money(l.line_total)+'</td><td>'+(l.inventory_movement_id?'أُضيف للمخزن':'—')+'</td></tr>').join('')||'<tr><td colspan="5">—</td></tr>')+'</tbody></table></div><h4>الدفعات</h4><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th>مصروف</th></tr></thead><tbody>'+((py.data||[]).map(r=>'<tr><td>'+esc(String(r.payment_date).slice(0,10))+'</td><td>'+money(r.amount)+'</td><td>'+esc((PAY_METHOD_LABELS)[r.payment_method]||r.payment_method)+'</td><td>'+(r.expense_entry_id?'مسجل':'لا')+'</td></tr>').join('')||'<tr><td colspan="4">لا توجد دفعات.</td></tr>')+'</tbody></table></div>'+(isA&&x&&!n(x.paid)?'<button class="btn secondary" id="supVoid" type="button">إلغاء الفاتورة (لا دفعات عليها)</button>':'')+'</section>';
         $('supVoid')?.addEventListener('click',async()=>{if(!confirm('إلغاء هذه الفاتورة؟ لن تظهر في المستحقات. الكميات المضافة للمخزن لا تتغير.'))return;const r=await sb.from('purchase_invoices').update({status:'void'}).eq('id',id);if(r.error){alert('تعذر الإلغاء: '+dbMsg(r.error));return;}suppliersPage();});
       }
       if(p){const id=p.dataset.pay,x=inv.find(z=>z.invoice_id===id);if(!x)return;
@@ -4138,6 +4189,236 @@ async function ensureSupabaseLoaded(){
     const a=mins(start),b=mins(end)||24*60;
     if(a<+s[0]*60+ +s[1]||b>+e[0]*60+ +e[1])return {ok:false,reason:'hours',text:'خارج ساعات عمل الدكتور يوم '+DOC_DAYS[wd]+' ('+String(r.start_time).slice(0,5)+' – '+String(r.end_time).slice(0,5)+')'};
     return {ok:true};
+  }
+  /* تقرير آخر اليوم: جلسات مكتملة ودقائق عمل واعتذارات لكل دكتور + إجمالي المركز.
+     ساعات العمل = مدد الجلسات المكتملة فقط؛ الاعتذار المحسوب هيظهر في سطر لوحده في خطوة تانية. */
+  function dayReportRows(rows){
+    const map=new Map();
+    (rows||[]).forEach(a=>{
+      const k=a.therapist_id||'';
+      if(!map.has(k))map.set(k,{id:k,completed:0,minutes:0,cancelled:0});
+      const g=map.get(k);
+      if(a.status==='completed'){g.completed++;g.minutes+=Number(a.duration_minutes||0);}
+      else if(a.status==='cancelled')g.cancelled++;
+    });
+    const therapistOf=id=>(state.therapists||[]).find(x=>x.id===id)||null;
+    const deptOf=id=>{const t=therapistOf(id);return t?(t.primary_department_id||t.department_id||null):null;};
+    return [...map.values()]
+      .filter(g=>g.completed||g.cancelled)
+      .map(g=>({id:g.id,name:g.id?staffName(g.id):'غير محدد',dept:deptOf(g.id)?deptName(deptOf(g.id)):'—',completed:g.completed,minutes:g.minutes,cancelled:g.cancelled}))
+      .sort((a,b)=>b.minutes-a.minutes||b.completed-a.completed||String(a.name).localeCompare(String(b.name),'ar'));
+  }
+  function dayReportTotals(rows){
+    return (rows||[]).reduce((t,x)=>({completed:t.completed+x.completed,minutes:t.minutes+x.minutes,cancelled:t.cancelled+x.cancelled}),{completed:0,minutes:0,cancelled:0});
+  }
+  function dayReportHours(minutes){return Math.round(Number(minutes||0)/60*100)/100;}
+  const dayReportCss='<style>.dayrep-list{display:flex;flex-direction:column;gap:6px}.dayrep-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e3ebe9;border-radius:12px;padding:10px 12px}.dayrep-who{display:flex;flex-direction:column;min-width:0}.dayrep-who b{font-size:15px}.dayrep-who small{color:#5b7370;font-size:12px}.dayrep-nums{display:flex;gap:12px;white-space:nowrap}.dayrep-num{display:flex;flex-direction:column;align-items:center;min-width:52px}.dayrep-num b{font-size:15px}.dayrep-num small{color:#5b7370;font-size:11px}.dayrep-total{background:#eef4f3;border-color:#cfe0dc}.dayrep-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}.dayrep-side small{color:#5b7370;font-size:11px}</style>';
+  async function dayReportPage(){
+    if(!isRole('admin','secretary','technical_manager')){setPage('تقرير آخر اليوم','<div class="notice error">هذا التقرير متاح للمدير الإداري والسكرتارية ومدير القسم.</div>');return;}
+    const day=state.dayReportDate||cairoDateString();
+    state.dayReportDate=day;
+    let bounds;
+    try{bounds=cairoDayBounds(day);}catch(e){setPage('تقرير آخر اليوم','<div class="notice error">'+esc(e.message)+'</div>');return;}
+    setPage('تقرير آخر اليوم','<div class="empty">جارٍ تحميل تقرير اليوم…</div>');
+    try{await refreshCalendarTherapists();}catch(e){}
+    const r=await sb.from('sanad_calendar_appointments').select('id,therapist_id,department_id,appointment_at,duration_minutes,status,patients(full_name)').gte('appointment_at',bounds.start).lt('appointment_at',bounds.end).limit(2000);
+    if(r.error){setPage('تقرير آخر اليوم','<div class="notice error">تعذر تحميل مواعيد اليوم: '+esc(dbMsg(r.error))+'</div>');return;}
+    let rows=dayReportRows(r.data||[]);
+    if(state.profile.role==='technical_manager'){
+      const mine=state.managerDepartments||[];
+      rows=rows.filter(x=>{const t=(state.therapists||[]).find(y=>y.id===x.id);return t&&mine.includes(t.primary_department_id||t.department_id);});
+    }
+    const total=dayReportTotals(rows);
+    const cancelledList=(r.data||[]).filter(a=>a.status==='cancelled');
+    let events=[],staffRows=[],eventsError=false;
+    if(cancelledList.length){
+      const [ev,stf]=await Promise.all([
+        sb.from('sanad_cancellation_events').select('appointment_id,cancelled_at,cancelled_by,counted,reason').in('appointment_id',cancelledList.map(a=>a.id)).limit(1000),
+        sb.from('staff_profiles').select('user_id,full_name').limit(1000)
+      ]);
+      if(ev.error)eventsError=true;else events=ev.data||[];
+      if(!stf.error)staffRows=stf.data||[];
+    }
+    const evBy=new Map(events.map(e=>[e.appointment_id,e]));
+    const personName=id=>{const st=staffRows.find(x=>x.user_id===id);return (st&&st.full_name)||(id?staffName(id):'—');};
+    const cancelRows=cancelledList.map(a=>{
+      const e=evBy.get(a.id)||null;
+      const st=new Date(a.appointment_at);
+      return {
+        id:a.id,
+        patient:a.patients?.full_name||'—',
+        doctor:a.therapist_id?staffName(a.therapist_id):'غير محدد',
+        appt:cairoTime(st),
+        sortKey:String(cairoLocalInput(st)),
+        cancelledAt:e&&e.cancelled_at?cairoTime(new Date(e.cancelled_at)):'—',
+        by:e&&e.cancelled_by?personName(e.cancelled_by):'—',
+        counted:e&&e.counted!==null&&e.counted!==undefined?(e.counted?'محسوب':'غير محسوب'):'—'
+      };
+    }).sort((a,b)=>a.sortKey.localeCompare(b.sortKey));
+    const cancelBlock=cancelRows.length?`<h4 style="margin:18px 0 8px">اعتذارات اليوم (${cancelRows.length})</h4>
+      ${eventsError?'<div class="notice error" style="margin:0 0 8px">سجل الاعتذارات (sanad_cancellation_events) مش متاح للقراءة من الحساب ده، فوقت الاعتذار والمسؤول عنه هيظهروا «—».</div>':''}
+      <div class="dayrep-list">${cancelRows.map(x=>`<div class="dayrep-row" style="align-items:flex-start"><div class="dayrep-who" style="flex:1"><b>${esc(x.patient)}</b><small>${esc(x.doctor)} · الموعد ${esc(x.appt)}</small><small>اتسجل ${esc(x.cancelledAt)} · ${esc(x.by)}</small></div><span class="badge ${x.counted==='محسوب'?'done':x.counted==='غير محسوب'?'cancelled':''}">${esc(x.counted)}</span></div>`).join('')}</div>`:'<h4 style="margin:18px 0 8px">اعتذارات اليوم</h4><div class="empty">لا توجد اعتذارات في هذا اليوم.</div>';
+    const nums=x=>`<span class="dayrep-num"><b>${x.completed}</b><small>مكتملة</small></span><span class="dayrep-num"><b>${x.minutes} د</b><small>${dayReportHours(x.minutes).toFixed(2)} ساعة</small></span><span class="dayrep-num"><b>${x.cancelled}</b><small>اعتذار</small></span>`;
+    const table=rows.length?`<div class="dayrep-list">${rows.map(x=>`<div class="dayrep-row"><div class="dayrep-who"><b>${esc(x.name)}</b><small>${esc(x.dept)}</small></div><div class="dayrep-nums">${nums(x)}</div></div>`).join('')}<div class="dayrep-row dayrep-total"><div class="dayrep-who"><b>الإجمالي</b><small>${rows.length} دكتور</small></div><div class="dayrep-nums">${nums(total)}</div></div></div>`:'<div class="empty">لا توجد جلسات مكتملة ولا اعتذارات في هذا اليوم.</div>';
+    setPage('تقرير آخر اليوم',`
+      <p class="muted small">تقرير آخر اليوم لكل دكتور: الجلسات المكتملة، دقائق العمل المحسوبة من مدد الجلسات المكتملة، وعدد الاعتذارات. المواعيد اللي المريض محضرش فيها («لم يحضر») مش داخلة في الأرقام دي.</p>
+      <div class="schedule-filters"><label>اليوم <input type="date" id="dayReportDate" value="${esc(day)}"></label><button class="btn ghost" type="button" id="dayReportToday">اليوم</button><button class="btn" type="button" id="dayReportImg"${rows.length?'':' disabled'}>جهّز صورة التقرير</button></div>
+      <div class="stats">${stat('الدكاترة',rows.length,'لهم جلسات أو اعتذارات')}${stat('جلسات مكتملة',total.completed,'في اليوم المختار')}${stat('ساعات العمل',dayReportHours(total.minutes).toFixed(2)+' ساعة','من مدد الجلسات المكتملة')}${stat('اعتذارات',total.cancelled,'مواعيد ملغاة')}</div>
+      ${dayReportCss}${table}${cancelBlock}`);
+    $('dayReportDate').addEventListener('change',e=>{state.dayReportDate=e.target.value||cairoDateString();dayReportPage();});
+    $('dayReportToday').addEventListener('click',()=>{state.dayReportDate=cairoDateString();dayReportPage();});
+    $('dayReportImg')?.addEventListener('click',()=>prepareDayReportImage(day,rows,total,cancelRows));
+  }
+  async function prepareDayReportImage(day,rows,total,cancelRows){
+    const cols=[{k:'doctor',t:'الدكتور',min:180,max:300},{k:'dept',t:'القسم',min:170,max:320},{k:'done',t:'جلسات مكتملة',min:120,max:180},{k:'minutes',t:'دقائق العمل',min:120,max:180},{k:'cancel',t:'اعتذار',min:90,max:130}];
+    const toRow=x=>({doctor:x.name,dept:x.dept,done:String(x.completed),minutes:String(x.minutes)+' د',cancel:String(x.cancelled)});
+    const sections=[
+      {title:'إجمالي المركز',rows:[{doctor:'كل الدكاترة',dept:rows.length+' دكتور',done:String(total.completed),minutes:String(total.minutes)+' د',cancel:String(total.cancelled)}]},
+      {title:'تفصيل الدكاترة',rows:rows.map(toRow)}
+    ];
+    const images=[{sections,columns:cols,footer:'عدد الدكاترة: '+rows.length,header:{title:'تقرير آخر اليوم — كل الدكاترة',date:waDateLong(day)},filename:'sanad-day-report-'+day}];
+    if((cancelRows||[]).length){
+      const ccols=[{k:'patient',t:'المريض',min:160,max:300},{k:'doctor',t:'الدكتور',min:140,max:240},{k:'appt',t:'الموعد',min:90,max:140},{k:'cat',t:'وقت الاعتذار',min:110,max:160},{k:'by',t:'سجّله',min:100,max:200},{k:'counted',t:'محسوب',min:90,max:140}];
+      images.push({
+        sections:[{title:'اعتذارات اليوم',rows:cancelRows.map(x=>({patient:x.patient,doctor:x.doctor,appt:x.appt,cat:x.cancelledAt,by:x.by,counted:x.counted}))}],
+        columns:ccols,footer:'عدد الاعتذارات: '+cancelRows.length,
+        header:{title:'اعتذارات اليوم',date:waDateLong(day)},filename:'sanad-day-report-cancellations-'+day
+      });
+    }
+    const text=['تقرير آخر اليوم',waDateLong(day),'الدكاترة: '+rows.length,'جلسات مكتملة: '+total.completed,'ساعات العمل: '+dayReportHours(total.minutes).toFixed(2),'اعتذارات: '+total.cancelled].join('\n');
+    await waDialog({title:'تقرير آخر اليوم',text,recipients:[],hint:'الصورة جاهزة للمشاركة.',images});
+  }
+  /* ===== تحصيل اليوم: شاشة واحدة لجلسات اليوم ومبالغها ===== */
+  const collectCss='<style>.col-list{display:flex;flex-direction:column;gap:6px}.col-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e3ebe9;border-radius:12px;padding:10px 12px}.col-row.off{background:#f6f7f7;opacity:.72}.col-who{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px}.col-who b{font-size:15px}.col-who small{color:#5b7370;font-size:12px;line-height:1.7}.col-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:left;white-space:nowrap}.col-amt{font-weight:700;font-size:15px}.col-side .btn{padding:7px 12px}</style>';
+  function collectDue(a){
+    if(a.appointment_type==='assessment')return Number(a.assessment_price||0);
+    if(a.package_id)return 0;
+    return Number(a.session_price??0);
+  }
+  function collectIsPackage(a){return a.appointment_type!=='assessment'&&!!a.package_id;}
+  async function collectPage(){
+    if(!isRole('admin','secretary')){setPage('تحصيل اليوم','<div class="notice error">هذه الشاشة متاحة للمدير الإداري والسكرتارية.</div>');return;}
+    const day=state.collectDate||cairoDateString();
+    state.collectDate=day;
+    let bounds;
+    try{bounds=cairoDayBounds(day);}catch(e){setPage('تحصيل اليوم','<div class="notice error">'+esc(e.message)+'</div>');return;}
+    const flash=state.collectFlash||'';state.collectFlash='';
+    setPage('تحصيل اليوم','<div class="empty">جارٍ تحميل جلسات اليوم…</div>');
+    try{await refreshCalendarTherapists();}catch(e){}
+    const [ar,rr]=await Promise.all([
+      sb.from('sanad_calendar_appointments').select('id,patient_id,therapist_id,appointment_at,status,appointment_type,package_id,session_price,assessment_price,collected_amount,payment_method,patients(full_name)').gte('appointment_at',bounds.start).lt('appointment_at',bounds.end).order('appointment_at',{ascending:true}).limit(2000),
+      sb.from('patient_account_receipts').select('id,calendar_appointment_id,amount,payment_method,payment_date,patient_id').gte('payment_date',bounds.start).lt('payment_date',bounds.end).limit(5000)
+    ]);
+    if(ar.error){setPage('تحصيل اليوم','<div class="notice error">تعذر تحميل مواعيد اليوم: '+esc(dbMsg(ar.error))+'</div>');return;}
+    const appts=ar.data||[];
+    const receiptsError=!!rr.error;
+    const receipts=rr.data||[];
+    const ids=new Set(appts.map(a=>a.id));
+    const rcByAppt=new Map();
+    receipts.forEach(x=>{if(x.calendar_appointment_id&&ids.has(x.calendar_appointment_id)&&!rcByAppt.has(x.calendar_appointment_id))rcByAppt.set(x.calendar_appointment_id,x);});
+    const otherPay=receipts.filter(x=>!x.calendar_appointment_id||!ids.has(x.calendar_appointment_id));
+    const rows=appts.map(a=>{
+      const due=collectDue(a),collected=Number(a.collected_amount||0);
+      return {a,due,collected,rc:rcByAppt.get(a.id)||null,time:cairoTime(new Date(a.appointment_at)),patient:a.patients?.full_name||'—',doctor:a.therapist_id?staffName(a.therapist_id):'غير محدد',isPackage:collectIsPackage(a)};
+    });
+    const byMethod={};
+    const addM=(code,kind,amt)=>{const k=String(code||'');byMethod[k]??={session:0,other:0};byMethod[k][kind]+=Number(amt||0);};
+    let sessionTotal=0,otherTotal=0,dueOpen=0,waiting=0,closed=0;
+    rows.forEach(r=>{
+      if(r.a.status==='completed'&&r.collected>0){addM(r.a.payment_method,'session',r.collected);sessionTotal+=r.collected;}
+      if(r.a.status==='completed'&&r.collected<=0&&r.due>0)dueOpen+=r.due;
+      if(r.a.status==='scheduled'){dueOpen+=Math.max(0,r.due);waiting++;}
+      if(r.a.status==='cancelled'||r.a.status==='no_show')closed++;
+    });
+    otherPay.forEach(x=>{addM(x.payment_method,'other',x.amount);otherTotal+=Number(x.amount||0);});
+    const methodCodes=[...new Set([...PAY_METHOD_CODES,...Object.keys(byMethod).filter(Boolean)])];
+    const methodTable=`<div class="col-list">${methodCodes.map(c=>{const v=byMethod[c]||{session:0,other:0};return `<div class="col-row"><div class="col-who"><b>${esc(payMethodLabel(c))}</b><small>جلسات اليوم ${money(v.session)} · مدفوعات أخرى ${money(v.other)}</small></div><div class="col-side"><span class="col-amt">${money(v.session+v.other)}</span></div></div>`;}).join('')}<div class="col-row"><div class="col-who"><b>الإجمالي</b><small>جلسات اليوم ${money(sessionTotal)} · مدفوعات أخرى ${money(otherTotal)}</small></div><div class="col-side"><span class="col-amt">${money(sessionTotal+otherTotal)}</span></div></div></div>`;
+    const rowHtml=r=>{
+      const a=r.a,off=a.status==='cancelled'||a.status==='no_show';
+      const meta=[r.time,r.doctor,a.appointment_type==='assessment'?'كشف':'جلسة',r.isPackage?'على باقة':''].filter(Boolean).join(' · ');
+      let side='';
+      if(a.status==='completed'){
+        if(r.collected>0){
+          const when=r.rc&&r.rc.payment_date?' · اتسجل '+cairoTime(new Date(r.rc.payment_date)):'';
+          side=`<span class="col-amt">${money(r.collected)}</span><small class="muted">${esc(payMethodLabel(a.payment_method))}${esc(when)}</small>`;
+        }else{
+          side=`<span class="col-amt">مكتمل — لم يُحصّل مبلغ</span><small class="muted">${r.isPackage?'جلسة على باقة':''}${r.due>0?(r.isPackage?'':'المستحق: '+money(r.due)):''}</small>`;
+        }
+      }else if(off){
+        side=`<span class="col-amt muted">${a.status==='cancelled'?'ملغي':'لم يحضر'}</span>`;
+      }else{
+        side=`<span class="col-amt">${r.due>0?money(r.due):(r.isPackage?'باقة':'—')}</span><button class="btn" type="button" data-collect="${esc(a.id)}">إتمام وتحصيل</button>`;
+      }
+      return `<div class="col-row ${off?'off':''}"><div class="col-who"><b>${esc(r.patient)}</b><small>${esc(meta)}</small></div><div class="col-side">${side}</div></div>`;
+    };
+    const body=`
+      ${flash?`<div class="notice">${esc(flash)}</div>`:''}
+      <p class="muted small">جلسات اليوم بترتيب الوقت. «إتمام وتحصيل» بيسجل المبلغ وطريقة الدفع ويقفل الجلسة في خطوة واحدة. الجلسة اللي اتقفلت بيظهر مكان الزرار المبلغ وطريقته، فمفيش تحصيل مرتين لنفس الجلسة.</p>
+      <div class="schedule-filters"><label>اليوم <input type="date" id="collectDate" value="${esc(day)}"></label><button class="btn ghost" type="button" id="collectToday">اليوم</button></div>
+      <div class="stats">${stat('جلسات اليوم',rows.length,'مجدولة ومكتملة وملغاة')}${stat('متحصّل',money(sessionTotal),'من جلسات اليوم')}${stat('غير محصّل',money(dueOpen),'مستحق على جلسات لم تُحصّل')}${stat('مدفوعات أخرى',money(otherTotal),'سداد مديونية أو جلسة من يوم آخر')}</div>
+      <h4 style="margin:16px 0 8px">إجمالي اليوم حسب طريقة الدفع</h4>
+      ${methodTable}
+      ${receiptsError?'<div class="notice error" style="margin-top:10px">سجل الإيصالات مش متاح للقراءة من الحساب ده، فوقت التسجيل وقائمة «مدفوعات أخرى» هتظهر ناقصة. المبالغ المسجلة على المواعيد نفسها ظاهرة.</div>':''}
+      <h4 style="margin:18px 0 8px">الجلسات (${rows.length})</h4>
+      ${rows.length?`<div class="col-list">${rows.map(rowHtml).join('')}</div>`:'<div class="empty">لا توجد مواعيد في اليوم المختار.</div>'}
+      ${otherPay.length?`<h4 style="margin:18px 0 8px">مدفوعات أخرى اليوم (${otherPay.length})</h4><div class="col-list">${otherPay.map(x=>`<div class="col-row"><div class="col-who"><b>${money(x.amount)}</b><small>${esc(payMethodLabel(x.payment_method))}${x.payment_date?' · '+esc(cairoTime(new Date(x.payment_date))):''}</small></div><div class="col-side"><small class="muted">${x.calendar_appointment_id?'جلسة من يوم آخر':'سداد مديونية'}</small></div></div>`).join('')}</div>`:''}
+      ${collectCss}`;
+    setPage('تحصيل اليوم',body,'<button class="btn secondary" id="collectDebt" type="button">سداد مديونية</button>');
+    $('collectDate').addEventListener('change',e=>{state.collectDate=e.target.value||cairoDateString();collectPage();});
+    $('collectToday').addEventListener('click',()=>{state.collectDate=cairoDateString();collectPage();});
+    $('collectDebt').addEventListener('click',()=>showPage('debts'));
+    $('sectionBody').querySelectorAll('[data-collect]').forEach(b=>b.addEventListener('click',()=>collectSession(b.dataset.collect)));
+  }
+  async function collectSession(id){
+    if(!isRole('admin','secretary'))return;
+    const {data:a,error}=await sb.from('sanad_calendar_appointments').select('id,patient_id,status,appointment_type,package_id,session_price,assessment_price,appointment_at,patients(full_name)').eq('id',id).maybeSingle();
+    if(error||!a){alert('تعذر تحميل الموعد: '+((error&&error.message)||'غير موجود'));return;}
+    if(a.status!=='scheduled'){
+      alert(a.status==='completed'?'الجلسة مسجلة كمكتملة بالفعل.':'لا يمكن إتمام هذا الموعد؛ لازم تكون حالته «مجدول».');
+      state.collectFlash=a.status==='completed'?'الجلسة كانت مسجلة كمكتملة بالفعل — الشاشة اتحدثت.':'';
+      await collectPage();return;
+    }
+    const isAssessment=a.appointment_type==='assessment',isPackage=collectIsPackage(a);
+    const price=isAssessment?Number(a.assessment_price||0):Number(a.session_price??0);
+    const name=a.patients?.full_name||'—',time=cairoTime(new Date(a.appointment_at));
+    if(!isPackage&&(!Number.isFinite(price)||price<=0)){
+      alert(isAssessment?'سعر الكشف المستقل غير مسجل. افتح تعديل الموعد وسجل السعر أولًا.':'سعر الجلسة غير مسجل في الموعد. افتح تعديل الموعد وسجل السعر أولًا.');
+      return;
+    }
+    if(isPackage){
+      if(!confirm('جلسة على باقة: '+name+' · '+time+'\nهيتم خصم جلسة واحدة من الباقة بدون تحصيل، والموعد يتقفل كمكتمل.'))return;
+      const r=await callCompleteAppointment(id,0,null,null,null);
+      if(r.error){alert('تعذر إتمام الجلسة: '+dbMsg(r.error));return;}
+      state.collectFlash='تم إتمام جلسة '+name+' وخصم جلسة واحدة من الباقة.';
+      await collectPage();return;
+    }
+    const v=await askForm({
+      title:'إتمام وتحصيل',
+      intro:'المريض: '+name+' · الموعد: '+time+' · المستحق: '+money(price),
+      submitLabel:'تأكيد الإتمام',
+      fields:[
+        {name:'amount',label:'المبلغ المحصل (ج.م)',value:String(price),required:true},
+        {name:'method',label:'طريقة التحصيل',type:'select',options:[['','اختر الطريقة…'],...PAY_METHODS,['none','بدون تحصيل الآن']]}
+      ],
+      validate:vals=>{
+        const amt=Number(vals.amount);
+        if(!Number.isFinite(amt)||amt<0)return 'أدخل مبلغًا صحيحًا.';
+        if(amt>price)return 'المبلغ أكبر من المستحق ('+money(price)+').';
+        if(amt>0&&!PAY_METHOD_CODES.includes(vals.method))return 'اختر طريقة التحصيل.';
+        if(amt===0&&vals.method!=='none')return 'اختر «بدون تحصيل الآن» لما مفيش مبلغ.';
+        return '';
+      }
+    });
+    if(!v)return;
+    const amount=Number(v.amount),method=(amount>0&&PAY_METHOD_CODES.includes(v.method))?v.method:null;
+    const res=isAssessment?await callCompleteAppointment(id,amount,method,null,price):await callCompleteAppointment(id,amount,method,price,null);
+    if(res.error){
+      const m=dbMsg(res.error);
+      if(/تم إتمامه بالفعل/.test(m)){state.collectFlash='الجلسة كانت مسجلة كمكتملة بالفعل — الشاشة اتحدثت.';await collectPage();return;}
+      alert('تعذر إتمام الجلسة: '+m);return;
+    }
+    state.collectFlash=amount>0?('تم إتمام الجلسة وتحصيل '+money(amount)+' ('+payMethodLabel(method)+').'):'تم إتمام الجلسة بدون تحصيل.';
+    await collectPage();
   }
   async function doctorHoursPage(){
     if(!isRole('admin','secretary','technical_manager')){setPage('ساعات عمل الأطباء','<div class="notice error">غير مصرح لك بعرض هذه الصفحة.</div>');return;}
@@ -4428,10 +4709,10 @@ async function ensureSupabaseLoaded(){
     let method=null,reference=null,proof=null;
     if(refund>0){
       method=form.method;
-      if(!['cash','card','transfer','wallet','other'].includes(method)){alert('طريقة الرد غير صحيحة.');return;}
+      if(!PAY_METHOD_CODES.includes(method)){alert('طريقة الرد غير صحيحة.');return;}
       reference=form.reference||null;
       proof=reference?null:form.proof;
-      if(!confirm('تأكيد نهائي: هل تم رد مبلغ '+money(refund)+' فعليًا بطريقة '+({cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'}[method])+'؟\n\nسيتم إلغاء الباقة وتسجيل حركة الرد.'))return;
+      if(!confirm('تأكيد نهائي: هل تم رد مبلغ '+money(refund)+' فعليًا بطريقة '+(PAY_METHOD_LABELS[method])+'؟\n\nسيتم إلغاء الباقة وتسجيل حركة الرد.'))return;
     }else if(!confirm('لا يوجد مبلغ مستحق للرد. سيتم توثيق التسوية وإلغاء الباقة دون حركة مالية. هل تريد المتابعة؟'))return;
     const button=$('executePackageSettlement');
     if(button)button.disabled=true;
@@ -4447,7 +4728,7 @@ async function ensureSupabaseLoaded(){
     if(!isRole('admin','secretary'))return;
     const {data:p,error}=await sb.from('sanad_package_summary').select('*').eq('package_id',packageId).maybeSingle();
     if(error||!p){setPage('تسجيل دفعة',`<div class="notice error">تعذر تحميل الباقة: ${esc(error?.message||'غير موجودة')}</div>`);return;}
-    setPage('تسجيل دفعة باقة',`<div class="manager-card"><strong>${esc(p.patient_name)} — ${esc(p.package_name)}</strong><p class="muted small">إجمالي الباقة: ${money(p.package_total)} · المدفوع: ${money(p.total_paid)} · المتبقي: <strong>${money(p.remaining_amount)}</strong></p></div><form id="packagePaymentForm"><div class="form-grid"><div class="field"><label>المبلغ المحصل (جنيه) *</label><input name="amount" type="number" min="0.01" max="${Math.max(0,Number(p.remaining_amount))}" step="0.01" required></div><div class="field"><label>طريقة الدفع *</label><select name="payment_method" required><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="transfer">تحويل</option><option value="wallet">محفظة إلكترونية</option><option value="other">أخرى</option></select></div><div class="field"><label>تاريخ التحصيل</label><input name="payment_date" type="datetime-local" value="${new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}" required></div><div class="field"><label>رقم مرجعي</label><input name="reference_number" maxlength="100"></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes"></textarea></div></div><div class="toolbar"><button class="btn" type="submit">حفظ الدفعة</button><button class="btn ghost" id="cancelPackagePayment" type="button">رجوع</button></div><div id="packagePaymentMessage"></div></form>`);
+    setPage('تسجيل دفعة باقة',`<div class="manager-card"><strong>${esc(p.patient_name)} — ${esc(p.package_name)}</strong><p class="muted small">إجمالي الباقة: ${money(p.package_total)} · المدفوع: ${money(p.total_paid)} · المتبقي: <strong>${money(p.remaining_amount)}</strong></p></div><form id="packagePaymentForm"><div class="form-grid"><div class="field"><label>المبلغ المحصل (جنيه) *</label><input name="amount" type="number" min="0.01" max="${Math.max(0,Number(p.remaining_amount))}" step="0.01" required></div><div class="field"><label>طريقة الدفع *</label><select name="payment_method" required><option value="cash">نقدي</option><option value="vodafone_cash">فودافون كاش</option><option value="instapay">إنستاباي</option></select></div><div class="field"><label>تاريخ التحصيل</label><input name="payment_date" type="datetime-local" value="${new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}" required></div><div class="field"><label>رقم مرجعي</label><input name="reference_number" maxlength="100"></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes"></textarea></div></div><div class="toolbar"><button class="btn" type="submit">حفظ الدفعة</button><button class="btn ghost" id="cancelPackagePayment" type="button">رجوع</button></div><div id="packagePaymentMessage"></div></form>`);
     $('cancelPackagePayment').addEventListener('click',packagesPage);
     $('packagePaymentForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const amount=Number(f.get('amount'));if(amount<=0||amount>Number(p.remaining_amount)){msg($('packagePaymentMessage'),'المبلغ يجب أن يكون موجبًا ولا يتجاوز المتبقي من الباقة.');return;}const payload={package_id:packageId,patient_id:p.patient_id,department_id:p.department_id,amount,payment_method:f.get('payment_method'),payment_date:cairoInstantFromInput(f.get('payment_date')).toISOString(),reference_number:f.get('reference_number')||null,notes:f.get('notes')||null,created_by:state.user.id};const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;const {error}=await sb.from('package_payments').insert(payload);btn.disabled=false;if(error){msg($('packagePaymentMessage'),'تعذر تسجيل الدفعة: '+dbMsg(error));return;}msg($('packagePaymentMessage'),'تم تسجيل الدفعة وربطها تلقائيًا بإيرادات الحسابات.','success');setTimeout(packagesPage,800);});
   }
@@ -4459,8 +4740,8 @@ async function ensureSupabaseLoaded(){
     if(error){setPage('سجل الدفعات',`<div class="notice error">تعذر تحميل الدفعات: ${esc(dbMsg(error))}</div>`);return;}
     const {data:settlement,error:settlementError}=await sb.from('package_settlements').select('amount_paid,consumed_assessment_fee,consumed_sessions,consumed_session_value,refundable_amount,refund_method,refund_reference,proof_notes,reason,settled_at,financial_entry_id').eq('package_id',packageId).maybeSingle();
     if(settlementError){setPage('سجل الدفعات',`<div class="notice error">تعذر تحميل سجل التسوية: ${esc(dbMsg(settlementError))}</div>`);return;}
-    const settlementHtml=settlement?`<div class="manager-card"><strong>تسوية الباقة</strong><p>المدفوع الفعلي: ${money(settlement.amount_paid)} · الكشف المستقل غير محسوب على الباقة: ${money(0)} · الجلسات المستهلكة: ${settlement.consumed_sessions} ( ${money(settlement.consumed_session_value)} )</p><p><strong>المبلغ المسترد: ${money(settlement.refundable_amount)}</strong> · ${settlement.refund_method?({cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'}[settlement.refund_method]||esc(settlement.refund_method)):'لا يوجد رد مالي'}</p><p class="muted small">السبب: ${esc(settlement.reason)} · التاريخ: ${dateTime(settlement.settled_at)} · المرجع: ${esc(settlement.refund_reference||'—')} · إثبات الرد: ${esc(settlement.proof_notes||'—')}</p></div>`:'';
-    const rows=data||[];setPage('سجل دفعات الباقة',settlementHtml+`<div class="manager-card"><strong>${esc(p.patient_name)} — ${esc(p.package_name)}</strong><p class="muted small">قيمة الباقة: ${money(p.package_total)} · المدفوع الفعلي: ${money(p.total_paid)} · المتبقي: ${money(p.remaining_amount)}</p></div>${rows.length?`<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>طريقة الدفع</th><th>المرجع</th><th>الحالة / سبب الإلغاء</th><th>الإجراءات</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${dateTime(x.payment_date)}</td><td>${money(x.amount)}</td><td>${({cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'})[x.payment_method]||esc(x.payment_method)}</td><td>${esc(x.reference_number||'—')}</td><td>${x.voided_at?`<span class="badge danger">ملغاة</span><div class="muted small">${esc(x.void_reason||'—')}</div><div class="muted small">${dateTime(x.voided_at)}</div>`:'<span class="badge">سارية</span>'}</td><td>${!x.voided_at?`<button class="btn danger" type="button" data-void-package-payment="${esc(x.id)}">حذف الدفعة</button>`:'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد دفعات مسجلة لهذه الباقة.</div>'}`, '<button class="btn secondary" id="backPackages" type="button">رجوع للباقات</button>');
+    const settlementHtml=settlement?`<div class="manager-card"><strong>تسوية الباقة</strong><p>المدفوع الفعلي: ${money(settlement.amount_paid)} · الكشف المستقل غير محسوب على الباقة: ${money(0)} · الجلسات المستهلكة: ${settlement.consumed_sessions} ( ${money(settlement.consumed_session_value)} )</p><p><strong>المبلغ المسترد: ${money(settlement.refundable_amount)}</strong> · ${settlement.refund_method?(PAY_METHOD_LABELS[settlement.refund_method]||esc(settlement.refund_method)):'لا يوجد رد مالي'}</p><p class="muted small">السبب: ${esc(settlement.reason)} · التاريخ: ${dateTime(settlement.settled_at)} · المرجع: ${esc(settlement.refund_reference||'—')} · إثبات الرد: ${esc(settlement.proof_notes||'—')}</p></div>`:'';
+    const rows=data||[];setPage('سجل دفعات الباقة',settlementHtml+`<div class="manager-card"><strong>${esc(p.patient_name)} — ${esc(p.package_name)}</strong><p class="muted small">قيمة الباقة: ${money(p.package_total)} · المدفوع الفعلي: ${money(p.total_paid)} · المتبقي: ${money(p.remaining_amount)}</p></div>${rows.length?`<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>طريقة الدفع</th><th>المرجع</th><th>الحالة / سبب الإلغاء</th><th>الإجراءات</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${dateTime(x.payment_date)}</td><td>${money(x.amount)}</td><td>${(PAY_METHOD_LABELS)[x.payment_method]||esc(x.payment_method)}</td><td>${esc(x.reference_number||'—')}</td><td>${x.voided_at?`<span class="badge danger">ملغاة</span><div class="muted small">${esc(x.void_reason||'—')}</div><div class="muted small">${dateTime(x.voided_at)}</div>`:'<span class="badge">سارية</span>'}</td><td>${!x.voided_at?`<button class="btn danger" type="button" data-void-package-payment="${esc(x.id)}">حذف الدفعة</button>`:'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد دفعات مسجلة لهذه الباقة.</div>'}`, '<button class="btn secondary" id="backPackages" type="button">رجوع للباقات</button>');
     attachTableSearch('sectionBody','ابحث في سجل دفعات الباقة…');
     $('backPackages').addEventListener('click',packagesPage);
     $('sectionBody').querySelectorAll('[data-void-package-payment]').forEach(btn=>btn.addEventListener('click',async()=>{
@@ -4532,7 +4813,7 @@ async function ensureSupabaseLoaded(){
     const catTable=topCats.length?`<div class="table-wrap"><table><thead><tr><th>بند المصروف</th><th>إجمالي الصرف</th><th>النسبة من المصروفات</th></tr></thead><tbody>${topCats.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${money(v)}</td><td>${out?Math.round(v/out*100)+'%':'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد مصروفات مصنفة في الفترة المختارة.</div>';
     const monthRows=selected.slice().sort((a,b)=>(b.entry_date||'').localeCompare(a.entry_date||''));
     const reversedIds=new Set(state.finances.filter(x=>x.reversal_of).map(x=>x.reversal_of));
-    $('sectionBody').innerHTML=`<div class="chart-filters"><div class="field"><label>السنة</label><select id="financeYear">${Array.from({length:7},(_,i)=>year-3+i).map(y=>`<option value="${y}" ${y===year?'selected':''}>${y}</option>`).join('')}</select></div><div class="field"><label>الشهر لعرض الصرف اليومي والتفاصيل</label><select id="financeMonth"><option value="-1" ${month<0?'selected':''}>السنة بالكامل</option>${monthNames.map((n,i)=>`<option value="${i}" ${i===month?'selected':''}>${n}</option>`).join('')}</select></div><button class="btn secondary" id="applyFinanceFilter" type="button">تطبيق</button><button class="btn ghost" id="exportFinanceCsv" type="button">تصدير CSV</button></div><div class="stats">${stat('الإيرادات',money(inc),currentMonthName+' '+year)}${stat('المصروفات',money(out),currentMonthName+' '+year)}${stat('صافي الحركة',money(inc-out),inc>=out?'فائض حسابي':'عجز حسابي')} ${stat('عدد الحركات',monthRows.length,'في الفترة المحددة')}</div><div class="chart-grid">${monthlyChart}${annualChart}${annualCompare}<div class="chart-card"><h4>أعلى بنود الصرف</h4><div class="chart-sub">حسب قيمة المصروفات المسجلة في الفترة</div>${catTable}</div></div><div class="analysis-note"><strong>قراءة سريعة:</strong> صافي الحركة هنا يساوي الإيرادات المسجلة ناقص المصروفات المسجلة فقط، ولا يعني بالضرورة صافي الربح المحاسبي. راجع التصنيفات والأرصدة المستحقة قبل اتخاذ قرار مالي.</div><h4>ملخص الفترة حسب القسم</h4>${deptSummaryTable}<h4 style="margin-top:18px">ملخص الفترة حسب الموظف المسجِّل</h4>${userSummaryTable}<h4 style="margin-top:18px">تفاصيل الحركات</h4>${monthRows.length?`<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>البند</th><th>القسم</th><th>طريقة الدفع</th><th>الوصف</th><th>حالة الحركة</th>${isAdmin()?'<th>إجراء</th>':''}</tr></thead><tbody>${monthRows.map(x=>{const reversed=!!x.reversal_of||reversedIds.has(x.id);const canVoid=isAdmin()&&!reversed&&!['package_payment','accounting_reversal'].includes(x.category);return `<tr><td>${esc(x.entry_date)}</td><td><span class="badge ${x.entry_type==='expense'?'cancelled':''}">${x.entry_type==='income'?'إيراد':'مصروف'}</span></td><td>${money(x.amount)}</td><td>${esc(x.category||'—')}</td><td>${esc(deptName(x.department_id))}</td><td>${esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'})[x.payment_method]||x.payment_method||'—')}</td><td>${esc(x.description||'—')}</td><td>${x.reversal_of?'قيد عكسي':reversedIds.has(x.id)?'تم إلغاؤها':'نشطة'}</td>${isAdmin()?`<td>${canVoid?`<button class="btn danger" data-void-financial="${esc(x.id)}" type="button">حذف الحركة</button>`:'—'}</td>`:''}</tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات في الفترة المحددة.</div>'}`;
+    $('sectionBody').innerHTML=`<div class="chart-filters"><div class="field"><label>السنة</label><select id="financeYear">${Array.from({length:7},(_,i)=>year-3+i).map(y=>`<option value="${y}" ${y===year?'selected':''}>${y}</option>`).join('')}</select></div><div class="field"><label>الشهر لعرض الصرف اليومي والتفاصيل</label><select id="financeMonth"><option value="-1" ${month<0?'selected':''}>السنة بالكامل</option>${monthNames.map((n,i)=>`<option value="${i}" ${i===month?'selected':''}>${n}</option>`).join('')}</select></div><button class="btn secondary" id="applyFinanceFilter" type="button">تطبيق</button><button class="btn ghost" id="exportFinanceCsv" type="button">تصدير CSV</button></div><div class="stats">${stat('الإيرادات',money(inc),currentMonthName+' '+year)}${stat('المصروفات',money(out),currentMonthName+' '+year)}${stat('صافي الحركة',money(inc-out),inc>=out?'فائض حسابي':'عجز حسابي')} ${stat('عدد الحركات',monthRows.length,'في الفترة المحددة')}</div><div class="chart-grid">${monthlyChart}${annualChart}${annualCompare}<div class="chart-card"><h4>أعلى بنود الصرف</h4><div class="chart-sub">حسب قيمة المصروفات المسجلة في الفترة</div>${catTable}</div></div><div class="analysis-note"><strong>قراءة سريعة:</strong> صافي الحركة هنا يساوي الإيرادات المسجلة ناقص المصروفات المسجلة فقط، ولا يعني بالضرورة صافي الربح المحاسبي. راجع التصنيفات والأرصدة المستحقة قبل اتخاذ قرار مالي.</div><h4>ملخص الفترة حسب القسم</h4>${deptSummaryTable}<h4 style="margin-top:18px">ملخص الفترة حسب الموظف المسجِّل</h4>${userSummaryTable}<h4 style="margin-top:18px">تفاصيل الحركات</h4>${monthRows.length?`<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>البند</th><th>القسم</th><th>طريقة الدفع</th><th>الوصف</th><th>حالة الحركة</th>${isAdmin()?'<th>إجراء</th>':''}</tr></thead><tbody>${monthRows.map(x=>{const reversed=!!x.reversal_of||reversedIds.has(x.id);const canVoid=isAdmin()&&!reversed&&!['package_payment','accounting_reversal'].includes(x.category);return `<tr><td>${esc(x.entry_date)}</td><td><span class="badge ${x.entry_type==='expense'?'cancelled':''}">${x.entry_type==='income'?'إيراد':'مصروف'}</span></td><td>${money(x.amount)}</td><td>${esc(x.category||'—')}</td><td>${esc(deptName(x.department_id))}</td><td>${esc((PAY_METHOD_LABELS)[x.payment_method]||x.payment_method||'—')}</td><td>${esc(x.description||'—')}</td><td>${x.reversal_of?'قيد عكسي':reversedIds.has(x.id)?'تم إلغاؤها':'نشطة'}</td>${isAdmin()?`<td>${canVoid?`<button class="btn danger" data-void-financial="${esc(x.id)}" type="button">حذف الحركة</button>`:'—'}</td>`:''}</tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات في الفترة المحددة.</div>'}`;
     const financeHeading=[...$('sectionBody').querySelectorAll('h4')].find(h=>h.textContent==='تفاصيل الحركات');
     if(financeHeading){const details=financeHeading.nextElementSibling;if(details?.querySelector('table')){details.id='financeDetailsSearchHost';attachTableSearch('financeDetailsSearchHost','ابحث في الحركات المالية بالبند أو الوصف أو القسم…');}}
     if(isAdmin()){
@@ -4587,7 +4868,7 @@ async function ensureSupabaseLoaded(){
   }
 
   /* ===== الخزينة: الأرصدة مشتقة من الحركات المالية (لا رصيد مخزّن) ===== */
-  const TREASURY_METHOD_AR={cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى',bank:'البنك'};
+  
   async function treasuryLoadAccounts(){
     const r=await sb.from('sanad_treasury_balances').select('treasury_account_id,account_name,payment_method,opening_balance,net_movements,current_balance');
     if(r.error)throw r.error;
@@ -4715,7 +4996,7 @@ async function ensureSupabaseLoaded(){
         if(!dept){try{const accs=await treasuryLoadAccounts();const bal=await treasuryAsOf(bounds.end,accs);acctRows=accs.map(a=>({id:a.treasury_account_id,name:a.account_name,method:a.payment_method==='bank'?'transfer':a.payment_method,expected:bal[a.treasury_account_id]}));}catch(_){acctRows=null;}}
         const cashIn=rows.filter(x=>x.entry_type==='income'&&x.payment_method==='cash').reduce((a,x)=>a+Number(x.amount||0),0),cashOut=rows.filter(x=>x.entry_type==='expense'&&x.payment_method==='cash').reduce((a,x)=>a+Number(x.amount||0),0),expectedCash=cashIn-cashOut;
         host.innerHTML=`<div class="stats">${stat('إجمالي الإيرادات',money(income),'حسب القيود المسجلة')}${stat('إجمالي المصروفات',money(expenses),'حسب القيود المسجلة')}${stat('صافي اليوم',money(income-expenses),'الإيرادات ناقص المصروفات')}${stat('عدد القيود',rows.length,'تشمل القيود العكسية المسجلة')}</div>
-          <div class="table-wrap"><table><thead><tr><th>طريقة الدفع</th><th>الإيرادات</th><th>المصروفات</th></tr></thead><tbody>${Object.entries(byMethod).map(([k,v])=>`<tr><td>${esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'})[k]||k)}</td><td>${money(v.income)}</td><td>${money(v.expenses)}</td></tr>`).join('')||'<tr><td colspan="3">لا توجد حركات</td></tr>'}</tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>طريقة الدفع</th><th>الإيرادات</th><th>المصروفات</th></tr></thead><tbody>${Object.entries(byMethod).map(([k,v])=>`<tr><td>${esc((PAY_METHOD_LABELS)[k]||k)}</td><td>${money(v.income)}</td><td>${money(v.expenses)}</td></tr>`).join('')||'<tr><td colspan="3">لا توجد حركات</td></tr>'}</tbody></table></div>
           <div class="card" style="margin-top:12px"><h4 style="margin-top:0">جرد النقدية (الخزينة)</h4><div class="stats">${stat('نقدي مستلم',money(cashIn),'إيرادات بطريقة نقدي')}${stat('نقدي مصروف',money(cashOut),'مصروفات بطريقة نقدي')}${stat('النقدية المتوقعة في الدرج',money(expectedCash),'المستلم ناقص المصروف نقدًا')}</div>
           <div class="form-grid"><div class="field"><label for="cashCounted">النقدية الفعلية بعد العد</label><input id="cashCounted" type="number" step="0.01" min="0" inputmode="decimal" placeholder="اكتب المبلغ اللي عديته"></div><div class="field"><label>الفرق</label><div id="cashDiff" class="muted">اكتب النقدية الفعلية ليظهر الفرق.</div></div></div>
           <p class="muted small">التحويلات والبطاقات لا تدخل في جرد الدرج. الفرق يُسجل تلقائيًا في ملاحظات الإقفال.</p></div>
@@ -4729,7 +5010,7 @@ async function ensureSupabaseLoaded(){
         $('cashCounted')?.addEventListener('input',()=>{const c=cashInfo(),d=$('cashDiff');if(!c){d.textContent='اكتب النقدية الفعلية ليظهر الفرق.';d.className='muted';return;}d.textContent=c.diff===0?'مطابق: لا يوجد فرق.':(c.diff>0?'زيادة ':'عجز ')+money(Math.abs(c.diff));d.className=c.diff===0?'positive':'negative';});
         $('printFinancialClose')?.addEventListener('click',()=>{
           const win=window.open('','_blank');if(!win){alert('اسمح بفتح النوافذ المنبثقة للطباعة.');return;}
-          const c=cashInfo(),logo=new URL('logo-128.png',location.href).href,mName={cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'};
+          const c=cashInfo(),logo=new URL('logo-128.png',location.href).href,mName=PAY_METHOD_LABELS;
           win.document.open();
           win.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف إقفال '+esc($('closingDate').value)+'</title><style>@page{size:A4;margin:14mm}body{font-family:Tahoma,Arial,sans-serif;color:#111;font-size:13px}.hd{display:flex;align-items:center;gap:12px;border-bottom:3px solid #0F766E;padding-bottom:8px}.hd img{width:60px;height:60px}.hd h1{margin:0;font-size:20px;color:#0F766E}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #777;padding:6px;text-align:right}th{background:#e8f3f1}.sg{display:flex;gap:30px;margin-top:50px}.sg div{flex:1;text-align:center;border-top:1px solid #333;padding-top:6px}</style></head><body><div class="hd"><img src="'+logo+'" alt=""><div><h1>مركز سند</h1><div>كشف الإقفال المالي اليومي</div></div></div>'
             +'<table><tr><th>التاريخ</th><td>'+esc($('closingDate').value)+'</td><th>النطاق</th><td>'+(($('closingDepartment').value)?esc(deptName($('closingDepartment').value)):'كل المركز')+'</td></tr></table>'
@@ -4771,7 +5052,7 @@ async function ensureSupabaseLoaded(){
     const {data,error}=await sb.from('financial_entries').select('id,entry_type,amount,category,description,entry_date,payment_method,department_id,reversal_of,calendar_appointment_id').gte('entry_date',bounds.start).lt('entry_date',bounds.end).order('entry_date',{ascending:false}).limit(1000);
     if(error){setPage('حركة مالية اليوم',`<div class="notice error">تعذر تحميل حركات اليوم: ${esc(dbMsg(error))}</div>`);return;}
     const rows=data||[],income=rows.filter(x=>x.entry_type==='income').reduce((a,x)=>a+Number(x.amount||0),0),expense=rows.filter(x=>x.entry_type==='expense').reduce((a,x)=>a+Number(x.amount||0),0);
-    setPage('حركة مالية اليوم',`<p class="muted">الحركات المسجلة بتاريخ ${today}. السكرتارية لا يمكنها فتح التقارير الشهرية من هذه الصفحة.</p><div class="stats">${stat('إيرادات اليوم',money(income),'إجمالي المقبوضات المسجلة')}${stat('مصروفات اليوم',money(expense),'إجمالي المصروفات المسجلة')}${stat('صافي الحركة',money(income-expense),'إيرادات اليوم ناقص مصروفاته')}${stat('عدد الحركات',rows.length,'حركة اليوم')}</div>${rows.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>النوع</th><th>المبلغ</th><th>البند</th><th>القسم</th><th>طريقة الدفع</th><th>الوصف</th><th>حالة الحركة</th>${isRole('admin','secretary')?'<th>إجراء</th>':''}</tr></thead><tbody>${rows.map(x=>{const reversed=!!x.reversal_of||rows.some(y=>y.reversal_of===x.id);const canVoid=isRole('admin','secretary')&&!reversed&&!['package_payment','accounting_reversal'].includes(x.category);return `<tr><td>${dateTime(x.entry_date)}</td><td>${x.entry_type==='income'?'إيراد':'مصروف'}</td><td>${money(x.amount)}</td><td>${esc(x.category)}</td><td>${esc(deptName(x.department_id))}</td><td>${esc(({cash:'نقدي',card:'بطاقة',transfer:'تحويل',wallet:'محفظة إلكترونية',other:'أخرى'})[x.payment_method]||x.payment_method||'—')}</td><td>${esc(x.description||'—')}</td><td>${x.reversal_of?'قيد عكسي':rows.some(y=>y.reversal_of===x.id)?'تم إلغاؤها':'نشطة'}</td>${isRole('admin','secretary')?`<td>${canVoid?`<button class="btn danger" data-void-financial="${esc(x.id)}" type="button">حذف الحركة</button>`:'—'}</td>`:''}</tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات مالية مسجلة اليوم.</div>'}`,'<button class="btn" id="addDailyFinance" type="button">+ تسجيل إيراد أو مصروف</button><button class="btn ghost" id="exportDailyFinance" type="button">تصدير حركات اليوم CSV</button>');
+    setPage('حركة مالية اليوم',`<p class="muted">الحركات المسجلة بتاريخ ${today}. السكرتارية لا يمكنها فتح التقارير الشهرية من هذه الصفحة.</p><div class="stats">${stat('إيرادات اليوم',money(income),'إجمالي المقبوضات المسجلة')}${stat('مصروفات اليوم',money(expense),'إجمالي المصروفات المسجلة')}${stat('صافي الحركة',money(income-expense),'إيرادات اليوم ناقص مصروفاته')}${stat('عدد الحركات',rows.length,'حركة اليوم')}</div>${rows.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>النوع</th><th>المبلغ</th><th>البند</th><th>القسم</th><th>طريقة الدفع</th><th>الوصف</th><th>حالة الحركة</th>${isRole('admin','secretary')?'<th>إجراء</th>':''}</tr></thead><tbody>${rows.map(x=>{const reversed=!!x.reversal_of||rows.some(y=>y.reversal_of===x.id);const canVoid=isRole('admin','secretary')&&!reversed&&!['package_payment','accounting_reversal'].includes(x.category);return `<tr><td>${dateTime(x.entry_date)}</td><td>${x.entry_type==='income'?'إيراد':'مصروف'}</td><td>${money(x.amount)}</td><td>${esc(x.category)}</td><td>${esc(deptName(x.department_id))}</td><td>${esc((PAY_METHOD_LABELS)[x.payment_method]||x.payment_method||'—')}</td><td>${esc(x.description||'—')}</td><td>${x.reversal_of?'قيد عكسي':rows.some(y=>y.reversal_of===x.id)?'تم إلغاؤها':'نشطة'}</td>${isRole('admin','secretary')?`<td>${canVoid?`<button class="btn danger" data-void-financial="${esc(x.id)}" type="button">حذف الحركة</button>`:'—'}</td>`:''}</tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد حركات مالية مسجلة اليوم.</div>'}`,'<button class="btn" id="addDailyFinance" type="button">+ تسجيل إيراد أو مصروف</button><button class="btn ghost" id="exportDailyFinance" type="button">تصدير حركات اليوم CSV</button>');
     attachTableSearch('sectionBody','ابحث في حركات اليوم…');
     $('sectionBody').querySelectorAll('[data-void-financial]').forEach(btn=>btn.addEventListener('click',()=>voidFinancialEntry(btn.dataset.voidFinancial,'daily')));
     $('addDailyFinance')?.addEventListener('click',financeForm);
@@ -4953,7 +5234,7 @@ async function ensureSupabaseLoaded(){
     const isSecretary=isRole('secretary');
     const localNow=cairoLocalInput(new Date());
     const dateField=isSecretary?'':'<div class="field"><label for="debtPaymentDate">تاريخ ووقت السداد</label><input id="debtPaymentDate" name="payment_date" type="datetime-local" value="'+localNow+'" required></div>';
-    const body='<div class="manager-card"><strong>'+esc(patientName)+'</strong><p class="muted small">الرصيد المستحق: '+money(balance)+'</p></div><form id="debtPaymentForm" class="manager-card"><div class="field"><label for="debtPaymentAmount">مبلغ السداد (جنيه)</label><input id="debtPaymentAmount" name="amount" type="number" min="0.01" max="'+balance+'" step="0.01" required></div><div class="field"><label for="debtPaymentMethod">طريقة الدفع</label><select id="debtPaymentMethod" name="payment_method" required><option value="">اختر طريقة الدفع</option><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="transfer">تحويل</option><option value="wallet">محفظة إلكترونية</option><option value="other">أخرى</option></select></div>'+dateField+'<div class="field"><label for="debtPaymentNotes">ملاحظات (اختياري)</label><textarea id="debtPaymentNotes" name="notes" rows="2"></textarea></div><div id="debtPaymentMessage" aria-live="polite"></div><div class="toolbar"><button class="btn" type="submit">حفظ السداد</button><button class="btn secondary" id="cancelDebtPayment" type="button">رجوع</button></div></form>';
+    const body='<div class="manager-card"><strong>'+esc(patientName)+'</strong><p class="muted small">الرصيد المستحق: '+money(balance)+'</p></div><form id="debtPaymentForm" class="manager-card"><div class="field"><label for="debtPaymentAmount">مبلغ السداد (جنيه)</label><input id="debtPaymentAmount" name="amount" type="number" min="0.01" max="'+balance+'" step="0.01" required></div><div class="field"><label for="debtPaymentMethod">طريقة الدفع</label><select id="debtPaymentMethod" name="payment_method" required><option value="">اختر طريقة الدفع</option><option value="cash">نقدي</option><option value="vodafone_cash">فودافون كاش</option><option value="instapay">إنستاباي</option></select></div>'+dateField+'<div class="field"><label for="debtPaymentNotes">ملاحظات (اختياري)</label><textarea id="debtPaymentNotes" name="notes" rows="2"></textarea></div><div id="debtPaymentMessage" aria-live="polite"></div><div class="toolbar"><button class="btn" type="submit">حفظ السداد</button><button class="btn secondary" id="cancelDebtPayment" type="button">رجوع</button></div></form>';
     setPage('تسجيل سداد مديونية',body,'<button class="btn secondary" id="backDebtList" type="button">رجوع للمديونيات</button>');
     $('backDebtList')?.addEventListener('click',patientDebtsPage);
     $('cancelDebtPayment')?.addEventListener('click',patientDebtsPage);
@@ -4963,7 +5244,7 @@ async function ensureSupabaseLoaded(){
       const amount=Number(fd.get('amount'));
       if(!Number.isFinite(amount)||amount<=0||amount>balance){msg($('debtPaymentMessage'),'أدخل مبلغًا أكبر من صفر ولا يتجاوز الرصيد المستحق.');return;}
       const method=String(fd.get('payment_method')||'');
-      if(!['cash','card','transfer','wallet','other'].includes(method)){msg($('debtPaymentMessage'),'اختر طريقة دفع صحيحة.');return;}
+      if(!PAY_METHOD_CODES.includes(method)){msg($('debtPaymentMessage'),'اختر طريقة دفع صحيحة.');return;}
       let paymentDate=new Date().toISOString();
       if(!isSecretary){
         const rawDate=String(fd.get('payment_date')||'');
