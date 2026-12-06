@@ -4321,7 +4321,7 @@ async function ensureSupabaseLoaded(){
     await waDialog({title:'تقرير آخر اليوم',text,recipients:[],hint:'الصورة جاهزة للمشاركة.',images});
   }
   /* ===== التحصيل: شاشة السكرتيرة الواحدة (جلسات + فلوس المرضى + مصروفات) ===== */
-  const collectCss='<style>.col-list{display:flex;flex-direction:column;gap:6px}.col-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e3ebe9;border-radius:12px;padding:10px 12px}.col-row.off{background:#f6f7f7;opacity:.72}.col-who{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px}.col-who b{font-size:15px}.col-who small{color:#5b7370;font-size:12px;line-height:1.7}.col-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:left;white-space:nowrap}.col-amt{font-weight:700;font-size:15px}.col-side .btn{padding:7px 12px}.cmoney{background:#0f3f3a;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 10px}.cmoney-row{display:flex;gap:8px;justify-content:space-between;text-align:center}.cmoney-row>div{flex:1;min-width:0}.cmoney-row small{display:block;font-size:11px;opacity:.8;margin-bottom:2px}.cmoney-row b{font-size:17px;white-space:nowrap}.cmoney-methods{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18);font-size:12px;opacity:.95}.ctabs{display:flex;gap:6px;margin:0 0 10px;background:#eef4f3;border-radius:12px;padding:4px}.ctabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 4px;font-size:13px;color:#3d5754;cursor:pointer}.ctabs button.on{background:#fff;color:#0f3f3a;font-weight:700;box-shadow:0 1px 3px rgba(15,63,58,.12)}.csearch{width:100%;padding:11px 12px;border:1px solid #cfdcda;border-radius:11px;margin-bottom:10px;font-size:14px}</style>';
+  const collectCss='<style>.col-side small.wrap{white-space:normal;text-align:end;max-width:190px;line-height:1.6}.col-list{display:flex;flex-direction:column;gap:6px}.col-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e3ebe9;border-radius:12px;padding:10px 12px}.col-row.off{background:#f6f7f7;opacity:.72}.col-who{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px}.col-who b{font-size:15px}.col-who small{color:#5b7370;font-size:12px;line-height:1.7}.col-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:left;white-space:nowrap}.col-amt{font-weight:700;font-size:15px}.col-side .btn{padding:7px 12px}.cmoney{background:#0f3f3a;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 10px}.cmoney-row{display:flex;gap:8px;justify-content:space-between;text-align:center}.cmoney-row>div{flex:1;min-width:0}.cmoney-row small{display:block;font-size:11px;opacity:.8;margin-bottom:2px}.cmoney-row b{font-size:17px;white-space:nowrap}.cmoney-methods{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18);font-size:12px;opacity:.95}.ctabs{display:flex;gap:6px;margin:0 0 10px;background:#eef4f3;border-radius:12px;padding:4px}.ctabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 4px;font-size:13px;color:#3d5754;cursor:pointer}.ctabs button.on{background:#fff;color:#0f3f3a;font-weight:700;box-shadow:0 1px 3px rgba(15,63,58,.12)}.csearch{width:100%;padding:11px 12px;border:1px solid #cfdcda;border-radius:11px;margin-bottom:10px;font-size:14px}</style>';
   function collectDue(a){
     if(a.appointment_type==='assessment')return Number(a.assessment_price||0);
     if(a.package_id)return 0;
@@ -4357,6 +4357,22 @@ async function ensureSupabaseLoaded(){
       if(!pk.error)(pk.data||[]).forEach(x=>pkgMeta.set(x.package_id,x));
     }
     const ids=new Set(appts.map(a=>a.id));
+    const allocByReceipt=new Map();
+    if(receipts.length){
+      const al=await sb.from('patient_account_payment_allocations').select('receipt_id,charge_id,amount').in('receipt_id',receipts.map(x=>x.id)).limit(5000);
+      const alRows=al.error?[]:(al.data||[]);
+      if(alRows.length){
+        const ch=await sb.from('patient_account_charges').select('id,calendar_appointment_id').in('id',[...new Set(alRows.map(x=>x.charge_id))]).limit(5000);
+        const apptOf=new Map(((ch.error?[]:ch.data)||[]).map(c=>[c.id,c.calendar_appointment_id]));
+        alRows.forEach(x=>{
+          const cur=allocByReceipt.get(x.receipt_id)||{total:0,byAppt:{}};
+          cur.total+=Number(x.amount||0);
+          const apptId=apptOf.get(x.charge_id);
+          if(apptId)cur.byAppt[apptId]=(cur.byAppt[apptId]||0)+Number(x.amount||0);
+          allocByReceipt.set(x.receipt_id,cur);
+        });
+      }
+    }
     const rcByAppt=new Map();
     receipts.forEach(x=>{if(x.calendar_appointment_id&&ids.has(x.calendar_appointment_id)&&!rcByAppt.has(x.calendar_appointment_id))rcByAppt.set(x.calendar_appointment_id,x);});
     const debtPay=receipts.filter(x=>!x.calendar_appointment_id);
@@ -4388,9 +4404,18 @@ async function ensureSupabaseLoaded(){
       const meta=[r.time,r.doctor,a.appointment_type==='assessment'?'كشف':'جلسة',r.isPackage?'على باقة':''].filter(Boolean).join(' · ');
       let side='';
       if(a.status==='completed'){
-        if(r.collected>0){
-          const when=r.rc&&r.rc.payment_date?' · اتسجل '+cairoTime(new Date(r.rc.payment_date)):'';
-          side=`<span class="col-amt">${money(r.collected)}</span><small class="muted">${esc(payMethodLabel(a.payment_method))}${esc(when)}</small>`;
+        const rcAmt=r.rc?Number(r.rc.amount||0):0;
+        const alloc=r.rc?allocByReceipt.get(r.rc.id):null;
+        const onSession=alloc?(alloc.byAppt[a.id]||0):Number(a.collected_amount||0);
+        const offSession=Math.max(0,Math.round((rcAmt-onSession)*100)/100);
+        const method=a.payment_method||(r.rc?r.rc.payment_method:null);
+        const when=r.rc&&r.rc.payment_date?' · اتسجل '+cairoTime(new Date(r.rc.payment_date)):'';
+        if(onSession>0&&offSession>0){
+          side=`<span class="col-amt">${money(rcAmt)}</span><small class="muted wrap">منهم ${money(onSession)} على الجلسة و${money(offSession)} على رصيد سابق</small><small class="muted">${esc(payMethodLabel(method))}${esc(when)}</small>`;
+        }else if(onSession>0){
+          side=`<span class="col-amt">${money(onSession)}</span><small class="muted">${esc(payMethodLabel(method))}${esc(when)}</small>`;
+        }else if(rcAmt>0){
+          side=`<span class="col-amt">اتحصل ${money(rcAmt)}</span><small class="muted wrap">اتحسبوا على رصيد سابق</small><small class="muted">${esc(payMethodLabel(method))}${esc(when)}</small>`;
         }else{
           side=`<span class="col-amt">مكتمل — لم يُحصّل مبلغ</span><small class="muted">${r.isPackage?'جلسة على باقة':''}${r.due>0?(r.isPackage?'':'المستحق: '+money(r.due)):''}</small>`;
         }
