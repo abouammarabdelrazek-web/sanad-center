@@ -2680,7 +2680,7 @@ async function ensureSupabaseLoaded(){
     return true;
   }
   /* إلغاء الموعد: السكرتيرة تختار محسوب ولا غير محسوب، وسياسة المركز هي الافتراضي */
-  async function cancelAppointment(id){
+  async function cancelAppointment(id,returnTo){
     if(!isRole('admin','secretary'))return;
     const cur=await sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status,patients(full_name)').eq('id',id).maybeSingle();
     if(cur.error||!cur.data){alert('تعذر تحميل الموعد: '+(cur.error?dbMsg(cur.error):'الموعد غير موجود'));return;}
@@ -2711,7 +2711,7 @@ async function ensureSupabaseLoaded(){
     const finalCounted=(saved===true||saved===false)?saved:(counted===null?autoCounted:counted);
     alert('تم إلغاء الموعد. الاعتذار '+(finalCounted?'محسوب':'غير محسوب')+'.');
     try{await offerWaitlistFill(a);}catch(e){console.error('waitlist offer failed',e?.message||e);}
-    await appointmentsPage();
+    if(returnTo==='collect')await collectPage();else await appointmentsPage();
   }
   // قائمة الانتظار التلقائية: بعد الإلغاء نعرض المرضى المنتظرين المناسبين للمكان الفاضي.
   async function offerWaitlistFill(a){
@@ -4422,7 +4422,7 @@ async function ensureSupabaseLoaded(){
       }else if(off){
         side=`<span class="col-amt muted">${a.status==='cancelled'?'ملغي':'لم يحضر'}</span>`;
       }else{
-        side=`<span class="col-amt">${r.due>0?money(r.due):(r.isPackage?'باقة':'—')}</span><button class="btn" type="button" data-collect="${esc(a.id)}">إتمام وتحصيل</button>`;
+        side=`<span class="col-amt">${r.due>0?money(r.due):(r.isPackage?'باقة':'—')}</span><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" type="button" data-collect="${esc(a.id)}">إتمام وتحصيل</button><button class="btn ghost" type="button" data-collect-cancel="${esc(a.id)}">إلغاء</button></div>`;
       }
       return `<div class="col-row ${off?'off':''}"><div class="col-who"><b>${esc(r.patient)}</b><small>${esc(meta)}</small></div><div class="col-side">${side}</div></div>`;
     };
@@ -4482,6 +4482,7 @@ async function ensureSupabaseLoaded(){
     $('collectDebt').addEventListener('click',()=>{state.collectTab='money';collectPage();});
     $('sectionBody').querySelectorAll('[data-ctab]').forEach(b=>b.addEventListener('click',()=>{state.collectTab=b.dataset.ctab;state.collectPanel='';collectPage();}));
     $('sectionBody').querySelectorAll('[data-collect]').forEach(b=>b.addEventListener('click',()=>collectSession(b.dataset.collect)));
+    $('sectionBody').querySelectorAll('[data-collect-cancel]').forEach(b=>b.addEventListener('click',()=>cancelAppointment(b.dataset.collectCancel,'collect')));
     $('sectionBody').querySelectorAll('[data-debt-pay]').forEach(b=>b.addEventListener('click',()=>collectDebtSheet(b.dataset.debtPay,b.dataset.debtName,Number(b.dataset.debtBal))));
     $('sectionBody').querySelectorAll('[data-cex-void]').forEach(b=>b.addEventListener('click',()=>collectVoidExpense(b.dataset.cexVoid)));
     $('sectionBody').querySelectorAll('[data-cex-edit]').forEach(b=>b.addEventListener('click',()=>collectEditExpense(b.dataset.cexEdit)));
