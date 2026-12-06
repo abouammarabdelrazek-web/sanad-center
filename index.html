@@ -1324,7 +1324,7 @@ async function ensureSupabaseLoaded(){
         links.push({patient,normalized,message});
         await sb.from('sanad_whatsapp_message_log').insert({patient_id:patient.id,template_id:template.id,phone:normalized,message,status:'prepared',created_by:state.user.id});
       }
-      $('bulkWhatsappLinks').innerHTML=links.map((x,i)=>`<div class="manager-card"><b>${esc(x.patient.full_name)}</b><p class="small">${esc(x.message)}</p><a class="btn secondary" target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(x.normalized)}?text=${encodeURIComponent(x.message)}">فتح واتساب وإرسال</a></div>`).join('')||'<div class="notice">المرضى المحددون ليس لديهم رقم هاتف صالح.</div>';
+      $('bulkWhatsappLinks').innerHTML=links.map((x,i)=>`<div class="manager-card"><b>${esc(x.patient.full_name)}</b><p class="small">${esc(x.message)}</p><a class="btn secondary" target="_blank" rel="noopener" href="${esc(waOpenUrl(x.normalized,x.message))}">فتح واتساب وإرسال</a></div>`).join('')||'<div class="notice">المرضى المحددون ليس لديهم رقم هاتف صالح.</div>';
     });
     const notifications=await sb.from('sanad_operational_notifications').select('id,title,notification_type,status,created_at').eq('status','open').order('created_at',{ascending:false}).limit(20);
     $('operationsNotifications').innerHTML=notifications.error?'تعذر تحميل التنبيهات: '+esc(dbMsg(notifications.error)):(notifications.data||[]).map(n=>`<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line)">• ${esc(n.title)} — ${esc(n.notification_type)}</div>`).join('')||'لا توجد تنبيهات مفتوحة حاليًا.';
@@ -2622,7 +2622,7 @@ async function ensureSupabaseLoaded(){
       btn.disabled=false;
       const waNumber=waPhone(doctor.phone);
       const waText=[`جدول العمل — مركز سند`,`د. ${doctor.full_name}`,`التاريخ: ${new Date(day+'T12:00:00').toLocaleDateString('ar-EG-u-nu-latn')}`,...saved.map(x=>`${cairoTime(x.start)} – ${cairoTime(x.end)} | ${x.patientName} | ${deptName(x.departmentId)} | ${x.duration} دقيقة | ${x.type==='assessment'?'كشف':'جلسة'}`)].join('\n');
-      const waUrl=waNumber.length>=10?`https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}`:'';
+      const waUrl=waNumber.length>=10?waOpenUrl(waNumber,waText):'';
       const whatsappAction=saved.length?(waUrl?'<button class="btn" id="sendDoctorScheduleWhatsApp" type="button">فتح واتساب وإرسال الجدول</button>':'<span class="muted small">لم يُسجل رقم واتساب لهذا المعالج؛ أضفه من ملف الموظف لإرسال الجدول.</span>'):'';
       const resultHtml=`<div class="notice ${failed.length?'error':'success'}">تم حفظ ${saved.length} من ${prepared.length} موعد${failed.length?`, وفشل ${failed.length}`:''}.</div>${failed.length?`<div class="table-wrap"><table><thead><tr><th>السطر</th><th>المريض</th><th>سبب عدم الحفظ</th></tr></thead><tbody>${failed.map(x=>`<tr><td>${x.row}</td><td>${esc(x.patient)}</td><td>${esc(x.error)}</td></tr>`).join('')}</tbody></table></div>`:''}<div class="toolbar" style="margin-top:10px">${whatsappAction}<button class="btn secondary" id="viewSavedSchedule" type="button">عرض الكليندر</button><button class="btn ghost" id="newSheet" type="button">جدول جديد</button></div>`;
       $('sheetResults').innerHTML=resultHtml;
@@ -2701,6 +2701,15 @@ async function ensureSupabaseLoaded(){
   }
   function waUrlFor(phone,text){return 'https://wa.me/'+phone+'?text='+encodeURIComponent(text);}
   function waDisplay(phone){const p=String(phone||'');if(/^20\d{10}$/.test(p)){const l='0'+p.slice(2);return l.slice(0,4)+' '+l.slice(4,7)+' '+l.slice(7);}return p;}
+  function waIsAndroid(){try{return /Android/i.test(navigator.userAgent||'');}catch(_){return false;}}
+  /* على أندرويد نفتح واتساب بزنس تحديدًا (com.whatsapp.w4b). لو التطبيق مش متسطب،
+     كروم يفتح الرابط العادي بدل ما الصفحة تبقى ميتة. أي جهاز تاني: نفس رابط wa.me زي الأول. */
+  function waOpenUrl(phone,text){
+    const web=waUrlFor(phone,text);
+    if(!phone||!waIsAndroid())return web;
+    const q='phone='+encodeURIComponent(phone)+(text?'&text='+encodeURIComponent(text):'');
+    return 'intent://send?'+q+'#Intent;package=com.whatsapp.w4b;scheme=whatsapp;S.browser_fallback_url='+encodeURIComponent(web)+';end';
+  }
   function waDateLong(date){try{return new Date(date).toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}catch(_){return cairoDateString(new Date(date));}}
   /* معاينة رسالة واتساب: النص جاهز، والفتح فقط — لا نسجل «أرسلت» ولا «وصلت» */
   function waDialog({title,text,parts,recipients=[],hint,patientId,routePage,routeLabel}){
@@ -2717,6 +2726,7 @@ async function ensureSupabaseLoaded(){
         <textarea readonly rows="9" style="width:100%;padding:12px;border:1px solid #cbd8d6;border-radius:10px;font:inherit;background:#f7faf9;resize:vertical">${esc(allParts[0]||'')}</textarea>
         ${usable.length>1?`<div class="check-grid" style="margin:10px 0">${usable.map((r,i)=>`<label class="check-item"><input type="radio" name="wa_recipient" value="${i}" ${i===0?'checked':''}><span>${esc(r.label)} — ${esc(waDisplay(r.phone))}</span></label>`).join('')}</div>`:usable.length===1?`<div class="small muted" style="margin:8px 0">سيفتح على رقم ${esc(usable[0].label)} — ${esc(waDisplay(usable[0].phone))}</div>`:`<div class="notice error" style="margin:10px 0">${esc(hint||'لا يوجد رقم واتساب صالح.')}</div>`}
         <div class="small muted" data-status style="margin:6px 0">جاهزة</div>
+        ${waIsAndroid()?'<div class="small muted" style="margin:0 0 6px">بيفتح واتساب بزنس — رقم المركز. لو التطبيق مش متسطب، هيفتح واتساب العادي.</div>':''}
         <div class="toolbar" style="margin-top:8px">
           <button class="btn secondary" type="button" data-copy>نسخ الرسالة</button>
           ${usable.length?'<a class="btn" data-open target="_blank" rel="noopener noreferrer">فتح واتساب</a>':''}
@@ -2728,7 +2738,7 @@ async function ensureSupabaseLoaded(){
       document.body.appendChild(wrap);
       const link=wrap.querySelector('[data-open]');
       const currentPhone=()=>{const picked=[...wrap.querySelectorAll('input[name=wa_recipient]')].find(x=>x.checked);return usable[picked?Number(picked.value):0]?.phone||'';};
-      const setLink=()=>{if(link){const ph=currentPhone();if(ph)link.href=waUrlFor(ph,curText());}};
+      const setLink=()=>{if(link){const ph=currentPhone();if(ph)link.href=waOpenUrl(ph,curText());}};
       setLink();
       const ta=wrap.querySelector('textarea');
       wrap.querySelector('[data-part]')?.addEventListener('change',e=>{
@@ -4658,7 +4668,7 @@ async function ensureSupabaseLoaded(){
     const list=dl.list;
     if(!list.length){setPage('تحصيل المديونيات','<div class="empty">لا توجد مديونيات مستحقة على المرضى حاليًا.</div>');return;}
     const canCollect=isRole('admin','secretary');
-    const waLink=x=>{const ph=waPhone(x.phone);if(!ph)return '';const text='مرحباً '+x.name+'، نذكّركم بوجود رصيد مستحق بمركز سند قدره '+Math.round(x.bal)+' جنيه. برجاء التواصل لتسوية المبلغ. شكراً لكم.';return 'https://wa.me/'+ph+'?text='+encodeURIComponent(text);};
+    const waLink=x=>{const ph=waPhone(x.phone);if(!ph)return '';const text='مرحباً '+x.name+'، نذكّركم بوجود رصيد مستحق بمركز سند قدره '+Math.round(x.bal)+' جنيه. برجاء التواصل لتسوية المبلغ. شكراً لكم.';return waOpenUrl(ph,text);};
     const total=list.reduce((a,x)=>a+x.bal,0),never=list.filter(x=>x.last===null),late=list.filter(isDebtOverdue);
     const state2={filter:'all',sort:'bal'};
     const badge=x=>x.last===null?'<span class="badge" style="background:#FEE2E2;color:#B91C1C">لم يسدد أبدًا</span>':x.days>DEBT_ALERT_DAYS?'<span class="badge" style="background:#FEE2E2;color:#B91C1C">'+x.days+' يوم</span>':'<span class="badge done">'+x.days+' يوم</span>';
