@@ -499,6 +499,7 @@ async function ensureSupabaseLoaded(){
     ['deptPnl','ج.م','مرتبات الأطباء وربح الأقسام',['admin','accountant']],
     ['capacity','◔','الطاقة الاستيعابية',['admin','accountant']],
     ['audit','▤','سجل العمليات',['admin']],
+    ['openSessions','◉','مين فاتح البرنامج',['admin']],
     ['backup','⬇','النسخ الاحتياطي',['admin']],
     ['sharedPatients','◐','المرضى المشتركون',['admin','secretary','technical_manager']],
     ['departments','▤','الأقسام',['admin','secretary','technical_manager','therapist']],
@@ -519,7 +520,7 @@ async function ensureSupabaseLoaded(){
   const TREASURY_METHOD_AR=Object.assign(payMethodMap(),{bank:'البنك'});
   /* ترتيب المجموعات كما طلبه المدير: الإدارة، المالية، الأقسام، السكرتارية. مجموعة الدكاترة أُلغيت وبنودها انتقلت للسكرتارية */
   const NAV_GROUPS=[
-    {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','staffAccess','audit','backup']},
+    {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','staffAccess','audit','openSessions','backup']},
     {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','expenses','suppliers','staffPayroll','deptPnl','deptFinance','exportPage','therapistWork']},
     {key:'departments',label:'الأقسام',ids:['departments'],depts:true},
     {key:'secretary',label:'السكرتارية',ids:['patients','appointments','collect','dayReport','bulkSchedule','followup','packages','expenses','sharedPatients','alerts','doctors','doctorHours']}
@@ -1369,6 +1370,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='management') await managementPage();
       else if(page==='followup') await patientFollowupPage();
       else if(page==='audit') await auditLogPage();
+      else if(page==='openSessions') await openSessionsPage();
       else if(page==='backup') await backupPage();
       else if(page==='therapistWork') await therapistWorkPage();
       else if(page==='dayReport') await dayReportPage();
@@ -5635,6 +5637,46 @@ async function ensureSupabaseLoaded(){
     });
   }
 
+  /* شاشة «مين فاتح البرنامج» — للمدير الإداري فقط. تقرأ الجلسات المفتوحة من sanad_admin_active_sessions (بلا باراميترات) وتعرضها للعرض فقط: لا إلغاء ولا قطع جلسة */
+  const ACTIVE_SESSIONS_RPC='sanad_admin_active_sessions';
+  /* وصف مقروء للجهاز والمتصفح من user_agent: «موبايل أندرويد · Chrome» */
+  function deviceBrowserLabel(ua){
+    const s=String(ua||'');
+    if(!s.trim())return '—';
+    let device='جهاز غير معروف';
+    if(/android/i.test(s))device=/mobile/i.test(s)?'موبايل أندرويد':'تابلت أندرويد';
+    else if(/iphone|ipod/i.test(s))device='آيفون';
+    else if(/ipad/i.test(s))device='آيباد';
+    else if(/windows/i.test(s))device='كمبيوتر ويندوز';
+    else if(/macintosh|mac os/i.test(s))device='ماك';
+    else if(/linux/i.test(s))device='لينكس';
+    let browser='متصفح غير معروف';
+    if(/edg\//i.test(s))browser='Edge';
+    else if(/opr\/|opera/i.test(s))browser='Opera';
+    else if(/firefox\//i.test(s))browser='Firefox';
+    else if(/chrome|crios/i.test(s))browser='Chrome';
+    else if(/safari\//i.test(s))browser='Safari';
+    return device+' · '+browser;
+  }
+  async function openSessionsPage(){
+    if(!isAdmin()){setPage('مين فاتح البرنامج','<div class="notice error">هذه الشاشة للمدير الإداري فقط.</div>');return;}
+    await renderOpenSessions();
+  }
+  async function renderOpenSessions(){
+    const actions=`<button class="btn secondary" id="reloadOpenSessions" type="button">تحديث</button>`;
+    setPage('مين فاتح البرنامج','<div class="empty">جارٍ تحميل الجلسات المفتوحة…</div>',actions);
+    $('reloadOpenSessions')?.addEventListener('click',renderOpenSessions);
+    const {data,error}=await sb.rpc(ACTIVE_SESSIONS_RPC);
+    if(error){
+      setPage('مين فاتح البرنامج',`<div class="notice error">تعذر تحميل الجلسات المفتوحة: ${esc(dbMsg(error))}</div>`,actions);
+      $('reloadOpenSessions')?.addEventListener('click',renderOpenSessions);
+      return;
+    }
+    const rows=(Array.isArray(data)?data:[]).slice().sort((a,b)=>new Date(b.signed_in_at||0)-new Date(a.signed_in_at||0));
+    const table=rows.length?`<div class="table-wrap"><table><thead><tr><th>الحساب</th><th>الدور</th><th>وقت الدخول</th><th>آخر تحديث</th><th>الجهاز / المتصفح</th><th>IP</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.full_name||'—')}${r.email?`<div class="muted small wrap">${esc(r.email)}</div>`:''}</td><td>${esc(roleNames[r.role]||r.role||'—')}</td><td>${dateTime(r.signed_in_at)}</td><td>${dateTime(r.last_refresh||r.signed_in_at)}${r.last_refresh?'':' <span class="muted small">(لم يُحدَّث بعد)</span>'}</td><td class="small wrap">${esc(deviceBrowserLabel(r.user_agent))}</td><td class="small">${esc(r.ip||'—')}</td></tr>`).join('')}</tbody></table></div>${window.innerWidth<=850?'<p class="muted small" style="margin:8px 0 0">يمكنك سحب الجدول أفقيًا لعرض باقي الأعمدة.</p>':''}`:'<div class="empty">مفيش حسابات فاتحة البرنامج دلوقتي.</div>';
+    setPage('مين فاتح البرنامج',`<p class="muted">الحسابات اللي فاتحة البرنامج دلوقتي. الأوقات بتوقيت القاهرة.</p><div class="notice">عدد الجلسات المفتوحة: ${rows.length}. الشاشة للعرض فقط، ومفيش منها أي إجراء على الجلسة.</div>${table}`,actions);
+    $('reloadOpenSessions')?.addEventListener('click',renderOpenSessions);
+  }
   async function auditLogPage(){
     if(!isAdmin()){setPage('سجل العمليات','<div class="notice error">سجل العمليات متاح للمدير الإداري فقط.</div>');return;}
     setPage('سجل العمليات','<div class="empty">جارٍ تحميل آخر العمليات…</div>');
