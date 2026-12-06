@@ -5353,7 +5353,7 @@ async function ensureSupabaseLoaded(){
     f.elements.description.value=x.description||'';
     f.dataset.editId=id;
     const btn=f.querySelector('button[type=submit]');if(btn)btn.textContent='حفظ التعديل';
-    msg($('cexMsg'),'بتعدل مصروف مسجل. احفظ لتأكيد التعديل — القديم هيتلغي بقيد عكسي.');
+    msg($('cexMsg'),'بتعدل مصروف مسجل. احفظ لتأكيد التعديل — القديم هيتلغي بقيد عكسي.','');
     f.scrollIntoView({behavior:'smooth',block:'center'});
   }
   async function postDebtPayment(patientId,amount,method,paymentDate,notes){
