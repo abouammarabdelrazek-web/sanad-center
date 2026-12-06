@@ -4409,6 +4409,11 @@ async function ensureSupabaseLoaded(){
         <h4 style="margin:16px 0 8px">مصروفات اليوم</h4>${exList}`;
     }
     state.collectExpensesCache=expenses;
+    if(state.collectPanel){
+      const panel=await collectPanelBuild();
+      tabBody=panel.html;
+      state.collectPanelWire=panel.wire||null;
+    }
     const body=`
       ${flash?`<div class="notice">${esc(flash)}</div>`:''}
       <div class="schedule-filters"><label>اليوم <input type="date" id="collectDate" value="${esc(day)}"></label><button class="btn ghost" type="button" id="collectToday">اليوم</button></div>
@@ -4420,12 +4425,12 @@ async function ensureSupabaseLoaded(){
     $('collectDate').addEventListener('change',e=>{state.collectDate=e.target.value||cairoDateString();collectPage();});
     $('collectToday').addEventListener('click',()=>{state.collectDate=cairoDateString();collectPage();});
     $('collectDebt').addEventListener('click',()=>{state.collectTab='money';collectPage();});
-    $('sectionBody').querySelectorAll('[data-ctab]').forEach(b=>b.addEventListener('click',()=>{state.collectTab=b.dataset.ctab;collectPage();}));
+    $('sectionBody').querySelectorAll('[data-ctab]').forEach(b=>b.addEventListener('click',()=>{state.collectTab=b.dataset.ctab;state.collectPanel='';collectPage();}));
     $('sectionBody').querySelectorAll('[data-collect]').forEach(b=>b.addEventListener('click',()=>collectSession(b.dataset.collect)));
     $('sectionBody').querySelectorAll('[data-debt-pay]').forEach(b=>b.addEventListener('click',()=>collectDebtSheet(b.dataset.debtPay,b.dataset.debtName,Number(b.dataset.debtBal))));
     $('sectionBody').querySelectorAll('[data-cex-void]').forEach(b=>b.addEventListener('click',()=>collectVoidExpense(b.dataset.cexVoid)));
     $('sectionBody').querySelectorAll('[data-cex-edit]').forEach(b=>b.addEventListener('click',()=>collectEditExpense(b.dataset.cexEdit)));
-    $('collectPackages')?.addEventListener('click',()=>showPage('packages'));
+    $('collectPackages')?.addEventListener('click',()=>{state.collectPanel='packages';collectPage();});
     $('collectSearch')?.addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase('ar');document.querySelectorAll('#collectDebtors [data-debt-row]').forEach(el=>{el.hidden=!!q&&!String(el.dataset.search||'').includes(q);});});
     $('cexForm')?.addEventListener('submit',async e=>{
       e.preventDefault();
@@ -4444,6 +4449,7 @@ async function ensureSupabaseLoaded(){
       state.collectFlash=(editId?'تم تعديل المصروف: ':'تم تسجيل مصروف ')+money(amount)+' ('+f.get('category')+').';
       await collectPage();
     });
+    if(state.collectPanelWire){const w=state.collectPanelWire;state.collectPanelWire=null;w();}
   }
   async function collectDebtSheet(patientId,patientName,balance){
     if(!isRole('admin','secretary'))return;
@@ -4470,6 +4476,127 @@ async function ensureSupabaseLoaded(){
     if(res.error){alert('تعذر تسجيل السداد: '+dbMsg(res.error));return;}
     state.collectFlash='تم تسجيل سداد '+money(amount)+' من '+patientName+' ('+payMethodLabel(v.method)+').';
     await collectPage();
+  }
+  async function collectPanelBuild(){
+    const mode=state.collectPanel||'packages';
+    if(mode==='sale')return collectSalePanel();
+    if(mode==='pay')return collectPayPanel();
+    const r=await sb.from('sanad_package_summary').select('package_id,patient_id,patient_name,package_name,package_total,total_paid,remaining_amount,status,total_sessions,used_sessions').order('purchased_at',{ascending:false}).limit(300);
+    if(r.error)return {html:`<div class="notice error">تعذر تحميل الباقات: ${esc(dbMsg(r.error))}</div>`,wire:()=>{}};
+    const rows=(r.data||[]).filter(x=>x.status==='active'||Number(x.remaining_amount)>0);
+    const html=`<div class="toolbar" style="margin:0 0 10px"><button class="btn" type="button" id="cpNew">+ بيع باقة</button><button class="btn ghost" type="button" id="cpBack">رجوع</button></div>
+      <input class="csearch" id="cpSearch" type="search" placeholder="ابحث باسم المريض أو الباقة…" aria-label="بحث الباقات">
+      ${rows.length?`<div class="col-list" id="cpList">${rows.map(x=>`<div class="col-row" data-cp-row data-search="${esc((String(x.patient_name||'')+' '+String(x.package_name||'')).toLocaleLowerCase('ar'))}"><div class="col-who"><b>${esc(x.patient_name||'—')}</b><small>${esc(x.package_name||'باقة')} · متبقي ${money(x.remaining_amount)} من ${money(x.package_total)} · ${Number(x.used_sessions||0)}/${Number(x.total_sessions||0)} جلسة</small></div><div class="col-side"><span class="col-amt">${money(x.total_paid)}</span>${Number(x.remaining_amount)>0?`<button class="btn secondary" type="button" data-cp-pay="${esc(x.package_id)}">دفعة</button>`:'<small class="muted">مسددة</small>'}</div></div>`).join('')}</div>`:'<div class="empty">لا توجد باقات مفتوحة.</div>'}`;
+    const wire=()=>{
+      $('cpNew')?.addEventListener('click',()=>{state.collectPanel='sale';collectPage();});
+      $('cpBack')?.addEventListener('click',()=>{state.collectPanel='';collectPage();});
+      $('cpSearch')?.addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase('ar');document.querySelectorAll('#cpList [data-cp-row]').forEach(el=>{el.hidden=!!q&&!String(el.dataset.search||'').includes(q);});});
+      $('sectionBody').querySelectorAll('[data-cp-pay]').forEach(b=>b.addEventListener('click',()=>{state.collectPanel='pay';state.collectPackageId=b.dataset.cpPay;collectPage();}));
+    };
+    return {html,wire};
+  }
+  async function collectSalePanel(){
+    const pr=await sb.from('patients').select('id,full_name,department_id').eq('is_active',true).order('full_name').limit(5000);
+    if(pr.error)return {html:`<div class="notice error">تعذر تحميل المرضى: ${esc(dbMsg(pr.error))}</div>`,wire:()=>{}};
+    const pts=pr.data||[],depts=state.departments||[];
+    const html=`<div class="toolbar" style="margin:0 0 10px"><button class="btn ghost" type="button" id="cpBack2">رجوع</button></div>
+      <section class="card" style="margin:0"><h3 style="margin-top:0">بيع باقة</h3>
+      <form id="cpSaleForm"><div class="form-grid">
+        <div class="field span-2"><label>المريض *</label><select name="patient_id" required><option value="">اختر المريض</option>${pts.map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)}</option>`).join('')}</select></div>
+        <div class="field"><label>القسم *</label><select name="department_id" required>${depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></div>
+        <div class="field"><label>نموذج الباقة</label><select id="cpPreset"><option value="">مخصص</option><option value="12" selected>باقة 12 جلسة</option><option value="24">باقة 24 جلسة</option></select></div>
+        <div class="field span-2"><label>اسم الباقة *</label><input name="package_name" required maxlength="120" value="باقة 12 جلسة"></div>
+        <div class="field"><label>عدد الجلسات *</label><input name="total_sessions" type="number" min="1" step="1" value="12" required inputmode="numeric"></div>
+        <div class="field"><label>سعر الجلسة (ج.م) *</label><input name="session_price" type="number" min="0.01" step="0.01" required inputmode="decimal"></div>
+        <div class="field"><label>المدفوع الآن (ج.م)</label><input name="pay_now" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div class="field"><label>طريقة الدفع</label><select name="pay_method"><option value="">اختر الطريقة…</option>${PAY_METHODS.map(m=>`<option value="${esc(m[0])}">${esc(m[1])}</option>`).join('')}</select></div>
+        <div class="field span-2"><label>ملاحظات</label><input name="notes" maxlength="200"></div>
+      </div>
+      <div class="analysis-note" id="cpCalc">إجمالي الباقة = عدد الجلسات × سعر الجلسة. الكشف خدمة مستقلة.</div>
+      <div class="toolbar"><button class="btn" type="submit">حفظ البيع والدفعة</button></div>
+      <div id="cpMsg"></div></form></section>`;
+    const wire=()=>{
+      const f=$('cpSaleForm');if(!f)return;
+      attachPatientSelectSearch(f.elements.patient_id);
+      const calc=()=>{
+        const count=Number(f.elements.total_sessions.value||0),price=Number(f.elements.session_price.value||0),total=Math.round(count*price*100)/100;
+        const pay=f.elements.pay_now;
+        if(!pay.dataset.touched)pay.value=total>0?String(total):'';
+        const paid=Number(pay.value||0);
+        $('cpCalc').innerHTML=`إجمالي الباقة: <strong>${money(total)}</strong> · المدفوع الآن: <strong>${money(paid)}</strong> · المتبقي: <strong>${money(Math.max(0,Math.round((total-paid)*100)/100))}</strong>`;
+      };
+      f.elements.patient_id.addEventListener('change',()=>{const pt=pts.find(x=>x.id===f.elements.patient_id.value);const d=pt&&pt.department_id;if(d&&[...f.elements.department_id.options].some(o=>o.value===d))f.elements.department_id.value=d;});
+      ['total_sessions','session_price'].forEach(n=>f.elements[n].addEventListener('input',calc));
+      f.elements.pay_now.addEventListener('input',()=>{f.elements.pay_now.dataset.touched='1';calc();});
+      $('cpPreset').addEventListener('change',e=>{const v=e.target.value;if(v){f.elements.total_sessions.value=v;if(!f.elements.package_name.value||/^باقة \d+ جلسة$/.test(f.elements.package_name.value))f.elements.package_name.value='باقة '+v+' جلسة';}calc();});
+      $('cpBack2')?.addEventListener('click',()=>{state.collectPanel='packages';collectPage();});
+      calc();
+      f.addEventListener('submit',async e=>{
+        e.preventDefault();
+        calc();
+        const fd=new FormData(f),patientId=fd.get('patient_id'),departmentId=fd.get('department_id');
+        const totalSessions=Number(fd.get('total_sessions')),sessionPrice=Number(fd.get('session_price'));
+        const payNow=Math.round(Number(fd.get('pay_now')||0)*100)/100,method=fd.get('pay_method')||'';
+        if(!patientId){msg($('cpMsg'),'اختر المريض.');return;}
+        if(!(totalSessions>=1)||!(sessionPrice>0)){msg($('cpMsg'),'أدخل عدد جلسات موجبًا وسعر جلسة أكبر من صفر.');return;}
+        const total=Math.round(totalSessions*sessionPrice*100)/100;
+        if(payNow<0||payNow>total){msg($('cpMsg'),'المدفوع الآن لازم يكون بين صفر وإجمالي الباقة ('+money(total)+').');return;}
+        if(payNow>0&&!PAY_METHOD_CODES.includes(method)){msg($('cpMsg'),'اختر طريقة الدفع للمبلغ المحصل.');return;}
+        const patientName=(pts.find(p=>p.id===patientId)||{}).full_name||'المريض';
+        const linked=await sb.from('patient_departments').select('department_id').eq('patient_id',patientId).eq('department_id',departmentId).maybeSingle();
+        if(linked.error){msg($('cpMsg'),'تعذر التحقق من قسم المريض: '+dbMsg(linked.error));return;}
+        if(!linked.data&&(pts.find(p=>p.id===patientId)||{}).department_id!==departmentId){msg($('cpMsg'),'هذا القسم غير مرتبط بملف المريض. أضف المريض للقسم أولًا ثم أنشئ الباقة.');return;}
+        const ok=payNow>0?confirm('بيع باقة '+fd.get('package_name')+' للمريض '+patientName+' بإجمالي '+money(total)+'، وتحصيل '+money(payNow)+' '+payMethodLabel(method)+' الآن؟'):confirm('بيع باقة '+fd.get('package_name')+' للمريض '+patientName+' بإجمالي '+money(total)+' بدون تحصيل الآن؟');
+        if(!ok)return;
+        const btn=f.querySelector('button[type=submit]');btn.disabled=true;
+        const ins=await sb.from('patient_packages').insert({patient_id:patientId,department_id:departmentId,package_name:String(fd.get('package_name')||'').trim(),assessment_fee:0,total_sessions:totalSessions,session_price:sessionPrice,expires_at:null,notes:fd.get('notes')||null,created_by:state.user.id}).select('id').maybeSingle();
+        if(ins.error||!ins.data){btn.disabled=false;msg($('cpMsg'),'تعذر إنشاء الباقة: '+dbMsg(ins.error));return;}
+        if(payNow>0){
+          const pp=await sb.from('package_payments').insert({package_id:ins.data.id,patient_id:patientId,department_id:departmentId,amount:payNow,payment_method:method,payment_date:new Date().toISOString(),reference_number:null,notes:null,created_by:state.user.id}).select('id').maybeSingle();
+          if(pp.error){btn.disabled=false;msg($('cpMsg'),'الباقة اتسجلت لكن الدفعة مش اتسجلت: '+dbMsg(pp.error)+'. سجلها من زر «دفعة» جوه الباقات.');return;}
+        }
+        btn.disabled=false;
+        state.collectFlash='تم بيع باقة '+fd.get('package_name')+' لـ'+patientName+(payNow>0?' وتحصيل '+money(payNow)+' '+payMethodLabel(method)+'.':'.');
+        state.collectPanel='packages';
+        await collectPage();
+      });
+    };
+    return {html,wire};
+  }
+  async function collectPayPanel(){
+    const id=state.collectPackageId||'';
+    const r=await sb.from('sanad_package_summary').select('package_id,patient_id,department_id,patient_name,package_name,package_total,total_paid,remaining_amount').eq('package_id',id).maybeSingle();
+    if(r.error||!r.data)return {html:`<div class="notice error">تعذر تحميل الباقة: ${esc(dbMsg(r.error)||'غير موجودة')}</div>`,wire:()=>{}};
+    const p=r.data,remaining=Math.max(0,Number(p.remaining_amount||0));
+    const html=`<div class="toolbar" style="margin:0 0 10px"><button class="btn ghost" type="button" id="cpBack3">رجوع</button></div>
+      <section class="card" style="margin:0"><h3 style="margin-top:0">دفعة باقة</h3>
+      <p class="muted small" style="margin-top:0">${esc(p.patient_name||'—')} — ${esc(p.package_name||'باقة')} · إجمالي ${money(p.package_total)} · مدفوع ${money(p.total_paid)} · متبقي <strong>${money(remaining)}</strong></p>
+      <form id="cpPayForm"><div class="form-grid">
+        <div class="field"><label>المبلغ المحصل (ج.م) *</label><input name="amount" type="number" min="0.01" max="${remaining}" step="0.01" value="${remaining>0?String(remaining):''}" required inputmode="decimal"></div>
+        <div class="field"><label>طريقة الدفع *</label><select name="payment_method" required><option value="">اختر الطريقة…</option>${PAY_METHODS.map(m=>`<option value="${esc(m[0])}">${esc(m[1])}</option>`).join('')}</select></div>
+        <div class="field span-2"><label>ملاحظات</label><input name="notes" maxlength="200"></div>
+      </div>
+      <div class="toolbar"><button class="btn" type="submit">حفظ الدفعة</button></div>
+      <div id="cpPayMsg"></div></form></section>`;
+    const wire=()=>{
+      const f=$('cpPayForm');if(!f)return;
+      $('cpBack3')?.addEventListener('click',()=>{state.collectPanel='packages';collectPage();});
+      f.addEventListener('submit',async e=>{
+        e.preventDefault();
+        const fd=new FormData(f),amount=Math.round(Number(fd.get('amount')||0)*100)/100,method=fd.get('payment_method')||'';
+        if(!(amount>0)||amount>remaining){msg($('cpPayMsg'),'المبلغ لازم يكون موجبًا ولا يتجاوز المتبقي ('+money(remaining)+').');return;}
+        if(!PAY_METHOD_CODES.includes(method)){msg($('cpPayMsg'),'اختر طريقة الدفع.');return;}
+        if(!confirm('تسجيل دفعة '+money(amount)+' '+payMethodLabel(method)+' على باقة '+p.patient_name+'؟'))return;
+        const btn=f.querySelector('button[type=submit]');btn.disabled=true;
+        const pp=await sb.from('package_payments').insert({package_id:p.package_id,patient_id:p.patient_id,department_id:p.department_id,amount:amount,payment_method:method,payment_date:new Date().toISOString(),reference_number:null,notes:fd.get('notes')||null,created_by:state.user.id}).select('id').maybeSingle();
+        btn.disabled=false;
+        if(pp.error){msg($('cpPayMsg'),'تعذر تسجيل الدفعة: '+dbMsg(pp.error));return;}
+        state.collectFlash='تم تسجيل دفعة '+money(amount)+' على باقة '+p.patient_name+'.';
+        state.collectPanel='packages';
+        await collectPage();
+      });
+    };
+    return {html,wire};
   }
   async function collectSession(id){
     if(!isRole('admin','secretary'))return;
