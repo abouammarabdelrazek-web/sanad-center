@@ -2760,7 +2760,7 @@ async function ensureSupabaseLoaded(){
     const a=r.data;
     if(['cancelled','no_show'].includes(a.status)){alert('هذا الموعد '+(a.status==='cancelled'?'ملغي':'لم يحضر')+' — لا يمكن تجهيز تذكير له.');return;}
     const start=new Date(a.appointment_at);
-    const text=['تذكير بموعد في مركز سند','المريض: '+(a.patients?.full_name||'—'),'اليوم: '+waDateLong(start),'الساعة: '+cairoTime(start)].join('\n');
+    const text=['تذكير بموعد في مركز سند','أستاذ/أستاذة: '+(a.patients?.full_name||'—'),'اليوم: '+waDateLong(start),'الساعة: '+cairoTime(start)].join('\n');
     const recipients=[
       {label:'المريض',phone:waPhone(a.patients?.phone)},
       {label:'ولي الأمر',phone:waPhone(a.patients?.guardian_phone)}
