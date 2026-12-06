@@ -2438,7 +2438,7 @@ async function ensureSupabaseLoaded(){
     const fmtShort=d=>d.slice(8,10)+'/'+d.slice(5,7);
     const periodLabel=view==='week'?`الأسبوع من ${fmtShort(weekStart)} إلى ${fmtShort(weekEndDay)} (${weekEndDay.slice(0,4)})`:label;
     const addBtn='<button class="btn" id="addApptBtn" type="button">+ إضافة موعد</button>';
-    setPage('المواعيد والجلسات',`<div class="calendar-simple-toolbar"><div class="calendar-date-nav"><div class="wg-seg" role="group" aria-label="طريقة العرض"><button type="button" id="viewWeek" class="${view==='week'?'on':''}">أسبوع</button><button type="button" id="viewDay" class="${view==='day'?'on':''}">يوم</button></div><button class="btn secondary" id="prevScheduleDay" type="button">▶ ${view==='week'?'الأسبوع السابق':'السابق'}</button><button class="btn ${isToday?'':'ghost'}" id="todaySchedule" type="button">${view==='week'?'هذا الأسبوع':'اليوم'}</button><button class="btn secondary" id="nextScheduleDay" type="button">${view==='week'?'الأسبوع التالي':'التالي'} ◀</button></div><div class="toolbar"><button class="btn secondary" id="prepDoctorSchedule" type="button">جهّز جدول الدكتور</button><button class="btn secondary" id="printDailySign" type="button">طباعة كشف اليوم والتوقيع</button><button class="btn secondary" id="printRoomGrid" type="button">طباعة جريد الغرف</button><button class="btn secondary" id="printWeeklyDoctor" type="button">طباعة أسبوع الدكتور</button></div><label class="calendar-date-label">التاريخ <input id="scheduleAnchorDate" type="date" value="${day}"></label></div><div id="calendarArchiveNote"></div><div class="calendar-summary" id="scheduleSummary">${esc(periodLabel)} — جارٍ التحميل…</div><div class="field" style="max-width:360px;margin:12px 0"><label for="scheduleDoctorFilter">عرض جدول الدكتور</label><select id="scheduleDoctorFilter"><option value="all">كل الدكاترة</option></select></div><div class="calendar-appointments" id="calendarList"></div>`,canManage?addBtn:'');
+    setPage('المواعيد والجلسات',`<div class="calendar-simple-toolbar"><div class="calendar-date-nav"><div class="wg-seg" role="group" aria-label="طريقة العرض"><button type="button" id="viewWeek" class="${view==='week'?'on':''}">أسبوع</button><button type="button" id="viewDay" class="${view==='day'?'on':''}">يوم</button></div><button class="btn secondary" id="prevScheduleDay" type="button">▶ ${view==='week'?'الأسبوع السابق':'السابق'}</button><button class="btn ${isToday?'':'ghost'}" id="todaySchedule" type="button">${view==='week'?'هذا الأسبوع':'اليوم'}</button><button class="btn secondary" id="nextScheduleDay" type="button">${view==='week'?'الأسبوع التالي':'التالي'} ◀</button></div><div class="toolbar"><button class="btn secondary" id="prepDoctorSchedule" type="button">جهّز جدول الدكتور</button><button class="btn secondary" id="prepAllDoctorsSchedule" type="button">جهّز جدول كل الدكاترة</button><button class="btn secondary" id="printDailySign" type="button">طباعة كشف اليوم والتوقيع</button><button class="btn secondary" id="printRoomGrid" type="button">طباعة جريد الغرف</button><button class="btn secondary" id="printWeeklyDoctor" type="button">طباعة أسبوع الدكتور</button></div><label class="calendar-date-label">التاريخ <input id="scheduleAnchorDate" type="date" value="${day}"></label></div><div id="calendarArchiveNote"></div><div class="calendar-summary" id="scheduleSummary">${esc(periodLabel)} — جارٍ التحميل…</div><div class="field" style="max-width:360px;margin:12px 0"><label for="scheduleDoctorFilter">عرض جدول الدكتور</label><select id="scheduleDoctorFilter"><option value="all">كل الدكاترة</option></select></div><div class="calendar-appointments" id="calendarList"></div>`,canManage?addBtn:'');
     const list=$('calendarList');
     const goDay=value=>{if(!value)return;state.calendarDate=value;appointmentsPage();};
     $('scheduleAnchorDate').addEventListener('change',e=>goDay(e.target.value));
@@ -2528,6 +2528,7 @@ async function ensureSupabaseLoaded(){
       $('dayStyleGrid')?.addEventListener('click',()=>{state.dayStyle='grid';renderDailyDoctorSchedules();});
     }
     $('prepDoctorSchedule')?.addEventListener('click',()=>prepareDoctorSchedule($('scheduleDoctorFilter').value,state.calendarDate||cairoDateString()));
+    $('prepAllDoctorsSchedule')?.addEventListener('click',()=>prepareAllDoctorsSchedule(state.calendarDate||cairoDateString()));
     $('scheduleDoctorFilter').addEventListener('change',renderDailyDoctorSchedules);renderDailyDoctorSchedules();
     list.addEventListener('click',e=>{
       const b=e.target.closest('[data-act]');if(!b)return;
@@ -2710,9 +2711,89 @@ async function ensureSupabaseLoaded(){
     const q='phone='+encodeURIComponent(phone)+(text?'&text='+encodeURIComponent(text):'');
     return 'intent://send?'+q+'#Intent;package=com.whatsapp.w4b;scheme=whatsapp;S.browser_fallback_url='+encodeURIComponent(web)+';end';
   }
+  /* صورة الجدول: SVG ثم رسمها على canvas — النص العربي بيتشكل صح لأن المتصفح هو اللي بيرسمه */
+  function waEscXml(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  function waClipText(v,n){const t=String(v==null?'':v);return t.length>n?t.slice(0,n-1)+'…':t;}
+  function waCountLabel(n){return n===1?'موعد واحد':n===2?'موعدان':n<=10?n+' مواعيد':n+' موعدًا';}
+  function waClock24(date){try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(date));}catch(_){return cairoTime(new Date(date));}}
+  function waScheduleSize(img){
+    const secs=img.sections||[];
+    let h=150+48+64;
+    secs.forEach(x=>{h+=(x.title?42:0)+((x.rows||[]).length)*46;});
+    return {W:1200,H:h};
+  }
+  function waScheduleSvg(img){
+    const secs=img.sections||[];
+    const size=waScheduleSize(img),W=size.W,H=size.H,PAD=44,HEAD=150,TH=48,RH=46;
+    const FONT="'Noto Sans Arabic','Tahoma','Segoe UI',Arial,sans-serif";
+    const cols=[{x:1160,k:'time',t:'الوقت',max:14},{x:1000,k:'patient',t:'الاسم',max:24},{x:740,k:'dept',t:'القسم',max:24},{x:460,k:'duration',t:'المدة',max:6},{x:380,k:'room',t:'الغرفة',max:16}];
+    const hd=img.header||{};
+    let o='';
+    o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+    o+='<rect x="0" y="0" width="'+W+'" height="'+HEAD+'" fill="#0f5c56"/>';
+    o+='<text x="'+(W-PAD)+'" y="54" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="28" font-weight="700" fill="#ffffff">مركز سند للعلاج الطبيعي والتأهيل</text>';
+    o+='<text x="'+(W-PAD)+'" y="94" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="26" fill="#e8f2f0">'+waEscXml(hd.title||'')+'</text>';
+    o+='<text x="'+(W-PAD)+'" y="126" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="20" fill="#cfe3df">'+waEscXml(hd.date||'')+'</text>';
+    o+='<rect x="0" y="'+HEAD+'" width="'+W+'" height="'+TH+'" fill="#eef4f3"/>';
+    cols.forEach(c=>{o+='<text x="'+c.x+'" y="'+(HEAD+32)+'" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="19" font-weight="700" fill="#0f5c56">'+c.t+'</text>';});
+    let y=HEAD+TH,total=0;
+    secs.forEach(sec=>{
+      if(sec.title){
+        o+='<rect x="0" y="'+y+'" width="'+W+'" height="42" fill="#dcebe8"/>';
+        o+='<text x="'+(W-PAD)+'" y="'+(y+29)+'" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="21" font-weight="700" fill="#0f5c56">'+waEscXml(sec.title)+'</text>';
+        y+=42;
+      }
+      (sec.rows||[]).forEach((r,i)=>{
+        if(i%2)o+='<rect x="0" y="'+y+'" width="'+W+'" height="'+RH+'" fill="#f8fbfa"/>';
+        o+='<line x1="0" y1="'+(y+RH)+'" x2="'+W+'" y2="'+(y+RH)+'" stroke="#e3ebe9" stroke-width="1"/>';
+        cols.forEach(c=>{o+='<text x="'+c.x+'" y="'+(y+30)+'" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="19" fill="#12312e">'+waEscXml(waClipText(r[c.k],c.max))+'</text>';});
+        y+=RH;total++;
+      });
+    });
+    o+='<text x="'+(W-PAD)+'" y="'+(H-24)+'" text-anchor="start" direction="rtl" font-family="'+FONT+'" font-size="18" fill="#4a6b67">عدد المواعيد: '+total+'</text>';
+    o+='<text x="'+PAD+'" y="'+(H-24)+'" text-anchor="end" direction="rtl" font-family="'+FONT+'" font-size="16" fill="#8aa5a1">مركز سند — نظام إدارة المركز</text>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+o+'</svg>';
+  }
+  async function waScheduleBlob(img){
+    const size=waScheduleSize(img);
+    const svg=waScheduleSvg(img);
+    const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+    try{
+      const im=new Image();
+      await new Promise((res,rej)=>{im.onload=res;im.onerror=()=>rej(new Error('تعذر رسم الصورة'));im.src=url;});
+      const scale=2;
+      const c=document.createElement('canvas');
+      c.width=size.W*scale;c.height=size.H*scale;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);
+      ctx.scale(scale,scale);
+      ctx.drawImage(im,0,0,size.W,size.H);
+      const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+      if(!blob)throw new Error('تعذر إنشاء الصورة');
+      return blob;
+    }finally{URL.revokeObjectURL(url);}
+  }
+  /* مشاركة الصورة: قائمة مشاركة أندرويد لو مدعومة، وإلا تنزيل الصورة */
+  async function waShareFile(blob,filename){
+    let file=null;
+    try{file=new File([blob],filename,{type:'image/png'});}catch(_){file=null;}
+    try{
+      if(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:'جدول الدكتور'});
+        return 'shared';
+      }
+    }catch(e){
+      if(e&&e.name==='AbortError')return 'cancelled';
+    }
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=filename;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),8000);
+    return 'downloaded';
+  }
   function waDateLong(date){try{return new Date(date).toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}catch(_){return cairoDateString(new Date(date));}}
   /* معاينة رسالة واتساب: النص جاهز، والفتح فقط — لا نسجل «أرسلت» ولا «وصلت» */
-  function waDialog({title,text,parts,recipients=[],hint,patientId,routePage,routeLabel}){
+  function waDialog({title,text,parts,image,recipients=[],hint,patientId,routePage,routeLabel}){
     return new Promise(resolve=>{
       const allParts=(parts&&parts.length?parts:[text||'']).filter(x=>String(x||'').length);
       let partIndex=0;
@@ -2724,11 +2805,13 @@ async function ensureSupabaseLoaded(){
         <h3 style="margin:0 0 10px">${esc(title)}</h3>
         ${allParts.length>1?`<div class="field" style="margin:0 0 8px"><label for="waPartSelect">الرسالة طويلة ومقسمة إلى ${allParts.length} أجزاء — افتح كل جزء وأرسله</label><select id="waPartSelect" data-part>${allParts.map((x,i)=>`<option value="${i}">الجزء ${i+1} من ${allParts.length}</option>`).join('')}</select></div>`:''}
         <textarea readonly rows="9" style="width:100%;padding:12px;border:1px solid #cbd8d6;border-radius:10px;font:inherit;background:#f7faf9;resize:vertical">${esc(allParts[0]||'')}</textarea>
-        ${usable.length>1?`<div class="check-grid" style="margin:10px 0">${usable.map((r,i)=>`<label class="check-item"><input type="radio" name="wa_recipient" value="${i}" ${i===0?'checked':''}><span>${esc(r.label)} — ${esc(waDisplay(r.phone))}</span></label>`).join('')}</div>`:usable.length===1?`<div class="small muted" style="margin:8px 0">سيفتح على رقم ${esc(usable[0].label)} — ${esc(waDisplay(usable[0].phone))}</div>`:`<div class="notice error" style="margin:10px 0">${esc(hint||'لا يوجد رقم واتساب صالح.')}</div>`}
+        ${usable.length>1?`<div class="check-grid" style="margin:10px 0">${usable.map((r,i)=>`<label class="check-item"><input type="radio" name="wa_recipient" value="${i}" ${i===0?'checked':''}><span>${esc(r.label)} — ${esc(waDisplay(r.phone))}</span></label>`).join('')}</div>`:usable.length===1?`<div class="small muted" style="margin:8px 0">سيفتح على رقم ${esc(usable[0].label)} — ${esc(waDisplay(usable[0].phone))}</div>`:image?`<div class="small muted" style="margin:8px 0">${esc(hint||'')}</div>`:`<div class="notice error" style="margin:10px 0">${esc(hint||'لا يوجد رقم واتساب صالح.')}</div>`}
         <div class="small muted" data-status style="margin:6px 0">جاهزة</div>
-        ${waIsAndroid()?'<div class="small muted" style="margin:0 0 6px">بيفتح واتساب بزنس — رقم المركز. لو التطبيق مش متسطب، هيفتح واتساب العادي.</div>':''}
+        ${waIsAndroid()&&!image?'<div class="small muted" style="margin:0 0 6px">بيفتح واتساب بزنس — رقم المركز. لو التطبيق مش متسطب، هيفتح واتساب العادي.</div>':''}
+        ${image?'<div class="small muted" style="margin:0 0 6px">الصورة بتفتح قائمة المشاركة — اختار المحادثة أو الجروب من هناك.</div>':''}
         <div class="toolbar" style="margin-top:8px">
           <button class="btn secondary" type="button" data-copy>نسخ الرسالة</button>
+          ${image?'<button class="btn secondary" type="button" data-share-img>إرسال الجدول كصورة</button>':''}
           ${usable.length?'<a class="btn" data-open target="_blank" rel="noopener noreferrer">فتح واتساب</a>':''}
           ${!usable.length&&patientId?'<button class="btn secondary" type="button" data-open-file>فتح ملف المريض</button>':''}
           ${!usable.length&&routePage&&visibleMenu().some(x=>x[0]===routePage)?`<button class="btn secondary" type="button" data-open-route>${esc(routeLabel||'فتح الملف')}</button>`:''}
@@ -2749,6 +2832,21 @@ async function ensureSupabaseLoaded(){
       });
       wrap.querySelectorAll('input[name=wa_recipient]').forEach(r=>r.addEventListener('change',setLink));
       link?.addEventListener('click',()=>{const st=wrap.querySelector('[data-status]');if(st)st.textContent='تم فتح واتساب';});
+      const shareBtn=wrap.querySelector('[data-share-img]');
+      shareBtn?.addEventListener('click',async()=>{
+        const st=wrap.querySelector('[data-status]');
+        const label=shareBtn.textContent;
+        shareBtn.disabled=true;shareBtn.textContent='جارٍ تجهيز الصورة…';
+        try{
+          const blob=await waScheduleBlob(image);
+          const res=await waShareFile(blob,image.filename||'schedule.png');
+          if(st)st.textContent=res==='shared'?'تم فتح قائمة المشاركة':res==='cancelled'?'جاهزة':'تم تنزيل الصورة';
+        }catch(e){
+          alert('تعذر تجهيز الصورة: '+(e&&e.message?e.message:'خطأ غير معروف'));
+        }finally{
+          shareBtn.disabled=false;shareBtn.textContent=label;
+        }
+      });
       wrap.querySelector('[data-copy]').addEventListener('click',async()=>{
         const b=wrap.querySelector('[data-copy]');
         try{await navigator.clipboard.writeText(curText());}catch(_){ta.focus();ta.select();try{document.execCommand('copy');}catch(__){}}
@@ -2781,9 +2879,10 @@ async function ensureSupabaseLoaded(){
   async function prepareDoctorSchedule(doctorId,day){
     if(!doctorId||doctorId==='all'){alert('اختر الدكتور أولًا من قائمة الدكتور.');return;}
     const bounds=cairoDayBounds(day);
-    const [r,ph]=await Promise.all([
-      sb.from('sanad_calendar_appointments').select('id,appointment_at,appointment_end_at,duration_minutes,status,patients(full_name)').eq('therapist_id',doctorId).gte('appointment_at',bounds.start).lt('appointment_at',bounds.end).order('appointment_at').limit(500),
-      sb.rpc('sanad_list_schedule_therapists_with_phone')
+    const [r,ph,roomsRes]=await Promise.all([
+      sb.from('sanad_calendar_appointments').select('id,appointment_at,appointment_end_at,duration_minutes,status,department_id,room_id,patients(full_name)').eq('therapist_id',doctorId).gte('appointment_at',bounds.start).lt('appointment_at',bounds.end).order('appointment_at').limit(500),
+      sb.rpc('sanad_list_schedule_therapists_with_phone'),
+      sb.from('sanad_rooms').select('id,name')
     ]);
     if(r.error){alert('تعذر تحميل جدول الدكتور: '+dbMsg(r.error));return;}
     const active=(r.data||[]).filter(a=>!['cancelled','no_show'].includes(a.status));
@@ -2795,6 +2894,19 @@ async function ensureSupabaseLoaded(){
       return cairoTime(st)+' – '+cairoTime(en)+' · '+(a.patients?.full_name||'—');
     });
     const doctorName=String(doctor?.full_name||'').replace(/^\s*د\.?\s*/,'').trim();
+    const roomList=(roomsRes&&!roomsRes.error&&roomsRes.data)||[];
+    const roomLabel=id=>{const x=roomList.find(z=>z.id===id);return x&&x.name?x.name:'—';};
+    const imageRows=active.map(a=>{
+      const st=new Date(a.appointment_at);
+      const en=a.appointment_end_at?new Date(a.appointment_end_at):new Date(st.getTime()+Number(a.duration_minutes||45)*60000);
+      return {
+        time:waClock24(st)+' – '+waClock24(en),
+        patient:a.patients?.full_name||'—',
+        dept:deptName(a.department_id),
+        duration:String(a.duration_minutes||45)+' د',
+        room:a.room_id?roomLabel(a.room_id):'—'
+      };
+    });
     const head='جدول '+(doctorName?'د. '+doctorName:'الدكتور')+'\n'+waDateLong(bounds.start);
     const blocks=[];
     let chunk=[];
@@ -2808,7 +2920,35 @@ async function ensureSupabaseLoaded(){
       return (n>1?'الجزء '+(i+1)+' من '+n+' — ':'')+head+'\n\n'+b.join('\n')+(i<n-1?'\n(يتبع)':'');
     });
     const phone=waPhone((ph.data||[]).find(x=>x.employee_id===doctorId)?.phone);
-    await waDialog({title:'جدول الدكتور جاهز',parts,recipients:[{label:'الدكتور',phone}],hint:'أضف رقم واتساب للدكتور من ملفات الموظفين والأطباء.',routePage:'staffAccess',routeLabel:'فتح ملفات الموظفين والأطباء'});
+    await waDialog({title:'جدول الدكتور جاهز',parts,recipients:[{label:'الدكتور',phone}],hint:'أضف رقم واتساب للدكتور من ملفات الموظفين والأطباء.',routePage:'staffAccess',routeLabel:'فتح ملفات الموظفين والأطباء',
+      image:{sections:[{rows:imageRows}],header:{title:(doctorName?'جدول د. '+doctorName:'جدول الدكتور'),date:waDateLong(bounds.start)},filename:'sanad-schedule-'+cairoDateString(bounds.start)+'.png'}});
+  }
+  /* جدول اليوم لكل الدكاترة: صورة واحدة مجمّعة، كل دكتور بعنوان ومواعيده تحته */
+  async function prepareAllDoctorsSchedule(day){
+    const bounds=cairoDayBounds(day);
+    const [r,roomsRes]=await Promise.all([
+      sb.from('sanad_calendar_appointments').select('id,therapist_id,appointment_at,appointment_end_at,duration_minutes,status,department_id,room_id,patients(full_name)').gte('appointment_at',bounds.start).lt('appointment_at',bounds.end).order('appointment_at').limit(1000),
+      sb.from('sanad_rooms').select('id,name')
+    ]);
+    if(r.error){alert('تعذر تحميل جدول اليوم: '+dbMsg(r.error));return;}
+    const active=(r.data||[]).filter(a=>!['cancelled','no_show'].includes(a.status));
+    if(!active.length){alert('لا توجد مواعيد نشطة في هذا اليوم — لم يتم تجهيز جدول.');return;}
+    const roomList=(roomsRes&&!roomsRes.error&&roomsRes.data)||[];
+    const roomLabel=id=>{const x=roomList.find(z=>z.id===id);return x&&x.name?x.name:'—';};
+    const nameOf=id=>{const t=state.therapists.find(x=>x.id===id);return t?('د. '+String(t.full_name||'').replace(/^\s*د\.?\s*/,'').trim()):'دكتور غير محدد';};
+    const groups=new Map();
+    active.forEach(a=>{const k=a.therapist_id||'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(a);});
+    const firstAt=list=>Math.min(...list.map(a=>new Date(a.appointment_at).getTime()));
+    const sections=[...groups.entries()]
+      .sort((a,b)=>firstAt(a[1])-firstAt(b[1])||nameOf(a[0]).localeCompare(nameOf(b[0]),'ar'))
+      .map(([id,list])=>({title:nameOf(id)+' — '+waCountLabel(list.length),rows:list.map(a=>{
+        const st=new Date(a.appointment_at);
+        const en=a.appointment_end_at?new Date(a.appointment_end_at):new Date(st.getTime()+Number(a.duration_minutes||45)*60000);
+        return {time:waClock24(st)+' – '+waClock24(en),patient:a.patients?.full_name||'—',dept:deptName(a.department_id),duration:String(a.duration_minutes||45)+' د',room:a.room_id?roomLabel(a.room_id):'—'};
+      })}));
+    const text=['جدول اليوم — كل الدكاترة',waDateLong(bounds.start),'عدد المواعيد: '+active.length].join('\n');
+    await waDialog({title:'جدول اليوم لكل الدكاترة',text,recipients:[],hint:'الصورة جاهزة للمشاركة في جروب الدكاترة.',
+      image:{sections,header:{title:'جدول اليوم — كل الدكاترة',date:waDateLong(bounds.start)},filename:'sanad-schedule-all-'+cairoDateString(bounds.start)+'.png'}});
   }
   async function appointmentForm(editId=null){
     if(!isRole('admin','secretary')){setPage('المواعيد','<div class="notice error">إضافة وتعديل المواعيد متاحان للمدير الإداري والسكرتارية فقط.</div>');return;}
