@@ -1010,13 +1010,13 @@ async function ensureSupabaseLoaded(){
   /* ===== الجدولة الذكية: بلوك واحد مشترك بين «التشغيل المتقدم» (المدير) وشاشة «الجدولة الذكية» (المدير والسكرتارية) ===== */
   function smartScheduleHtml(){const canEditHours=isAdmin();return `<div class="dept"><h4>1. الجدولة الذكية — 3 سيناريوهات</h4>
           <p>أضف الحالات لقائمة الانتظار وحدد يوم العمل وساعات المركز. النظام ينشئ 3 اقتراحات: أقل فراغ، توزيع أفضل للدكاترة، وأفضل التزام بالمواعيد المفضلة. لا يُضاف شيء للجدول الفعلي إلا بعد الاعتماد.</p>
-          ${canEditHours?'':'<div class="notice">ساعات العمل وفاصل المواعيد يحددها المدير الإداري. القيم هنا للعرض فقط، وتُستخدم في اقتراح الجداول.</div>'}
+          ${canEditHours?'':'<div class="notice">ساعات العمل يحددها المدير الإداري. القيم هنا للعرض فقط، وتُستخدم في اقتراح الجداول.</div>'}
           <form id="smartHoursForm" class="form-grid">
             <div class="field"><label>بداية العمل</label><input name="opening_time" type="time" value="09:00" ${canEditHours?'required':'disabled'}></div>
             <div class="field"><label>نهاية العمل</label><input name="closing_time" type="time" value="21:00" ${canEditHours?'required':'disabled'}></div>
-            <div class="field"><label>الفاصل بين المواعيد (دقيقة)</label><input name="slot_interval_minutes" type="number" min="5" max="60" step="5" value="15" ${canEditHours?'required':'disabled'}></div>
             ${canEditHours?'<div><button class="btn secondary" type="submit">حفظ ساعات العمل</button></div>':''}
           </form>
+          <p class="muted small">المواعيد المقترحة بتبدأ ورا بعضها مباشرة: كل جلسة تبدأ بعد نهاية اللي قبلها بنفس الدكتور، من غير فاصل ثابت.</p>
           <form id="smartWaitlistForm" class="form-grid">
             <div class="field span-2"><label>المريض</label><select name="patient_id" id="smartPatient" required><option value="">جارٍ تحميل المرضى…</option></select></div>
             <div class="field"><label>القسم</label><select name="department_id" required><option value="">اختر القسم</option>${allowedDepartments().map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
@@ -1039,13 +1039,17 @@ async function ensureSupabaseLoaded(){
       const sf=$('smartHoursForm');
       sf.elements.opening_time.value=String(settingsRes.data.opening_time).slice(0,5);
       sf.elements.closing_time.value=String(settingsRes.data.closing_time).slice(0,5);
-      sf.elements.slot_interval_minutes.value=settingsRes.data.slot_interval_minutes;
+      if(sf.elements.slot_interval_minutes)sf.elements.slot_interval_minutes.value=settingsRes.data.slot_interval_minutes;
     }
     const patientsForWaitlist=await sb.from('patients').select('id,full_name,file_number,department_id,sex').eq('is_active',true).order('full_name').limit(1500);
     $('smartPatient').innerHTML='<option value="">اختر المريض</option>'+(patientsForWaitlist.data||[]).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+' — ملف '+esc(p.file_number)+'</option>').join('');
     $('smartHoursForm')?.addEventListener('submit',async e=>{
       e.preventDefault();if(!isAdmin())return;const f=new FormData(e.currentTarget);
-      const {error}=await sb.from('sanad_schedule_settings').upsert({id:true,opening_time:f.get('opening_time'),closing_time:f.get('closing_time'),slot_interval_minutes:Number(f.get('slot_interval_minutes')),updated_by:state.user.id,updated_at:new Date().toISOString()},{onConflict:'id'});
+      const payload={id:true,opening_time:f.get('opening_time'),closing_time:f.get('closing_time'),updated_by:state.user.id,updated_at:new Date().toISOString()};
+      /* حقل الفاصل اتشال من الشاشة: لا نرسله حتى لا تتغير قيمته المحفوظة في القاعدة */
+      const slotRaw=f.get('slot_interval_minutes');
+      if(slotRaw!==null&&slotRaw!=='')payload.slot_interval_minutes=Number(slotRaw);
+      const {error}=await sb.from('sanad_schedule_settings').upsert(payload,{onConflict:'id'});
       alert(error?'تعذر حفظ ساعات العمل: '+dbMsg(error):'تم حفظ ساعات العمل.');
     });
     $('smartWaitlistForm')?.addEventListener('submit',async e=>{
@@ -1057,13 +1061,29 @@ async function ensureSupabaseLoaded(){
       if(patient&&dept==='adult_female_pt'&&patient.sex!=='female'){alert('القسم مخصص للمرضى الإناث.');return;}
       const linked=await sb.from('patient_departments').select('department_id').eq('patient_id',patient.id).eq('department_id',dept).maybeSingle();
       if(linked.error){alert('تعذر التحقق من ارتباط المريض بالقسم: '+dbMsg(linked.error));return;}
-      if(!linked.data&&patient.department_id!==dept){alert('اربط المريض بالقسم من ملفه قبل إضافته لقائمة الانتظار.');return;}
+      /* المريض مش مربوط بالقسم المختار: نربطه تلقائيًا بدل ما نوقف السكرتارية ونجبرها تعدّل ملف المريض. لو القاعدة رفضت الربط، رسالة واضحة بلا كود خام */
+      let linkCreated=false;
+      if(!linked.data&&patient.department_id!==dept){
+        const link=await sb.from('patient_departments').upsert({patient_id:patient.id,department_id:dept},{onConflict:'patient_id,department_id'});
+        if(link.error){
+          const code=String(link.error.code||''),text=String(link.error.message||'');
+          if(/gender|sex|ذكر|أنثى|جنس|male|female/i.test(text)){
+            alert('تعذر ربط المريض بقسم «'+deptName(dept)+'»: القسم مخصص لنوع معيّن ونوع المريض المسجل لا يطابقه.\nراجع نوع المريض في ملفه أو اختر قسمًا آخر، وبعدها أضفه لقائمة الانتظار.');
+          }else if(code==='42501'||/permission|policy|denied|row-level security|غير مصرح/i.test(text)){
+            alert('تعذر ربط المريض بالقسم المختار تلقائيًا: صلاحية حسابك لا تسمح بتعديل أقسام المرضى.\nاطلب من المدير الإداري ربط المريض بقسم «'+deptName(dept)+'» من ملفه، وبعدها أضفه لقائمة الانتظار.');
+          }else{
+            alert('تعذر ربط المريض بالقسم المختار تلقائيًا: '+dbMsg(link.error)+'\nأعد المحاولة، ولو تكرر اطلب من المدير الإداري ربط المريض بالقسم من ملفه.');
+          }
+          return;
+        }
+        linkCreated=true;
+      }
       const payload={patient_id:f.get('patient_id'),department_id:dept,preferred_date:f.get('preferred_date'),duration_minutes:Number(f.get('duration_minutes')),appointment_type:'therapy',session_price:Number(f.get('session_price')),preferred_start:f.get('preferred_start')||null,preferred_end:f.get('preferred_end')||null,priority:Number(f.get('priority')),created_by:state.user.id};
       if(!payload.session_price||payload.session_price<=0){alert('أدخل سعر الجلسة الفردية.');return;}
       const {error}=await sb.from('sanad_schedule_waitlist').insert(payload);
       if(error){alert('تعذر إضافة الحالة: '+dbMsg(error));return;}
       const pending=await sb.from('sanad_schedule_waitlist').select('id',{count:'exact',head:true}).eq('preferred_date',payload.preferred_date).eq('status','waiting');
-      $('smartWaitlistSummary').textContent='تمت إضافة الحالة. عدد الحالات المنتظرة لهذا اليوم: '+(pending.count??'—');
+      $('smartWaitlistSummary').textContent=(linkCreated?'تمت إضافة الحالة وربط المريض بالقسم. ':'تمت إضافة الحالة. ')+'عدد الحالات المنتظرة لهذا اليوم: '+(pending.count??'—');
       e.currentTarget.reset();
     });
     const renderScenarioCards=async()=>{
@@ -1097,7 +1117,7 @@ async function ensureSupabaseLoaded(){
       if(waitRes.error||apptRes.error||roomRes.error){alert('تعذر تحميل بيانات الجدولة: '+(waitRes.error?.message||apptRes.error?.message||roomRes.error?.message));return;}
       const waiting=waitRes.data||[],base=apptRes.data||[],rooms=roomRes.data||[];
       if(!waiting.length){alert('لا توجد حالات منتظرة في هذا التاريخ.');return;}
-      const opening=String(settings.opening_time).slice(0,5),closing=String(settings.closing_time).slice(0,5),step=Number(settings.slot_interval_minutes||15);
+      const opening=String(settings.opening_time).slice(0,5),closing=String(settings.closing_time).slice(0,5);
       const toMinutes=t=>{const [h,m]=String(t).slice(0,5).split(':').map(Number);return h*60+m;};
       const startDay=new Date(cairoDayBounds(day).start);
       const docAvail=await loadDoctorAvailability();
@@ -1112,7 +1132,12 @@ async function ensureSupabaseLoaded(){
           const candidates=[];
           for(const doctor of doctors){
             const doctorRows=schedule.filter(x=>x.therapist_id===doctor.id&&x.status!=='cancelled'&&x.status!=='no_show');
-            for(let minute=toMinutes(opening);minute+Number(w.duration_minutes)<=toMinutes(closing);minute+=step){
+            /* كل جلسة تبدأ بعد اللي قبلها مباشرة: بنجرب بداية اليوم + كل وقت بيخلص فيه موعد قائم أو محجوز في نفس التشغيل + الوقت المفضل للمريض. مفيش فاصل ثابت */
+            const starts=new Set([toMinutes(opening)]);
+            doctorRows.forEach(x=>{const e=x.appointment_end_at?new Date(x.appointment_end_at):new Date(new Date(x.appointment_at).getTime()+Number(x.duration_minutes||45)*60000);const m=Math.round((e.getTime()-startDay.getTime())/60000);if(Number.isFinite(m)&&m>0&&m<toMinutes(closing))starts.add(m);});
+            if(w.preferred_start){const ps=toMinutes(w.preferred_start);if(ps>=toMinutes(opening)&&ps<toMinutes(closing))starts.add(ps);}
+            for(const minute of [...starts].sort((a,b)=>a-b)){
+              if(minute+Number(w.duration_minutes)>toMinutes(closing))continue;
               const start=toDate(minute),end=new Date(start.getTime()+Number(w.duration_minutes)*60000);
               const patientConflict=schedule.some(x=>x.patient_id===w.patient_id&&new Date(x.appointment_at)<end&&new Date(x.appointment_end_at||new Date(x.appointment_at).getTime()+Number(x.duration_minutes||45)*60000)>start);
               if(patientConflict)continue;
