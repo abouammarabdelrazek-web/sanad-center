@@ -1008,13 +1008,14 @@ async function ensureSupabaseLoaded(){
   }
 
   /* ===== الجدولة الذكية: بلوك واحد مشترك بين «التشغيل المتقدم» (المدير) وشاشة «الجدولة الذكية» (المدير والسكرتارية) ===== */
-  function smartScheduleHtml(){return `<div class="dept"><h4>1. الجدولة الذكية — 3 سيناريوهات</h4>
+  function smartScheduleHtml(){const canEditHours=isAdmin();return `<div class="dept"><h4>1. الجدولة الذكية — 3 سيناريوهات</h4>
           <p>أضف الحالات لقائمة الانتظار وحدد يوم العمل وساعات المركز. النظام ينشئ 3 اقتراحات: أقل فراغ، توزيع أفضل للدكاترة، وأفضل التزام بالمواعيد المفضلة. لا يُضاف شيء للجدول الفعلي إلا بعد الاعتماد.</p>
+          ${canEditHours?'':'<div class="notice">ساعات العمل وفاصل المواعيد يحددها المدير الإداري. القيم هنا للعرض فقط، وتُستخدم في اقتراح الجداول.</div>'}
           <form id="smartHoursForm" class="form-grid">
-            <div class="field"><label>بداية العمل</label><input name="opening_time" type="time" value="09:00" required></div>
-            <div class="field"><label>نهاية العمل</label><input name="closing_time" type="time" value="21:00" required></div>
-            <div class="field"><label>الفاصل بين المواعيد (دقيقة)</label><input name="slot_interval_minutes" type="number" min="5" max="60" step="5" value="15" required></div>
-            <div><button class="btn secondary" type="submit">حفظ ساعات العمل</button></div>
+            <div class="field"><label>بداية العمل</label><input name="opening_time" type="time" value="09:00" ${canEditHours?'required':'disabled'}></div>
+            <div class="field"><label>نهاية العمل</label><input name="closing_time" type="time" value="21:00" ${canEditHours?'required':'disabled'}></div>
+            <div class="field"><label>الفاصل بين المواعيد (دقيقة)</label><input name="slot_interval_minutes" type="number" min="5" max="60" step="5" value="15" ${canEditHours?'required':'disabled'}></div>
+            ${canEditHours?'<div><button class="btn secondary" type="submit">حفظ ساعات العمل</button></div>':''}
           </form>
           <form id="smartWaitlistForm" class="form-grid">
             <div class="field span-2"><label>المريض</label><select name="patient_id" id="smartPatient" required><option value="">جارٍ تحميل المرضى…</option></select></div>
@@ -1043,7 +1044,7 @@ async function ensureSupabaseLoaded(){
     const patientsForWaitlist=await sb.from('patients').select('id,full_name,file_number,department_id,sex').eq('is_active',true).order('full_name').limit(1500);
     $('smartPatient').innerHTML='<option value="">اختر المريض</option>'+(patientsForWaitlist.data||[]).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+' — ملف '+esc(p.file_number)+'</option>').join('');
     $('smartHoursForm')?.addEventListener('submit',async e=>{
-      e.preventDefault();const f=new FormData(e.currentTarget);
+      e.preventDefault();if(!isAdmin())return;const f=new FormData(e.currentTarget);
       const {error}=await sb.from('sanad_schedule_settings').upsert({id:true,opening_time:f.get('opening_time'),closing_time:f.get('closing_time'),slot_interval_minutes:Number(f.get('slot_interval_minutes')),updated_by:state.user.id,updated_at:new Date().toISOString()},{onConflict:'id'});
       alert(error?'تعذر حفظ ساعات العمل: '+dbMsg(error):'تم حفظ ساعات العمل.');
     });
