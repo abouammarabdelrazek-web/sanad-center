@@ -480,6 +480,7 @@ async function ensureSupabaseLoaded(){
     ['doctorHours','◷','ساعات الأطباء والإجازات',['admin','secretary','technical_manager']],
     ['bulkSchedule','▤','توزيع جدول دكتور',['admin','secretary']],
     ['operations','⚙','التشغيل المتقدم',['admin']],
+    ['smartSchedule','◷','الجدولة الذكية',['secretary']],
     ['followup','◎','متابعة المرضى',['admin','secretary','technical_manager']],
     ['packages','▣','الباقات والتحصيل',['admin','secretary','accountant']],
     ['debts','ج.م','تحصيل المديونيات',['admin','secretary','accountant']],
@@ -523,7 +524,7 @@ async function ensureSupabaseLoaded(){
     {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','staffAccess','audit','openSessions','backup']},
     {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','expenses','suppliers','staffPayroll','deptPnl','deptFinance','exportPage','therapistWork']},
     {key:'departments',label:'الأقسام',ids:['departments'],depts:true},
-    {key:'secretary',label:'السكرتارية',ids:['patients','appointments','collect','dayReport','bulkSchedule','followup','packages','expenses','sharedPatients','alerts','doctors','doctorHours']}
+    {key:'secretary',label:'السكرتارية',ids:['patients','appointments','collect','dayReport','bulkSchedule','smartSchedule','followup','packages','expenses','sharedPatients','alerts','doctors','doctorHours']}
   ];
   /* دمج البنود المتشابهة في الوظيفة: كل صفحة قديمة ما زالت موجودة بنفس المسار والحسابات، وتظهر كتبويب داخل الصفحة المدمجة (بنفس صلاحيات كل تبويب) */
   const HUBS=[
@@ -1006,18 +1007,15 @@ async function ensureSupabaseLoaded(){
     $('stats').innerHTML=items.join('');
   }
 
-  async function advancedOperationsPage(){
-    if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(e){console.warn('تعذر تحميل الأطباء للجدولة الذكية',e);}}
-    setPage('التشغيل المتقدم',`
-      <div class="notice success">تم ربط وحدات التشغيل الجديدة بقاعدة البيانات والصلاحيات. الجداول المقترحة والمرتبات لا تُعتمد إلا بإجراء صريح من المستخدم.</div>
-      <div class="dept-grid">
-        <div class="dept"><h4>1. الجدولة الذكية — 3 سيناريوهات</h4>
+  /* ===== الجدولة الذكية: بلوك واحد مشترك بين «التشغيل المتقدم» (المدير) وشاشة «الجدولة الذكية» (المدير والسكرتارية) ===== */
+  function smartScheduleHtml(){const canEditHours=isAdmin();return `<div class="dept"><h4>1. الجدولة الذكية — 3 سيناريوهات</h4>
           <p>أضف الحالات لقائمة الانتظار وحدد يوم العمل وساعات المركز. النظام ينشئ 3 اقتراحات: أقل فراغ، توزيع أفضل للدكاترة، وأفضل التزام بالمواعيد المفضلة. لا يُضاف شيء للجدول الفعلي إلا بعد الاعتماد.</p>
+          ${canEditHours?'':'<div class="notice">ساعات العمل وفاصل المواعيد يحددها المدير الإداري. القيم هنا للعرض فقط، وتُستخدم في اقتراح الجداول.</div>'}
           <form id="smartHoursForm" class="form-grid">
-            <div class="field"><label>بداية العمل</label><input name="opening_time" type="time" value="09:00" required></div>
-            <div class="field"><label>نهاية العمل</label><input name="closing_time" type="time" value="21:00" required></div>
-            <div class="field"><label>الفاصل بين المواعيد (دقيقة)</label><input name="slot_interval_minutes" type="number" min="5" max="60" step="5" value="15" required></div>
-            <div><button class="btn secondary" type="submit">حفظ ساعات العمل</button></div>
+            <div class="field"><label>بداية العمل</label><input name="opening_time" type="time" value="09:00" ${canEditHours?'required':'disabled'}></div>
+            <div class="field"><label>نهاية العمل</label><input name="closing_time" type="time" value="21:00" ${canEditHours?'required':'disabled'}></div>
+            <div class="field"><label>الفاصل بين المواعيد (دقيقة)</label><input name="slot_interval_minutes" type="number" min="5" max="60" step="5" value="15" ${canEditHours?'required':'disabled'}></div>
+            ${canEditHours?'<div><button class="btn secondary" type="submit">حفظ ساعات العمل</button></div>':''}
           </form>
           <form id="smartWaitlistForm" class="form-grid">
             <div class="field span-2"><label>المريض</label><select name="patient_id" id="smartPatient" required><option value="">جارٍ تحميل المرضى…</option></select></div>
@@ -1033,78 +1031,9 @@ async function ensureSupabaseLoaded(){
           <div id="smartWaitlistSummary" class="small muted"></div>
           <div class="toolbar"><button class="btn" type="button" id="generateSmartSchedules">إنشاء ومقارنة الجداول الثلاثة</button></div>
           <div id="smartScenarioResults"></div>
-        </div>
-        <div class="dept"><h4>2. جداول الغرف والدكاترة</h4><p>إدارة الغرف وربطها بالأقسام، واختيار الغرفة عند حجز الموعد، وطباعة جريد الغرف اليومي.</p>
-          <form id="roomForm" class="form-grid">
-            <div class="field"><label>اسم الغرفة</label><input name="name" required></div>
-            <div class="field"><label>القسم</label><select name="department_id"><option value="">مشتركة لكل الأقسام</option>${state.departments.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
-            <div class="span-2"><button class="btn" type="submit">إضافة غرفة</button></div>
-          </form>
-          <div id="roomsList">جارٍ تحميل الغرف…</div>
-        </div>
-        <div class="dept"><h4>3. سياسة الاعتذار</h4><p>تعديل قواعد الاعتذار الافتراضية وتسجيل كل حالة إلغاء مع نسخة من القاعدة المطبقة.</p>
-          <form id="cancelPolicyForm" class="form-grid">
-            <div class="field"><label>اعتذار نفس اليوم محسوب؟</label><select name="same_day_counted"><option value="true">نعم</option><option value="false">لا</option></select></div>
-            <div class="field"><label>عدد الأيام السابقة المجانية</label><input name="days_before_free" type="number" min="0" value="2" required></div>
-            <div class="field"><label>موعد القطع في اليوم السابق</label><input name="previous_day_cutoff" type="time" value="20:00" required></div>
-            <div class="span-2"><button class="btn" type="submit">حفظ سياسة الاعتذار</button></div>
-          </form>
-        </div>
-        <div class="dept"><h4>4. مرتبات الدكاترة</h4><p>تسجيل سعر يوم الطبيب حسب القسم وتاريخ السريان، مع سبب التعديل وهوية من أدخله. اعتماد أيام العمل والتسويات التفصيلية تستكمل في شاشة المرتبات.</p>
-          <form id="dailyRateForm" class="form-grid">
-            <div class="field"><label>الدكتور</label><select name="therapist_id" required><option value="">اختر الدكتور</option>${state.therapists.map(t=>`<option value="${t.id}">${esc(t.full_name)}</option>`).join('')}</select></div>
-            <div class="field"><label>القسم</label><select name="department_id" required><option value="">اختر القسم</option>${allowedDepartments().map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
-            <div class="field"><label>سعر اليوم (جنيه)</label><input name="daily_rate" type="number" min="0" step=".01" required></div>
-            <div class="field"><label>يبدأ من تاريخ</label><input name="effective_from" type="date" value="${cairoDateString()}" required></div>
-            <div class="field span-2"><label>سبب تحديد/تعديل السعر</label><input name="reason" required minlength="3"></div>
-            <div class="span-2"><button class="btn" type="submit">حفظ سعر اليوم</button></div>
-          </form>
-          <hr>
-          <h5>إنشاء واعتماد يوم عمل</h5>
-          <form id="payrollBuildForm" class="form-grid">
-            <div class="field"><label>الدكتور</label><select name="therapist_id" required><option value="">اختر الدكتور</option>${state.therapists.map(t=>`<option value="${t.id}">${esc(t.full_name)}</option>`).join('')}</select></div>
-            <div class="field"><label>القسم</label><select name="department_id" required><option value="">اختر القسم</option>${allowedDepartments().map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
-            <div class="field"><label>تاريخ العمل</label><input name="work_date" type="date" value="${cairoDateString()}" required></div>
-            <div class="span-2"><button class="btn" type="submit">إنشاء مسودة من الجلسات المكتملة</button></div>
-          </form>
-          <div id="payrollDaysList">جارٍ تحميل أيام المرتبات…</div>
-          <h5>تسوية أو تعديل يوم مرتب</h5>
-          <form id="payrollAdjustmentForm" class="form-grid">
-            <div class="field span-2"><label>يوم المرتب</label><select name="payroll_day_id" id="payrollAdjustmentDay" required><option value="">اختر يومًا</option></select></div>
-            <div class="field"><label>قيمة التعديل (+/-)</label><input name="amount" type="number" step=".01" required></div>
-            <div class="field"><label>سبب التعديل</label><input name="reason" required minlength="3"></div>
-            <div class="span-2"><button class="btn secondary" type="submit">حفظ التعديل بسجل مستقل</button></div>
-          </form>
-        </div>
-        <div class="dept"><h4>5. توزيع مصروفات الأقسام</h4><p>إضافة نسب توزيع، ولا يسمح بإنشاء توزيع معتمد إلا إذا كان مجموع النسب 100% بالضبط.</p>
-          <form id="expenseRuleForm" class="form-grid">
-            <div class="field"><label>اسم مجموعة التوزيع</label><input name="rule_name" required placeholder="مثال: توزيع المصروفات العامة"></div>
-            <div class="field"><label>القسم</label><select name="department_id" required><option value="">اختر القسم</option>${allowedDepartments().map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
-            <div class="field"><label>النسبة %</label><input name="percentage" type="number" min="0" max="100" step=".01" required></div>
-            <div class="span-2"><button class="btn" type="submit">إضافة نسبة للقسم</button></div>
-          </form>
-          <form id="expenseAllocateForm" class="form-grid" style="margin-top:14px">
-            <div class="field span-2"><label>المصروف المراد توزيعه</label><select name="expense_entry_id" id="expenseToAllocate" required><option value="">جارٍ تحميل المصروفات…</option></select></div>
-            <div class="field span-2"><label>مجموعة نسب التوزيع</label><select name="rule_name" id="expenseRuleName" required><option value="">اختر مجموعة مكتملة</option></select></div>
-            <div class="span-2"><button class="btn" type="submit">توزيع المصروف واعتماده</button></div>
-          </form>
-          <div id="expenseRulesSummary" class="small muted">جارٍ تحميل نسب التوزيع…</div>
-        </div>
-        <div class="dept"><h4>6. قوالب واتساب</h4><p>قوالب التذكير والمتابعة والمديونية قابلة للتعديل. الإرسال الفعلي يتطلب فتح واتساب وموافقة المستخدم.</p>
-          <div id="whatsappTemplatesList">جارٍ تحميل القوالب…</div>
-        </div>
-        <div class="dept"><h4>واتساب — اختيار مرضى بالجملة</h4><p>اختر المرضى من التنبيهات المفتوحة، ثم حضّر رسالة لكل مريض. الإرسال النهائي يتم من واتساب لكل محادثة، ولا تُرسل رسائل تلقائيًا.</p>
-          <form id="bulkWhatsappForm">
-            <div class="field"><label>قالب الرسالة</label><select id="bulkWhatsappTemplate" required><option value="">اختر القالب</option></select></div>
-            <div id="bulkWhatsappPatients" class="check-grid">جارٍ تحميل المرضى ذوي التنبيهات…</div>
-            <button class="btn" type="submit">تحضير رسائل المرضى المحددين</button>
-          </form>
-          <div id="bulkWhatsappLinks"></div>
-        </div>
-        <div class="dept"><h4>7. التنبيهات</h4><p>التنبيهات تُنشأ تلقائيًا لقرب انتهاء الباقة، والاعتذارات المتكررة، والمديونيات، والمتابعة بعد الجلسة.</p><div id="operationsNotifications">جارٍ تحميل التنبيهات…</div></div>
-        <div class="dept"><h4>8. سجل العمليات والنسخ الاحتياطي والأوفلاين</h4><p>سجل التغييرات يسجل القيم القديمة والجديدة وسبب التعديل والمنفذ، والنسخ الاحتياطي يصدر ملفات JSON. المتبقي هو وضع قراءة آمن للبيانات دون إنترنت.</p><button class="btn secondary" id="openOpsAudit" type="button">عرض سجل العمليات</button></div>
-      </div>`);
-
+        </div>`;}
+  async function bindSmartSchedule(){
+    if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(e){console.warn('تعذر تحميل الأطباء للجدولة الذكية',e);}}
     const settingsRes=await sb.from('sanad_schedule_settings').select('*').eq('id',true).maybeSingle();
     if(settingsRes.data){
       const sf=$('smartHoursForm');
@@ -1115,7 +1044,7 @@ async function ensureSupabaseLoaded(){
     const patientsForWaitlist=await sb.from('patients').select('id,full_name,file_number,department_id,sex').eq('is_active',true).order('full_name').limit(1500);
     $('smartPatient').innerHTML='<option value="">اختر المريض</option>'+(patientsForWaitlist.data||[]).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+' — ملف '+esc(p.file_number)+'</option>').join('');
     $('smartHoursForm')?.addEventListener('submit',async e=>{
-      e.preventDefault();const f=new FormData(e.currentTarget);
+      e.preventDefault();if(!isAdmin())return;const f=new FormData(e.currentTarget);
       const {error}=await sb.from('sanad_schedule_settings').upsert({id:true,opening_time:f.get('opening_time'),closing_time:f.get('closing_time'),slot_interval_minutes:Number(f.get('slot_interval_minutes')),updated_by:state.user.id,updated_at:new Date().toISOString()},{onConflict:'id'});
       alert(error?'تعذر حفظ ساعات العمل: '+dbMsg(error):'تم حفظ ساعات العمل.');
     });
@@ -1221,6 +1150,90 @@ async function ensureSupabaseLoaded(){
       alert('تم إنشاء 3 سيناريوهات ومقارنتها. راجع الأعداد والفجوات ثم اعتمد السيناريو المناسب.');
       renderScenarioCards();
     });
+  }
+  /* شاشة السكرتارية: بلوك الجدولة الذكية فقط، بلا أي بلوك مالي (سياسة الاعتذار/مرتبات الدكاترة/توزيع المصروفات) */
+  async function smartSchedulePage(){
+    if(!isRole('admin','secretary')){setPage('الجدولة الذكية','<div class="notice error">هذه الشاشة للمدير الإداري والسكرتارية.</div>');return;}
+    setPage('الجدولة الذكية',`<div class="notice success">اختر يوم العمل وساعات المركز، أضف الحالات المنتظرة، ثم أنشئ 3 اقتراحات للجدول واعتمد المناسب. لا يُضاف شيء للجدول الفعلي إلا بعد الاعتماد.</div><div class="dept-grid" style="grid-template-columns:1fr">${smartScheduleHtml()}</div>`);
+    await bindSmartSchedule();
+  }
+  async function advancedOperationsPage(){
+    if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(e){console.warn('تعذر تحميل الأطباء للجدولة الذكية',e);}}
+    setPage('التشغيل المتقدم',`
+      <div class="notice success">تم ربط وحدات التشغيل الجديدة بقاعدة البيانات والصلاحيات. الجداول المقترحة والمرتبات لا تُعتمد إلا بإجراء صريح من المستخدم.</div>
+      <div class="dept-grid">
+        ${smartScheduleHtml()}<div class="dept"><h4>2. جداول الغرف والدكاترة</h4><p>إدارة الغرف وربطها بالأقسام، واختيار الغرفة عند حجز الموعد، وطباعة جريد الغرف اليومي.</p>
+          <form id="roomForm" class="form-grid">
+            <div class="field"><label>اسم الغرفة</label><input name="name" required></div>
+            <div class="field"><label>القسم</label><select name="department_id"><option value="">مشتركة لكل الأقسام</option>${state.departments.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
+            <div class="span-2"><button class="btn" type="submit">إضافة غرفة</button></div>
+          </form>
+          <div id="roomsList">جارٍ تحميل الغرف…</div>
+        </div>
+        <div class="dept"><h4>3. سياسة الاعتذار</h4><p>تعديل قواعد الاعتذار الافتراضية وتسجيل كل حالة إلغاء مع نسخة من القاعدة المطبقة.</p>
+          <form id="cancelPolicyForm" class="form-grid">
+            <div class="field"><label>اعتذار نفس اليوم محسوب؟</label><select name="same_day_counted"><option value="true">نعم</option><option value="false">لا</option></select></div>
+            <div class="field"><label>عدد الأيام السابقة المجانية</label><input name="days_before_free" type="number" min="0" value="2" required></div>
+            <div class="field"><label>موعد القطع في اليوم السابق</label><input name="previous_day_cutoff" type="time" value="20:00" required></div>
+            <div class="span-2"><button class="btn" type="submit">حفظ سياسة الاعتذار</button></div>
+          </form>
+        </div>
+        <div class="dept"><h4>4. مرتبات الدكاترة</h4><p>تسجيل سعر يوم الطبيب حسب القسم وتاريخ السريان، مع سبب التعديل وهوية من أدخله. اعتماد أيام العمل والتسويات التفصيلية تستكمل في شاشة المرتبات.</p>
+          <form id="dailyRateForm" class="form-grid">
+            <div class="field"><label>الدكتور</label><select name="therapist_id" required><option value="">اختر الدكتور</option>${state.therapists.map(t=>`<option value="${t.id}">${esc(t.full_name)}</option>`).join('')}</select></div>
+            <div class="field"><label>القسم</label><select name="department_id" required><option value="">اختر القسم</option>${allowedDepartments().map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
+            <div class="field"><label>سعر اليوم (جنيه)</label><input name="daily_rate" type="number" min="0" step=".01" required></div>
+            <div class="field"><label>يبدأ من تاريخ</label><input name="effective_from" type="date" value="${cairoDateString()}" required></div>
+            <div class="field span-2"><label>سبب تحديد/تعديل السعر</label><input name="reason" required minlength="3"></div>
+            <div class="span-2"><button class="btn" type="submit">حفظ سعر اليوم</button></div>
+          </form>
+          <hr>
+          <h5>إنشاء واعتماد يوم عمل</h5>
+          <form id="payrollBuildForm" class="form-grid">
+            <div class="field"><label>الدكتور</label><select name="therapist_id" required><option value="">اختر الدكتور</option>${state.therapists.map(t=>`<option value="${t.id}">${esc(t.full_name)}</option>`).join('')}</select></div>
+            <div class="field"><label>القسم</label><select name="department_id" required><option value="">اختر القسم</option>${allowedDepartments().map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
+            <div class="field"><label>تاريخ العمل</label><input name="work_date" type="date" value="${cairoDateString()}" required></div>
+            <div class="span-2"><button class="btn" type="submit">إنشاء مسودة من الجلسات المكتملة</button></div>
+          </form>
+          <div id="payrollDaysList">جارٍ تحميل أيام المرتبات…</div>
+          <h5>تسوية أو تعديل يوم مرتب</h5>
+          <form id="payrollAdjustmentForm" class="form-grid">
+            <div class="field span-2"><label>يوم المرتب</label><select name="payroll_day_id" id="payrollAdjustmentDay" required><option value="">اختر يومًا</option></select></div>
+            <div class="field"><label>قيمة التعديل (+/-)</label><input name="amount" type="number" step=".01" required></div>
+            <div class="field"><label>سبب التعديل</label><input name="reason" required minlength="3"></div>
+            <div class="span-2"><button class="btn secondary" type="submit">حفظ التعديل بسجل مستقل</button></div>
+          </form>
+        </div>
+        <div class="dept"><h4>5. توزيع مصروفات الأقسام</h4><p>إضافة نسب توزيع، ولا يسمح بإنشاء توزيع معتمد إلا إذا كان مجموع النسب 100% بالضبط.</p>
+          <form id="expenseRuleForm" class="form-grid">
+            <div class="field"><label>اسم مجموعة التوزيع</label><input name="rule_name" required placeholder="مثال: توزيع المصروفات العامة"></div>
+            <div class="field"><label>القسم</label><select name="department_id" required><option value="">اختر القسم</option>${allowedDepartments().map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
+            <div class="field"><label>النسبة %</label><input name="percentage" type="number" min="0" max="100" step=".01" required></div>
+            <div class="span-2"><button class="btn" type="submit">إضافة نسبة للقسم</button></div>
+          </form>
+          <form id="expenseAllocateForm" class="form-grid" style="margin-top:14px">
+            <div class="field span-2"><label>المصروف المراد توزيعه</label><select name="expense_entry_id" id="expenseToAllocate" required><option value="">جارٍ تحميل المصروفات…</option></select></div>
+            <div class="field span-2"><label>مجموعة نسب التوزيع</label><select name="rule_name" id="expenseRuleName" required><option value="">اختر مجموعة مكتملة</option></select></div>
+            <div class="span-2"><button class="btn" type="submit">توزيع المصروف واعتماده</button></div>
+          </form>
+          <div id="expenseRulesSummary" class="small muted">جارٍ تحميل نسب التوزيع…</div>
+        </div>
+        <div class="dept"><h4>6. قوالب واتساب</h4><p>قوالب التذكير والمتابعة والمديونية قابلة للتعديل. الإرسال الفعلي يتطلب فتح واتساب وموافقة المستخدم.</p>
+          <div id="whatsappTemplatesList">جارٍ تحميل القوالب…</div>
+        </div>
+        <div class="dept"><h4>واتساب — اختيار مرضى بالجملة</h4><p>اختر المرضى من التنبيهات المفتوحة، ثم حضّر رسالة لكل مريض. الإرسال النهائي يتم من واتساب لكل محادثة، ولا تُرسل رسائل تلقائيًا.</p>
+          <form id="bulkWhatsappForm">
+            <div class="field"><label>قالب الرسالة</label><select id="bulkWhatsappTemplate" required><option value="">اختر القالب</option></select></div>
+            <div id="bulkWhatsappPatients" class="check-grid">جارٍ تحميل المرضى ذوي التنبيهات…</div>
+            <button class="btn" type="submit">تحضير رسائل المرضى المحددين</button>
+          </form>
+          <div id="bulkWhatsappLinks"></div>
+        </div>
+        <div class="dept"><h4>7. التنبيهات</h4><p>التنبيهات تُنشأ تلقائيًا لقرب انتهاء الباقة، والاعتذارات المتكررة، والمديونيات، والمتابعة بعد الجلسة.</p><div id="operationsNotifications">جارٍ تحميل التنبيهات…</div></div>
+        <div class="dept"><h4>8. سجل العمليات والنسخ الاحتياطي والأوفلاين</h4><p>سجل التغييرات يسجل القيم القديمة والجديدة وسبب التعديل والمنفذ، والنسخ الاحتياطي يصدر ملفات JSON. المتبقي هو وضع قراءة آمن للبيانات دون إنترنت.</p><button class="btn secondary" id="openOpsAudit" type="button">عرض سجل العمليات</button></div>
+      </div>`);
+
+    await bindSmartSchedule();
     $('roomForm')?.addEventListener('submit',async e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
       const {error}=await sb.from('sanad_rooms').insert({name:String(f.get('name')).trim(),department_id:f.get('department_id')||null});
@@ -1359,6 +1372,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='collect') await collectPage();
       else if(page==='bulkSchedule') await bulkSchedulePage();
       else if(page==='operations') await advancedOperationsPage();
+      else if(page==='smartSchedule') await smartSchedulePage();
       else if(page==='packages') await packagesPage();
       else if(page==='debts') await patientDebtsPage();
       else if(page==='finances') await financesPage();
