@@ -1482,10 +1482,8 @@ async function ensureSupabaseLoaded(){
       ['اعتذارات / غياب',cntOk?((cCancel.count??0)+(cNoShow.count??0)):(appointmentsRes.error?'—':cancelled),'×','rose']
     ];
     $('sanadKpis').innerHTML=kpis.map(x=>'<div class="sanad-kpi '+x[3]+'"><span class="sanad-kpi-icon">'+x[2]+'</span><div><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div></div>').join('');
-    $('sanadTodaySchedule').innerHTML=appointmentsRes.error?'<div class="notice error">تعذر تحميل جدول اليوم: '+esc(dbMsg(appointmentsRes.error))+'</div>':appointments.length?appointments.slice(0,9).map(a=>{
-      const dept=state.departments.find(d=>d.id===a.department_id)?.name||'قسم غير محدد';
-      return '<div class="sanad-appointment-row"><time>'+cairoTime(new Date(a.appointment_at))+'</time><div><b>'+esc(a.patients?.full_name||'مريض')+'</b><small>'+esc(dept)+' • '+esc(staffName(a.therapist_id))+'</small></div><span class="badge '+(a.status==='completed'?'':'pending')+'">'+esc(statusName(a.status))+'</span></div>';
-    }).join(''):'<div class="empty">لا توجد مواعيد مسجلة لهذا اليوم.</div>';
+    const todayGroups=(()=>{const m=new Map();appointments.forEach(a=>{const k=a.therapist_id||'unknown';if(!m.has(k))m.set(k,[]);m.get(k).push(a);});return [...m.entries()].map(([id,rows])=>({name:id&&id!=='unknown'?staffName(id):'غير محدد',rows})).sort((a,b)=>a.name.localeCompare(b.name,'ar'));})();
+    $('sanadTodaySchedule').innerHTML=appointmentsRes.error?'<div class="notice error">تعذر تحميل جدول اليوم: '+esc(dbMsg(appointmentsRes.error))+'</div>':appointments.length?dayGridHtml(todayGroups,today,wgRange(appointments),{hourPx:60,compact:true}):'<div class="empty">لا توجد مواعيد مسجلة لهذا اليوم.</div>';
     $('sanadDeptTiles').innerHTML=state.departments.map((d,i)=>'<button type="button" class="sanad-dept-tile dept-tone-'+(i%6)+'" data-department="'+esc(d.id)+'"><span>'+['✦','◈','◎','✚','♫','◉'][i%6]+'</span><b>'+esc(d.name)+'</b><small>'+(deptPat[i]?.error?'—':(deptPat[i]?.count??0))+' مريض • '+(deptApp[i]?.error?'—':(deptApp[i]?.count??0))+' موعد اليوم</small><small class="dept-avg" data-dept-avg="'+esc(d.id)+'">متوسط الجلسة: …</small></button>').join('')||'<div class="empty">لا توجد أقسام متاحة.</div>';
     loadDeptSessionAverages(today.slice(0,7)).then(r=>{document.querySelectorAll('[data-dept-avg]').forEach(el=>{const x=r.data?.[el.dataset.deptAvg];el.textContent=r.error?'متوسط الجلسة: —':'متوسط الجلسة: '+(x?money(Math.round(x.avg)):'—');});}).catch(()=>{});
     $('sanadFinanceSummary').innerHTML=financeRes.error?'<div class="notice error">تعذر تحميل ملخص المالية: '+esc(dbMsg(financeRes.error))+'</div>':'<div class="sanad-money-line"><span>الإيرادات</span><b class="positive">'+money(income)+'</b></div><div class="sanad-money-line"><span>المصروفات</span><b class="negative">'+money(expenses)+'</b></div><div class="sanad-money-total"><span>صافي الحركة اليوم</span><strong>'+money(income-expenses)+'</strong></div><small class="muted">وفق القيود المالية المسجلة بتاريخ اليوم</small>';
@@ -2205,9 +2203,13 @@ async function ensureSupabaseLoaded(){
 .wg-ev span{display:block}.wg-ev b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wg-ev .t{font-size:10.5px;color:#456;white-space:nowrap}
 .wg-ev .m{font-size:10.5px;color:#58707f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wg-ev.done{background:#E8F6EE;border-color:#A9D9BD;border-right-color:#1c8a4f}
-.wg-ev.assess{background:#FFF6E0;border-color:#F0D58C;border-right-color:#C98A00}
-.wg-ev.cancelled,.wg-ev.no_show{background:#F1F3F5;border-color:#D5DBE0;border-right-color:#9AA5AF;color:#7b8794}
+.wg-ev[style*="--dc"]{background:var(--dc-bg);border-color:var(--dc-bd);border-right-color:var(--dc)}
+.wg-ev[style*="--dc"] .m{color:var(--dc)}
+.wg-ev .ok{position:absolute;bottom:2px;left:5px;font-style:normal;font-size:10px;font-weight:800;color:#14804B}
+.wg-ev .k{position:absolute;top:1px;left:5px;font-style:normal;font-size:9px;font-weight:800;color:#fff;background:#C98A00;border-radius:4px;padding:0 3px;line-height:1.5}
+.wg-ev.done{border-right-width:4px}
+.wg-ev.assess{border-style:dashed}
+.wg-ev.cancelled,.wg-ev.no_show{background:#F1F3F5!important;border-color:#D5DBE0!important;border-right-color:#9AA5AF!important;color:#7b8794}
 .wg-ev.cancelled b,.wg-ev.no_show b{text-decoration:line-through}
 .wg-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#58707f;margin:6px 0 10px}
 .wg-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:5px;vertical-align:-2px;border:1px solid #9ADCDC;background:#E6F7F6}
@@ -2215,10 +2217,17 @@ async function ensureSupabaseLoaded(){
 .wg-table{width:100%;border-collapse:collapse;font-size:13px}.wg-table th{background:#102B46;color:#fff;padding:9px 8px;text-align:right;font-size:12px;white-space:nowrap}.wg-table td{padding:9px 8px;border-bottom:1px solid #E3EAF0;vertical-align:middle}.wg-table tr.done td{background:#F3FAF6}.wg-table tr.cancelled td{background:#F6F7F8;color:#7b8794}.wg-table .nowrap{white-space:nowrap}@media(max-width:600px){.calendar-date-nav{display:flex;flex-wrap:wrap;gap:6px;width:100%}.calendar-date-nav .btn{flex:1 1 auto;white-space:nowrap;padding:9px 8px}.calendar-date-nav .wg-seg{flex:1 1 100%}.wg-seg button{flex:1;white-space:nowrap}.wg-table{font-size:12px}}
 .dg-scroll{overflow:auto;max-height:78vh;border:1px solid #E3EAF0;border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch}
 .dg{display:block}.dg .wg-head{position:sticky;top:0;z-index:5}.dg .wg-body{padding-top:0}
-.dg .wg-corner,.dg .wg-dayh{padding:5px 3px;font-size:11px;line-height:1.3}.dg .wg-dayh b{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dg .wg-dayh small{font-size:10px}
-.dg .wg-times span{font-size:10px}.dg .wg-times{position:sticky;right:0}
-.dg .wg-ev{padding:1px 3px;font-size:10px;line-height:1.25;border-radius:5px;border-right-width:3px}
-.dg .wg-ev b{font-size:10px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;word-break:break-word}.dg .wg-ev .t{font-size:9.5px}.wg-ev .tr{display:flex!important;direction:ltr;gap:3px;justify-content:flex-start;unicode-bidi:isolate}.wg-ev .tr i{font-style:normal}.dg .wg-body{padding-top:8px}
+.dg-shell{border:1px solid #E3EAF0;border-radius:12px;background:#fff;overflow:hidden}
+.dg-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:#F7FAFC;border-bottom:1px solid #E3EAF0;color:#0d3b4a;font-size:12.5px}
+.dg-bar b{font-size:13px}.dg-bar span{color:#708294;font-size:11.5px}
+.dg-scroll{max-height:76vh;overflow:auto;border:0;border-radius:0}
+.dg .wg-corner,.dg .wg-dayh{padding:7px 5px;font-size:11.5px;line-height:1.35}.dg .wg-dayh b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dg .wg-dayh small{font-size:10.5px}
+.dg .wg-times span{font-size:10.5px}.dg .wg-times{position:sticky;right:0}
+.dg .wg-ev{padding:3px 5px;font-size:11px;line-height:1.3;border-radius:6px;border-right-width:4px}
+.dg .wg-ev b{font-size:11.5px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;word-break:break-word}.dg .wg-ev .t{font-size:10px}.dg .wg-ev .m{font-size:10px}
+.dg.compact .wg-ev{padding:2px 4px}.dg.compact .wg-ev b{font-size:10.5px;-webkit-line-clamp:1}.dg.compact .wg-ev .t,.dg.compact .wg-ev .m{font-size:9.5px}
+.dg.compact .wg-corner,.dg.compact .wg-dayh{padding:5px 3px;font-size:11px}.dg.compact .wg-dayh b{font-size:11px}.dg.compact .wg-dayh small{font-size:9.5px}.dg.compact .wg-times span{font-size:9.5px}
+.wg-ev .tr{display:flex!important;direction:ltr;gap:3px;justify-content:flex-start;unicode-bidi:isolate}.wg-ev .tr i{font-style:normal}.dg .wg-body{padding-top:8px}
 .wg-seg{display:inline-flex;border:1px solid #CFE0E5;border-radius:10px;overflow:hidden}
 .wg-seg button{border:0;background:#fff;padding:8px 14px;color:#0B6578;font-weight:600}
 .wg-seg button.on{background:#102B46;color:#fff}
@@ -2231,6 +2240,57 @@ async function ensureSupabaseLoaded(){
     return addDays(String(day),-((d.getUTCDay()+1)%7));
   }
   function wgMinutes(v){const t=cairoLocalInput(v);return t?Number(t.slice(11,13))*60+Number(t.slice(14,16)):0;}
+  /* كل الساعات تتعرض 12 ساعة مع ص/م: 00:30 ← 12:30 ص، 13:05 ← 01:05 م */
+  function clock12(value){
+    const x=String(value||'').trim();
+    const m=/^(\d{1,2}):(\d{2})/.exec(x);
+    if(!m)return x;
+    const h=Number(m[1])%24,h12=h%12===0?12:h%12;
+    return String(h12).padStart(2,'0')+':'+m[2]+' '+(h<12?'ص':'م');
+  }
+  function wgClock(mins){
+    const t=Math.max(0,Math.round(Number(mins)||0));
+    return clock12(String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));
+  }
+  /* تفاصيل البلوك عند الضغط: كل بيانات الموعد تفضل متاحة في الشكل الجديد */
+  function appointmentDetailsDialog(id){
+    const a=(state.appointments||[]).find(x=>x.id===id);
+    if(!a)return;
+    const start=new Date(a.appointment_at);
+    const end=a.appointment_end_at?new Date(a.appointment_end_at):new Date(start.getTime()+Number(a.duration_minutes||45)*60000);
+    const color=deptColor(a.department_id);
+    const line=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#F7FAFC;font-size:13px"><span style="color:#6F8190">${esc(k)}</span><b style="text-align:left">${v}</b></div>`;
+    const wrap=document.createElement('div');
+    wrap.style.cssText='position:fixed;inset:0;background:rgba(15,30,29,.55);z-index:60;display:grid;place-items:center;padding:16px;overflow:auto';
+    wrap.innerHTML=`<div role="dialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:440px;width:100%;padding:18px;box-shadow:var(--shadow)">
+      <h3 style="margin:0 0 12px">تفاصيل الموعد</h3>
+      <div style="display:grid;gap:8px">
+        ${line('المريض',esc(a.patients?.full_name||a.patient_name||'—'))}
+        ${line('الوقت','<span dir="ltr">'+esc(cairoTime(start))+' – '+esc(cairoTime(end))+'</span>')}
+        ${line('المدة',esc(Number(a.duration_minutes||45)+' دقيقة'))}
+        ${line('القسم','<span class="dchip" style="background:'+color+'1A;color:'+color+';border:1px solid '+color+'66">'+esc(deptName(a.department_id))+'</span>')}
+        ${line('الغرفة',esc(a.sanad_rooms?.name||'غير محددة'))}
+        ${line('الدكتور',esc(staffName(a.therapist_id)))}
+        ${line('النوع',a.appointment_type==='assessment'?'كشف':'جلسة علاجية')}
+        ${line('الحالة',esc(statusName(a.status)))}
+      </div>
+      <div class="toolbar" style="margin-top:14px">
+        ${isRole('admin','secretary')?'<button class="btn" type="button" data-edit>تعديل الموعد</button>':''}
+        <button class="btn ghost" type="button" data-close>إغلاق</button>
+      </div></div>`;
+    document.body.appendChild(wrap);
+    const close=()=>wrap.remove();
+    wrap.addEventListener('click',e=>{if(e.target===wrap)close();});
+    wrap.querySelector('[data-close]').addEventListener('click',close);
+    wrap.querySelector('[data-edit]')?.addEventListener('click',()=>{close();appointmentForm(id);});
+  }
+  /* مفتاح ألوان الأقسام داخل بلوكات الجدول */
+  function scheduleLegend(rows){
+    const seen=new Map();
+    (rows||[]).forEach(a=>{if(a.department_id&&!seen.has(a.department_id))seen.set(a.department_id,deptColor(a.department_id));});
+    const chips=[...seen.entries()].map(([id,c])=>`<span><i style="background:${c}14;border-color:${c}"></i>${esc(deptName(id))}</span>`).join('');
+    return `<div class="wg-legend">${chips}<span><i class="done"></i>مكتمل ✓</span><span><i class="assess"></i>كشف</span><span><i class="cancelled"></i>ملغي / لم يحضر</span></div>`;
+  }
   function wgLayout(events){
     /* توزيع المواعيد المتداخلة جنبًا إلى جنب */
     const ev=events.slice().sort((a,b)=>a.s-b.s||a.e-b.e);
@@ -2264,7 +2324,7 @@ async function ensureSupabaseLoaded(){
       byDay.get(key).push({a,s,e:Math.min(24*60,s+dur)});
     });
     const hours=[];for(let m=range.lo;m<=range.hi;m+=60)hours.push(m);
-    const hh=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+    const hh=wgClock;
     const head=days.map(d=>{
       const dt=new Date(d+'T12:00:00Z');
       const name=dt.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',timeZone:'UTC'});
@@ -2276,37 +2336,48 @@ async function ensureSupabaseLoaded(){
         const a=x.a,top=Math.round((x.s-range.lo)*px),h=Math.max(hourPx<60?20:34,Math.round((x.e-x.s)*px)-2);
         const w=100/x.lanes,right=x.lane*w;
         const cls=a.status==='cancelled'?'cancelled':a.status==='no_show'?'no_show':a.status==='completed'?'done':a.appointment_type==='assessment'?'assess':'';
-        const act=editable&&a.status!=='completed'?` data-act="edit" data-id="${esc(a.id)}" tabindex="0" role="button"`:'';
+        const act=editable?` data-act="details" data-id="${esc(a.id)}" tabindex="0" role="button"`:'';
         const name=a.patients?.full_name||a.patient_name||'—';
+        const dc=deptColor(a.department_id);
         const meta=[deptName(a.department_id),a.appointment_type==='assessment'?'كشف':'',a.package_id?'باقة':''].filter(Boolean).join(' · ');
         const title=`${name} — ${hh(x.s)} إلى ${hh(x.e)} — ${statusName(a.status)}${meta?' — '+meta:''}`;
-        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b><span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>${h>=70?`<span class="m">${esc(meta)}</span>`:''}</div>`;
+        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="--dc:${dc};--dc-bg:${dc}14;--dc-bd:${dc}4D;top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b><span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>${h>=54?`<span class="m">${esc(meta)}</span>`:''}${a.status==='completed'?'<i class="ok">✓</i>':''}${a.appointment_type==='assessment'?'<i class="k">كشف</i>':''}</div>`;
       }).join('');
       return `<div class="wg-col${d===today?' today':''}" style="height:${H}px;--hp:${hourPx}px">${evs}</div>`;
     }).join('');
-    const times=hours.map(m=>`<span style="top:${Math.round((m-range.lo)*px)}px">${hh(m)}</span>`).join('');
+    const times=hours.map(m=>`<span dir="ltr" style="top:${Math.round((m-range.lo)*px)}px">${hh(m)}</span>`).join('');
     return `<div class="wg-scroll"><div class="wg" role="table" aria-label="جدول الأسبوع"><div class="wg-head"><div class="wg-corner">الوقت</div>${head}</div><div class="wg-body"><div class="wg-times" style="height:${H}px">${times}</div>${cols}</div></div></div>`;
   }
-  function dayGridHtml(groups,day,range,{editable=false,hourPx=44}={}){
+  /* الجدول اليومي بنفس شكل الصورة: عمود وقت على اليمين، أعمدة للدكاترة، وبلوكات على محور الزمن بلون كل قسم */
+  function dayGridHtml(groups,day,range,{editable=false,hourPx=84,compact=false,details=false}={}){
     const px=hourPx/60,H=Math.round((range.hi-range.lo)*px);
-    const hh=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+    const hh=wgClock;
     const hours=[];for(let m=range.lo;m<=range.hi;m+=60)hours.push(m);
-    const head=groups.map(g=>{const cnt=g.rows.filter(a=>!['cancelled','no_show'].includes(a.status)).length;return `<div class="wg-dayh" title="${esc(g.name)}"><b>${esc(g.name)}</b><small>${cnt} موعد</small></div>`;}).join('');
+    const live=rows=>(rows||[]).filter(a=>!['cancelled','no_show'].includes(a.status));
+    const head=groups.map(g=>{const cnt=live(g.rows).length;return `<div class="wg-dayh" title="${esc(g.name)}"><b>${esc(g.name)}</b><small>${cnt?cnt+' موعد':'—'}</small></div>`;}).join('');
     const cols=groups.map(g=>{
       const evs=wgLayout(g.rows.map(a=>{const s0=wgMinutes(a.appointment_at);const dur=Math.max(5,Number(a.duration_minutes||45));return {a,s:s0,e:Math.min(24*60,s0+dur)};})).map(x=>{
-        const a=x.a,top=Math.round((x.s-range.lo)*px),h=Math.max(18,Math.round((x.e-x.s)*px)-1);
+        const a=x.a,top=Math.round((x.s-range.lo)*px),h=Math.max(compact?24:46,Math.round((x.e-x.s)*px)-2);
         const w=100/x.lanes,right=x.lane*w;
-        const cls=a.status==='cancelled'?'cancelled':a.status==='no_show'?'no_show':a.status==='completed'?'done':a.appointment_type==='assessment'?'assess':'';
-        const act=editable&&a.status!=='completed'?` data-act="edit" data-id="${esc(a.id)}" tabindex="0" role="button"`:'';
+        const dead=['cancelled','no_show'].includes(a.status);
+        const cls=dead?a.status:a.status==='completed'?'done':a.appointment_type==='assessment'?'assess':'';
+        const dc=deptColor(a.department_id);
+        const act=details?` data-act="details" data-id="${esc(a.id)}" tabindex="0" role="button"`:'';
         const name=a.patients?.full_name||a.patient_name||'—';
-        const title=`${name} — ${hh(x.s)} إلى ${hh(x.e)} — ${statusName(a.status)} — ${deptName(a.department_id)}`;
-        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b>${h>=30?`<span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>`:''}</div>`;
+        const dept=deptName(a.department_id);
+        const title=`${name} — ${hh(x.s)} إلى ${hh(x.e)} — ${statusName(a.status)} — ${dept}`;
+        const showTime=h>=28,showMeta=h>=(compact?62:56);
+        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="--dc:${dc};--dc-bg:${dc}14;--dc-bd:${dc}4D;top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b>${showTime?`<span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>`:''}${showMeta?`<span class="m">${esc(dept)}</span>`:''}${h>=94&&a.sanad_rooms?.name?`<span class="m">${esc(a.sanad_rooms.name)}</span>`:''}${a.status==='completed'?'<i class="ok">✓</i>':''}${a.appointment_type==='assessment'?'<i class="k">كشف</i>':''}</div>`;
       }).join('');
       return `<div class="wg-col" style="height:${H}px;--hp:${hourPx}px">${evs}</div>`;
     }).join('');
-    const times=hours.map(m=>`<span style="top:${Math.round((m-range.lo)*px)}px">${hh(m)}</span>`).join('');
-    const tpl=`grid-template-columns:44px repeat(${groups.length},minmax(88px,1fr));min-width:${44+groups.length*88}px`;
-    return `<div class="dg-scroll"><div class="dg wg" role="table" aria-label="جدول اليوم"><div class="wg-head" style="${tpl}"><div class="wg-corner">الوقت</div>${head}</div><div class="wg-body" style="${tpl}"><div class="wg-times" style="height:${H}px">${times}</div>${cols}</div></div></div>`;
+    const times=hours.map(m=>`<span dir="ltr" style="top:${Math.round((m-range.lo)*px)}px">${hh(m)}</span>`).join('');
+    const tw=compact?54:66,cw=compact?126:158;
+    const tpl=`grid-template-columns:${tw}px repeat(${groups.length},minmax(${cw}px,1fr));min-width:${tw+groups.length*cw}px`;
+    const dt=new Date(String(day)+'T12:00:00Z');
+    const dayLabel=Number.isNaN(dt.getTime())?'':dt.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
+    const total=groups.reduce((n,g)=>n+live(g.rows).length,0);
+    return `<div class="dg-shell"><div class="dg-bar"><b>${esc(dayLabel||'جدول اليوم')}</b><span>${total} موعد</span></div><div class="dg-scroll"><div class="dg wg${compact?' compact':''}" role="table" aria-label="جدول اليوم"><div class="wg-head" style="${tpl}"><div class="wg-corner">الوقت</div>${head}</div><div class="wg-body" style="${tpl}"><div class="wg-times" style="height:${H}px">${times}</div>${cols}</div></div></div></div>`;
   }
   function weekGridPrintWindow(win,title,subtitle,doctors,weekStart,range){
     const sections=doctors.map(d=>`<section class="pg"><h2>${esc(d.name)}</h2><p>${esc(subtitle)}</p>${weekGridHtml(d.rows,weekStart,range,{editable:false,hourPx:Math.max(40,Math.min(96,Math.floor(500/((range.hi-range.lo)/60))))})}</section>`).join('');
@@ -2442,7 +2513,7 @@ async function ensureSupabaseLoaded(){
     const range=()=>{const f=$('expFrom').value,t=$('expTo').value;if(!f||!t||f>t){msg('اختر فترة صحيحة.');return null;}return {from:cairoDayBounds(f).start,to:cairoDayBounds(addDays(t,1)).start,f,t};};
     const run=async(btn,fn)=>{btn.disabled=true;msg('جارٍ التجهيز…');try{await fn();}catch(e){msg('تعذر التصدير: '+dbMsg(e));}finally{btn.disabled=false;}};
     $('expPatients').addEventListener('click',e=>run(e.target,async()=>{const r=await sb.from('patients').select('file_number,full_name,phone,sex,department_id,is_active,created_at').order('created_at',{ascending:false}).limit(20000);if(r.error)throw r.error;const rows=[['كود المريض','الاسم','الهاتف','النوع','القسم','الحالة']].concat((r.data||[]).map(p=>[p.file_number,p.full_name,p.phone,({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'',deptName(p.department_id),p.is_active===false?'غير نشط':'نشط']));downloadCsv(`sanad-patients-${today}.csv`,rows);msg(`تم تصدير ${rows.length-1} مريض.`);}));
-    $('expAppts')?.addEventListener('click',e=>run(e.target,async()=>{const g=range();if(!g)return;if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(_){}}const r=await sb.from('sanad_calendar_appointments').select('appointment_at,duration_minutes,status,therapist_id,department_id,appointment_type,patients(full_name)').gte('appointment_at',g.from).lt('appointment_at',g.to).order('appointment_at',{ascending:true}).limit(20000);if(r.error)throw r.error;const rows=[['التاريخ','الوقت','المريض','الدكتور','القسم','المدة','النوع','الحالة']].concat((r.data||[]).map(a=>{const l=cairoLocalInput(a.appointment_at);return [l.slice(0,10),l.slice(11,16),a.patients?.full_name||'',staffName(a.therapist_id),deptName(a.department_id),a.duration_minutes||'',a.appointment_type==='assessment'?'كشف':'جلسة',statusName(a.status)];}));downloadCsv(`sanad-appointments-${g.f}-${g.t}.csv`,rows);msg(`تم تصدير ${rows.length-1} موعد.`);}));
+    $('expAppts')?.addEventListener('click',e=>run(e.target,async()=>{const g=range();if(!g)return;if(!state.therapists.length){try{await refreshCalendarTherapists();}catch(_){}}const r=await sb.from('sanad_calendar_appointments').select('appointment_at,duration_minutes,status,therapist_id,department_id,appointment_type,patients(full_name)').gte('appointment_at',g.from).lt('appointment_at',g.to).order('appointment_at',{ascending:true}).limit(20000);if(r.error)throw r.error;const rows=[['التاريخ','الوقت','المريض','الدكتور','القسم','المدة','النوع','الحالة']].concat((r.data||[]).map(a=>{const l=cairoLocalInput(a.appointment_at);return [l.slice(0,10),clock12(l.slice(11,16)),a.patients?.full_name||'',staffName(a.therapist_id),deptName(a.department_id),a.duration_minutes||'',a.appointment_type==='assessment'?'كشف':'جلسة',statusName(a.status)];}));downloadCsv(`sanad-appointments-${g.f}-${g.t}.csv`,rows);msg(`تم تصدير ${rows.length-1} موعد.`);}));
     $('expFin').addEventListener('click',e=>run(e.target,async()=>{const g=range();if(!g)return;const r=await sb.from('financial_entries').select('entry_date,entry_type,amount,category,description,payment_method,department_id').gte('entry_date',g.from).lt('entry_date',g.to).order('entry_date',{ascending:true}).limit(20000);if(r.error)throw r.error;const rows=[['التاريخ','النوع','المبلغ','البند','الوصف','طريقة الدفع','القسم']].concat((r.data||[]).map(x=>[String(x.entry_date||'').slice(0,10),x.entry_type==='income'?'إيراد':'مصروف',x.amount,x.category||'',x.description||'',x.payment_method||'',x.department_id?deptName(x.department_id):'']));downloadCsv(`sanad-finances-${g.f}-${g.t}.csv`,rows);msg(`تم تصدير ${rows.length-1} حركة.`);}));
     $('expPk').addEventListener('click',e=>run(e.target,async()=>{const r=await sb.from('sanad_package_summary').select('*').limit(20000);if(r.error)throw r.error;const data=r.data||[];const keys=data.length?Object.keys(data[0]):[];const rows=[keys].concat(data.map(x=>keys.map(k=>x[k])));downloadCsv(`sanad-packages-${today}.csv`,rows);msg(`تم تصدير ${data.length} باقة.`);}));
 
@@ -2573,7 +2644,7 @@ async function ensureSupabaseLoaded(){
       const totals={completed:visible.filter(a=>a.status==='completed').length,scheduled:visible.filter(a=>a.status==='scheduled').length,cancelled:visible.filter(a=>a.status==='cancelled').length,no_show:visible.filter(a=>a.status==='no_show').length};
       $('scheduleSummary').textContent=`${periodLabel} — ${visible.length} موعد | مكتمل: ${totals.completed} | مجدول: ${totals.scheduled} | ملغي: ${totals.cancelled} | لم يحضر: ${totals.no_show}`;
       const rangeAll=wgRange(visible);
-      const legend='<div class="wg-legend"><span><i></i>مجدول</span><span><i class="done"></i>مكتمل</span><span><i class="assess"></i>كشف</span><span><i class="cancelled"></i>ملغي / لم يحضر</span>'+(editable?'<span>اضغط على الموعد للتعديل</span>':'')+'</div>';
+      const legend=scheduleLegend(visible)+(editable?'<div class="wg-legend" style="margin-top:-4px"><span>اضغط على الموعد للتعديل</span></div>':'');
       const sortedGroups=[...grouped.entries()].sort((a,b)=>staffName(a[0]).localeCompare(staffName(b[0]),'ar'));
       if(view==='week'){
         list.innerHTML=grouped.size?legend+sortedGroups.map(([doctorId,doctorRows])=>{
@@ -2584,7 +2655,7 @@ async function ensureSupabaseLoaded(){
       }
       if(state.dayStyle!=='list'){
         const toggle='<div style="margin:0 0 8px"><div class="wg-seg" role="group" aria-label="شكل اليوم"><button type="button" class="on">جدول</button><button type="button" id="dayStyleList">قائمة</button></div></div>';
-        list.innerHTML=grouped.size?legend+toggle+dayGridHtml(sortedGroups.map(([id,dr])=>({name:id&&id!=='unknown'?staffName(id):'غير محدد',rows:dr})),day,rangeAll,{editable}):'<div class="empty">لا توجد مواعيد في هذا اليوم.</div>';
+        list.innerHTML=grouped.size?legend+toggle+dayGridHtml(sortedGroups.map(([id,dr])=>({name:id&&id!=='unknown'?staffName(id):'غير محدد',rows:dr})),day,rangeAll,{editable,details:true}):'<div class="empty">لا توجد مواعيد في هذا اليوم.</div>';
         $('dayStyleList')?.addEventListener('click',()=>{state.dayStyle='list';renderDailyDoctorSchedules();});
         return;
       }
@@ -2609,7 +2680,7 @@ async function ensureSupabaseLoaded(){
     list.addEventListener('click',e=>{
       const b=e.target.closest('[data-act]');if(!b)return;
       const id=b.dataset.id;
-      ({edit:()=>appointmentForm(id),cancel:()=>cancelAppointment(id),complete:()=>completeTherapyAppointment(id),assess:()=>completeAssessment(id),noshow:()=>markAppointmentNoShow(id),reverse:()=>reverseCompletedSession(id),remind:()=>prepareAppointmentReminder(id)})[b.dataset.act]?.();
+      ({details:()=>appointmentDetailsDialog(id),edit:()=>appointmentForm(id),cancel:()=>cancelAppointment(id),complete:()=>completeTherapyAppointment(id),assess:()=>completeAssessment(id),noshow:()=>markAppointmentNoShow(id),reverse:()=>reverseCompletedSession(id),remind:()=>prepareAppointmentReminder(id)})[b.dataset.act]?.();
     });
   }
   async function bulkSchedulePage(){
@@ -2824,7 +2895,6 @@ async function ensureSupabaseLoaded(){
   /* صورة الجدول: SVG ثم رسمها على canvas — النص العربي بيتشكل صح لأن المتصفح هو اللي بيرسمه */
   function waEscXml(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
   function waCountLabel(n){return n===1?'موعد واحد':n===2?'موعدان':n<=10?n+' مواعيد':n+' موعدًا';}
-  function waClock24(date){const hm=cairoHourMin(date);if(!hm)return cairoTime(date);return String(hm.h).padStart(2,'0')+':'+hm.m;}
   /* صورة الجدول: SVG ثم رسمها على canvas — النص العربي بيتشكل صح لأن المتصفح هو اللي بيرسمه.
      مفيش أي قص للنص: عرض الأعمدة بيتقاس من أوسع خلية، ولو مش مكفي بيتقسم النص سطرين ويكبر الصف.
      التصدير JPEG بعرض 1200 بكسل على خلفية بيضاء — PNG بخلفية شفافة بيتعرض فاضي في واتساب.
@@ -2958,6 +3028,130 @@ async function ensureSupabaseLoaded(){
     const HH=Math.round(H);
     return {H:HH,svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+WA_IMG_W+'" height="'+HH+'" viewBox="0 0 '+WA_IMG_W+' '+HH+'">'+o+'</svg>'};
   }
+  /* صورة جدول اليوم كشبكة زمنية: أعمدة للدكاترة، عمود أوقات على اليمين، وبلوكات بلون كل قسم */
+  function waGridSvg(img){
+    const g=img.grid||{};
+    const groups=(g.groups||[]).filter(x=>x&&x.rows&&x.rows.length);
+    const n=Math.max(1,groups.length);
+    const gap=14,GUT=96,COLH=72,FOOT=54;
+    let colW=n<=1?520:(n<=3?300:(n<=5?236:192));
+    let W=2*WA_PAD+GUT+n*colW+(n-1)*gap;
+    if(W<780){colW+=(780-W)/n;W=780;}
+    W=Math.round(W);
+    const rows=[];
+    groups.forEach(gr=>gr.rows.forEach(r=>rows.push(r)));
+    let lo=Math.min.apply(null,rows.map(r=>r.start));
+    let hi=Math.max.apply(null,rows.map(r=>r.start+Math.max(5,r.duration||45)));
+    if(!isFinite(lo)||!isFinite(hi)||hi<=lo){lo=9*60;hi=17*60;}
+    lo=Math.floor(lo/60)*60;hi=Math.ceil(hi/60)*60;
+    if(hi-lo<5*60)hi=Math.min(24*60,lo+5*60);
+    /* مفتاح ألوان الأقسام: سطر أو أكتر حسب عدد الأقسام */
+    const uniq=new Map();
+    rows.forEach(r=>{if(r.dept&&!uniq.has(r.dept))uniq.set(r.dept,r.color||'#0F766E');});
+    const legend=[...uniq.entries()];
+    let legendLines=1,probe=W-2*WA_PAD;
+    legend.forEach(item=>{
+      const w=waMeasure(item[0],13,700)+42;
+      if(probe-w<0&&probe<W-2*WA_PAD){legendLines++;probe=W-2*WA_PAD;}
+      probe-=w;
+    });
+    const LEGH=Math.max(42,legendLines*26+16);
+    let pxPerMin=1.95;
+    const availH=WA_IMG_MAXH-(WA_HEAD+COLH+LEGH+FOOT+12);
+    if((hi-lo)*pxPerMin>availH)pxPerMin=Math.max(0.55,availH/(hi-lo));
+    const H=Math.round(WA_HEAD+COLH+LEGH+(hi-lo)*pxPerMin+FOOT);
+    const top=WA_HEAD+COLH+LEGH;
+    const yOf=min=>top+(min-lo)*pxPerMin;
+    const colX=i=>W-WA_PAD-GUT-i*(colW+gap)-colW;
+    const txt=(x,y,size,weight,fill,text)=>'<text x="'+Math.round(x)+'" y="'+Math.round(y)+'" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="'+size+'"'+(weight?' font-weight="'+weight+'"':'')+' fill="'+fill+'">'+waEscXml(text)+'</text>';
+    const clock=min=>clock12(String(Math.floor(min/60)%24).padStart(2,'0')+':'+String(min%60).padStart(2,'0'));
+    const txtLtr=(x,y,size,weight,fill,text)=>'<text x="'+Math.round(x)+'" y="'+Math.round(y)+'" text-anchor="end" direction="ltr" font-family="'+WA_FONT+'" font-size="'+size+'"'+(weight?' font-weight="'+weight+'"':'')+' fill="'+fill+'">'+waEscXml(text)+'</text>';
+    let o='';
+    o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+    const hd=img.header||{};
+    o+='<rect x="0" y="0" width="'+W+'" height="'+WA_HEAD+'" fill="#0f5c56"/>';
+    o+=txt(W-WA_PAD,54,28,700,'#ffffff','مركز سند للعلاج الطبيعي والتأهيل');
+    o+=txt(W-WA_PAD,94,26,0,'#e8f2f0',hd.title||'جدول اليوم');
+    o+=txt(W-WA_PAD,126,20,0,'#cfe3df',hd.date||'');
+    o+='<rect x="0" y="'+WA_HEAD+'" width="'+W+'" height="'+COLH+'" fill="#102B46"/>';
+    o+=txt(W-WA_PAD,WA_HEAD+46,15,700,'#9fb8d4','الوقت');
+    groups.forEach((gr,i)=>{
+      const cx=colX(i)+colW/2;
+      const cnt=gr.rows.length;
+      o+='<text x="'+Math.round(cx)+'" y="'+(WA_HEAD+30)+'" text-anchor="middle" direction="rtl" font-family="'+WA_FONT+'" font-size="16" font-weight="700" fill="#ffffff">'+waEscXml(gr.name)+'</text>';
+      o+='<text x="'+Math.round(cx)+'" y="'+(WA_HEAD+54)+'" text-anchor="middle" direction="rtl" font-family="'+WA_FONT+'" font-size="13" fill="#9fb8d4">'+waEscXml(cnt+(cnt===1?' موعد':cnt===2?' موعدان':' مواعيد'))+'</text>';
+    });
+    o+='<rect x="0" y="'+(WA_HEAD+COLH)+'" width="'+W+'" height="'+LEGH+'" fill="#f4f8f7"/>';
+    let lx=W-WA_PAD,ly=WA_HEAD+COLH+18;
+    legend.forEach(item=>{
+      const color=item[1],name=item[0],tw=waMeasure(name,13,700);
+      if(lx-tw-42<WA_PAD){lx=W-WA_PAD;ly+=26;}
+      o+='<rect x="'+Math.round(lx-12)+'" y="'+(ly-10)+'" width="12" height="12" rx="3" fill="'+color+'" fill-opacity="0.16" stroke="'+color+'" stroke-width="1"/>';
+      o+=txt(lx-20,ly+1,13,700,'#3b5a56',name);
+      lx-=(tw+42);
+    });
+    o+='<rect x="'+(W-WA_PAD-GUT+6)+'" y="'+top+'" width="'+(GUT-6)+'" height="'+Math.round((hi-lo)*pxPerMin)+'" fill="#f4f7fa"/>';
+    for(let m=lo;m<=hi;m+=60){
+      const y=Math.round(yOf(m));
+      o+='<line x1="'+WA_PAD+'" y1="'+y+'" x2="'+(W-WA_PAD-GUT)+'" y2="'+y+'" stroke="#e3eaf0" stroke-width="1"/>';
+      o+=txtLtr(W-WA_PAD-6,y+5,13,0,'#708294',clock(m));
+    }
+    groups.forEach((gr,i)=>{
+      if(i)o+='<line x1="'+Math.round(colX(i)+colW+gap/2)+'" y1="'+top+'" x2="'+Math.round(colX(i)+colW+gap/2)+'" y2="'+Math.round(yOf(hi))+'" stroke="#eef2f6" stroke-width="1"/>';
+      const x0=colX(i);
+      const list=gr.rows.slice().sort((a,b)=>a.start-b.start);
+      const lanes=[];
+      list.forEach(r=>{
+        r._e=r.start+Math.max(5,r.duration||45);
+        let k=lanes.findIndex(e=>e<=r.start);
+        if(k<0){k=lanes.length;lanes.push(0);}
+        lanes[k]=r._e;r._lane=k;
+      });
+      const L=Math.max(1,lanes.length);
+      list.forEach(r=>{
+        const bw=colW/L;
+        const bx=x0+colW-(r._lane+1)*bw+2;
+        const by=Math.round(yOf(r.start))+1;
+        const bh=Math.max(28,Math.round(yOf(r._e)-yOf(r.start))-3);
+        const color=r.color||'#0F766E';
+        const done=r.status==='completed';
+        o+='<rect x="'+Math.round(bx)+'" y="'+by+'" width="'+Math.round(bw-4)+'" height="'+bh+'" rx="8" fill="'+color+'" fill-opacity="0.09" stroke="'+color+'" stroke-opacity="0.45"/>';
+        o+='<rect x="'+Math.round(bx+bw-8)+'" y="'+by+'" width="4" height="'+bh+'" rx="2" fill="'+color+'"/>';
+        const innerW=bw-22;
+        let ty=by+19;
+        const nameLines=waWrap((done?'✓ ':'')+String(r.patient||'—'),14.5,700,innerW).slice(0,2);
+        nameLines.forEach((line,li)=>{if(ty+li*17<=by+bh-3)o+=txt(bx+bw-14,ty+li*17,14.5,700,'#12312e',line);});
+        ty+=nameLines.length*17;
+        if(ty+3<=by+bh-4){o+=txtLtr(bx+bw-14,ty+3,12.5,0,'#45635f',clock(r.start)+' – '+clock(r._e));ty+=18;}
+        if(ty+3<=by+bh-4&&r.dept){o+=txt(bx+bw-14,ty+3,12,700,color,r.dept);ty+=18;}
+        if(ty+3<=by+bh-4){
+          const meta=[r.room&&r.room!=='—'?r.room:'',(r.duration||45)+' د'].filter(Boolean).join(' · ');
+          if(meta)o+=txt(bx+bw-14,ty+3,11.5,0,'#6b7f8c',meta);
+        }
+      });
+    });
+    o+=txt(W-WA_PAD,H-24,18,0,'#4a6b67','عدد المواعيد: '+rows.length);
+    o+='<text x="'+WA_PAD+'" y="'+(H-24)+'" text-anchor="end" direction="rtl" font-family="'+WA_FONT+'" font-size="16" fill="#8aa5a1">مركز سند — نظام إدارة المركز</text>';
+    return {W:W,H:H,svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+o+'</svg>'};
+  }
+
+  async function waGridFiles(img){
+    const built=waGridSvg(img);
+    const url=URL.createObjectURL(new Blob([built.svg],{type:'image/svg+xml;charset=utf-8'}));
+    try{
+      const im=new Image();
+      await new Promise((res,rej)=>{im.onload=res;im.onerror=()=>rej(new Error('تعذر رسم الصورة'));im.src=url;});
+      const c=document.createElement('canvas');
+      c.width=built.W;c.height=built.H;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);
+      ctx.drawImage(im,0,0,built.W,built.H);
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',WA_IMG_Q));
+      if(!blob)throw new Error('تعذر إنشاء الصورة');
+      const base=String(img.filename||'sanad-schedule').replace(/\.(png|jpe?g)$/i,'');
+      return [{blob,filename:base+'.jpg'}];
+    }finally{URL.revokeObjectURL(url);}
+  }
   async function waScheduleBlob(img,page,pageNo,pageCount,widths,cols){
     const built=waScheduleSvg(img,page,pageNo,pageCount,widths,cols);
     const url=URL.createObjectURL(new Blob([built.svg],{type:'image/svg+xml;charset=utf-8'}));
@@ -2975,6 +3169,7 @@ async function ensureSupabaseLoaded(){
     }finally{URL.revokeObjectURL(url);}
   }
   async function waScheduleFiles(img){
+    if(img&&img.grid)return waGridFiles(img);
     const cols=waCols(img);
     const widths=waColWidths(img.sections||[],cols);
     const pages=waSchedulePages(img,widths,cols);
@@ -3117,13 +3312,14 @@ async function ensureSupabaseLoaded(){
       const st=new Date(a.appointment_at);
       const en=a.appointment_end_at?new Date(a.appointment_end_at):new Date(st.getTime()+Number(a.duration_minutes||45)*60000);
       return {
-        time:waClock24(st)+' – '+waClock24(en),
+        time:cairoTime(st)+' – '+cairoTime(en),
         patient:a.patients?.full_name||'—',
         dept:deptName(a.department_id),
         duration:String(a.duration_minutes||45)+' د',
         room:a.room_id?roomLabel(a.room_id):'—'
       };
     });
+    const gridGroups=[{name:(doctorName?'د. '+doctorName:'دكتور غير محدد'),rows:active.map(a=>({patient:a.patients?.full_name||'—',dept:deptName(a.department_id),color:deptColor(a.department_id),room:a.room_id?roomLabel(a.room_id):'—',duration:Number(a.duration_minutes||45),status:a.status,start:wgMinutes(a.appointment_at)}))}];
     const head='جدول '+(doctorName?'د. '+doctorName:'الدكتور')+'\n'+waDateLong(bounds.start);
     const blocks=[];
     let chunk=[];
@@ -3138,7 +3334,7 @@ async function ensureSupabaseLoaded(){
     });
     const phone=waPhone((ph.data||[]).find(x=>x.employee_id===doctorId)?.phone);
     await waDialog({title:'جدول الدكتور جاهز',parts,recipients:[{label:'الدكتور',phone}],hint:'أضف رقم واتساب للدكتور من ملفات الموظفين والأطباء.',routePage:'staffAccess',routeLabel:'فتح ملفات الموظفين والأطباء',
-      image:{sections:[{rows:imageRows}],header:{title:(doctorName?'جدول د. '+doctorName:'جدول الدكتور'),date:waDateLong(bounds.start)},filename:'sanad-schedule-'+cairoDateString(bounds.start)+'.png'}});
+      image:{grid:{groups:gridGroups},header:{title:(doctorName?'جدول د. '+doctorName:'جدول الدكتور'),date:waDateLong(bounds.start)},filename:'sanad-schedule-'+cairoDateString(bounds.start)+'.png'}});
   }
   /* جدول اليوم لكل الدكاترة: صورة واحدة مجمّعة، كل دكتور بعنوان ومواعيده تحته */
   async function prepareAllDoctorsSchedule(day){
@@ -3156,16 +3352,12 @@ async function ensureSupabaseLoaded(){
     const groups=new Map();
     active.forEach(a=>{const k=a.therapist_id||'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(a);});
     const firstAt=list=>Math.min(...list.map(a=>new Date(a.appointment_at).getTime()));
-    const sections=[...groups.entries()]
+    const gridGroups=[...groups.entries()]
       .sort((a,b)=>firstAt(a[1])-firstAt(b[1])||nameOf(a[0]).localeCompare(nameOf(b[0]),'ar'))
-      .map(([id,list])=>({title:nameOf(id)+' — '+waCountLabel(list.length),rows:list.map(a=>{
-        const st=new Date(a.appointment_at);
-        const en=a.appointment_end_at?new Date(a.appointment_end_at):new Date(st.getTime()+Number(a.duration_minutes||45)*60000);
-        return {time:waClock24(st)+' – '+waClock24(en),patient:a.patients?.full_name||'—',dept:deptName(a.department_id),duration:String(a.duration_minutes||45)+' د',room:a.room_id?roomLabel(a.room_id):'—'};
-      })}));
+      .map(([id,list])=>({name:nameOf(id),rows:list.map(a=>({patient:a.patients?.full_name||'—',dept:deptName(a.department_id),color:deptColor(a.department_id),room:a.room_id?roomLabel(a.room_id):'—',duration:Number(a.duration_minutes||45),status:a.status,start:wgMinutes(a.appointment_at)}))}));
     const text=['جدول اليوم — كل الدكاترة',waDateLong(bounds.start),'عدد المواعيد: '+active.length].join('\n');
     await waDialog({title:'جدول اليوم لكل الدكاترة',text,recipients:[],hint:'الصورة جاهزة للمشاركة في جروب الدكاترة.',
-      image:{sections,header:{title:'جدول اليوم — كل الدكاترة',date:waDateLong(bounds.start)},filename:'sanad-schedule-all-'+cairoDateString(bounds.start)+'.png'}});
+      image:{grid:{groups:gridGroups},header:{title:'جدول اليوم — كل الدكاترة',date:waDateLong(bounds.start)},filename:'sanad-schedule-all-'+cairoDateString(bounds.start)+'.png'}});
   }
   async function appointmentForm(editId=null){
     if(!isRole('admin','secretary')){setPage('المواعيد','<div class="notice error">إضافة وتعديل المواعيد متاحان للمدير الإداري والسكرتارية فقط.</div>');return;}
@@ -3956,7 +4148,7 @@ async function ensureSupabaseLoaded(){
       const cg=capG.data||{},capRows=(capD.data||[]);
       const brk=n(cg.break_hours_per_doctor??1),dpm=n(cg.days_per_month||26);
       if(capRows.length){
-        const cr=ks.map(x=>{const r=capRows.find(c=>c.department_id===x.department_id);if(!r||!(n(r.cases_per_hour)>0))return null;const o=String(r.open_time||cg.open_time||'09:00').slice(0,5),c2=String(r.close_time||cg.close_time||'21:00').slice(0,5);const tm=t=>{const [h,m]=t.split(':').map(Number);return h*60+(m||0);};const hd=Math.max(0,(tm(c2)-tm(o))/60-brk);const docs=(r.doctors_override!=null?n(r.doctors_override):0)||new Set(sals.filter(s=>s.department_id===x.department_id).map(s=>s.therapist_id)).size;const cap=docs*hd*dpm*n(r.cases_per_hour);return [x.department_name||'—',fx(docs,0),o+' - '+c2,fx(r.cases_per_hour),fx(cap,0),fx(x.completed_sessions,0),cap>0?pc(n(x.completed_sessions)/cap):'—'];}).filter(Boolean);
+        const cr=ks.map(x=>{const r=capRows.find(c=>c.department_id===x.department_id);if(!r||!(n(r.cases_per_hour)>0))return null;const o=String(r.open_time||cg.open_time||'09:00').slice(0,5),c2=String(r.close_time||cg.close_time||'21:00').slice(0,5);const tm=t=>{const [h,m]=t.split(':').map(Number);return h*60+(m||0);};const hd=Math.max(0,(tm(c2)-tm(o))/60-brk);const docs=(r.doctors_override!=null?n(r.doctors_override):0)||new Set(sals.filter(s=>s.department_id===x.department_id).map(s=>s.therapist_id)).size;const cap=docs*hd*dpm*n(r.cases_per_hour);return [x.department_name||'—',fx(docs,0),clock12(o)+' - '+clock12(c2),fx(r.cases_per_hour),fx(cap,0),fx(x.completed_sessions,0),cap>0?pc(n(x.completed_sessions)/cap):'—'];}).filter(Boolean);
         s5+='<p>الطاقة من إعدادات صفحة «الطاقة الاستيعابية»: كل دكتور يعمل ساعات القسم ناقص '+fx(brk)+' ساعة راحة يومياً، '+fx(dpm,0)+' يوم في الشهر.</p>'+tbl(['القسم','الأطباء','ساعات العمل','حالات/ساعة','الطاقة (حالة)','المنفذ','الاستغلال'],cr);
       }else s5+='<p>لم تُسجّل إعدادات الطاقة بعد (صفحة «الطاقة الاستيعابية»)، فلا يمكن قياس الاستغلال الحقيقي.</p>';
       s5+='<p>توزيع المواعيد ('+fx(totalAppts,0)+' موعد) على أيام الأسبوع وساعات اليوم:</p>'+tbl(['اليوم','مواعيد','مكتملة','ضائعة'],days.map((d,i)=>byD[i]?[d,byD[i].t,byD[i].d,byD[i].l]:null).filter(Boolean))+tbl(['الساعة','مواعيد','مكتملة','ضائعة'],Object.keys(byH).sort().map(h=>[h,byH[h].t,byH[h].d,byH[h].l]));
@@ -4260,7 +4452,7 @@ async function ensureSupabaseLoaded(){
     if(!r||r.is_off)return {ok:false,reason:'off',text:'يوم '+DOC_DAYS[wd]+' إجازة أسبوعية للدكتور'};
     const s=String(r.start_time).slice(0,5).split(':'),e=String(r.end_time).slice(0,5).split(':');
     const a=mins(start),b=mins(end)||24*60;
-    if(a<+s[0]*60+ +s[1]||b>+e[0]*60+ +e[1])return {ok:false,reason:'hours',text:'خارج ساعات عمل الدكتور يوم '+DOC_DAYS[wd]+' ('+String(r.start_time).slice(0,5)+' – '+String(r.end_time).slice(0,5)+')'};
+    if(a<+s[0]*60+ +s[1]||b>+e[0]*60+ +e[1])return {ok:false,reason:'hours',text:'خارج ساعات عمل الدكتور يوم '+DOC_DAYS[wd]+' ('+clock12(String(r.start_time).slice(0,5))+' – '+clock12(String(r.end_time).slice(0,5))+')'};
     return {ok:true};
   }
   /* تقرير آخر اليوم: جلسات مكتملة ودقائق عمل واعتذارات لكل دكتور + إجمالي المركز.
