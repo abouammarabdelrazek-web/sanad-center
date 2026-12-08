@@ -3066,6 +3066,7 @@ async function ensureSupabaseLoaded(){
     const txt=(x,y,size,weight,fill,text)=>'<text x="'+Math.round(x)+'" y="'+Math.round(y)+'" text-anchor="start" direction="rtl" font-family="'+WA_FONT+'" font-size="'+size+'"'+(weight?' font-weight="'+weight+'"':'')+' fill="'+fill+'">'+waEscXml(text)+'</text>';
     const clock=min=>clock12(String(Math.floor(min/60)%24).padStart(2,'0')+':'+String(min%60).padStart(2,'0'));
     const txtLtr=(x,y,size,weight,fill,text)=>'<text x="'+Math.round(x)+'" y="'+Math.round(y)+'" text-anchor="end" direction="ltr" font-family="'+WA_FONT+'" font-size="'+size+'"'+(weight?' font-weight="'+weight+'"':'')+' fill="'+fill+'">'+waEscXml(text)+'</text>';
+    const iso=t=>'\u2066'+t+'\u2069';
     let o='';
     o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#ffffff"/>';
     const hd=img.header||{};
@@ -3094,7 +3095,7 @@ async function ensureSupabaseLoaded(){
     for(let m=lo;m<=hi;m+=60){
       const y=Math.round(yOf(m));
       o+='<line x1="'+WA_PAD+'" y1="'+y+'" x2="'+(W-WA_PAD-GUT)+'" y2="'+y+'" stroke="#e3eaf0" stroke-width="1"/>';
-      o+=txtLtr(W-WA_PAD-6,y+5,13,0,'#708294',clock(m));
+      o+=txtLtr(W-WA_PAD-6,y+5,13,0,'#708294',iso(clock(m)));
     }
     groups.forEach((gr,i)=>{
       if(i)o+='<line x1="'+Math.round(colX(i)+colW+gap/2)+'" y1="'+top+'" x2="'+Math.round(colX(i)+colW+gap/2)+'" y2="'+Math.round(yOf(hi))+'" stroke="#eef2f6" stroke-width="1"/>';
@@ -3122,7 +3123,7 @@ async function ensureSupabaseLoaded(){
         const nameLines=waWrap((done?'✓ ':'')+String(r.patient||'—'),14.5,700,innerW).slice(0,2);
         nameLines.forEach((line,li)=>{if(ty+li*17<=by+bh-3)o+=txt(bx+bw-14,ty+li*17,14.5,700,'#12312e',line);});
         ty+=nameLines.length*17;
-        if(ty+3<=by+bh-4){o+=txtLtr(bx+bw-14,ty+3,12.5,0,'#45635f',clock(r.start)+' – '+clock(r._e));ty+=18;}
+        if(ty+3<=by+bh-4){o+=txtLtr(bx+bw-14,ty+3,12.5,0,'#45635f',iso(clock(r.start))+' – '+iso(clock(r._e)));ty+=18;}
         if(ty+3<=by+bh-4&&r.dept){o+=txt(bx+bw-14,ty+3,12,700,color,r.dept);ty+=18;}
         if(ty+3<=by+bh-4){
           const meta=[r.room&&r.room!=='—'?r.room:'',(r.duration||45)+' د'].filter(Boolean).join(' · ');
