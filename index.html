@@ -251,7 +251,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
   <div class="login-card"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><h2>تسجيل الدخول</h2><p class="intro">لوحة إدارة مركز سند للعلاج الطبيعي والتأهيل</p>
     <form id="loginForm"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><button id="loginBtn" class="btn" style="width:100%" type="submit">دخول إلى النظام</button><button id="forgotPasswordBtn" class="btn ghost" style="width:100%;margin-top:8px" type="button">نسيت كلمة المرور؟</button><div id="loginMessage" aria-live="polite"></div></form>
     <p class="footnote">استخدم حساب الموظف الذي أنشأه مدير النظام. إذا لم يتم إنشاء حساب دخول في Supabase Auth بعد، فلن يعمل تسجيل الدخول.</p>
-    <p class="footnote">إصدار التطبيق: 2026-12-09 / 9</p>
+    <p class="footnote">إصدار التطبيق: 2026-12-09 / 10</p>
   </div>
 </section>
 <section id="appView" class="hidden">
@@ -260,7 +260,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
-    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-09 / 9 (يشمل: حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
+    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-09 / 10 (يشمل: تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
     <div id="logoutHome" hidden><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
@@ -644,7 +644,8 @@ async function ensureSupabaseLoaded(){
       wrap.style.cssText='position:fixed;inset:0;background:rgba(15,30,29,.55);z-index:60;display:grid;place-items:center;padding:16px;overflow:auto';
       const inputHtml=f=>{
         const id='askf_'+f.name,req=f.required?' required':'';
-        if(f.type==='select')return `<select id="${id}" name="${esc(f.name)}"${req}>${(f.options||[]).map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select>`;
+        if(f.type==='select')return `<select id="${id}" name="${esc(f.name)}"${req}>${(f.options||[]).map(o=>`<option value="${esc(o[0])}"${String(f.value??'')===String(o[0])?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+        if(f.type==='date')return `<input id="${id}" name="${esc(f.name)}" type="date" value="${esc(f.value||'')}"${req}>`;
         if(f.type==='textarea')return `<textarea id="${id}" name="${esc(f.name)}" rows="3"${req}>${esc(f.value||'')}</textarea>`;
         if(f.type==='number')return `<input id="${id}" name="${esc(f.name)}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(f.value||'')}"${req}>`;
         return `<input id="${id}" name="${esc(f.name)}" type="text" value="${esc(f.value||'')}"${req}>`;
@@ -1786,7 +1787,7 @@ async function ensureSupabaseLoaded(){
     ]);
     if(employeeRes.error||employeeDeptRes.error){setPage('ملفات الموظفين والأطباء',`<div class="notice error">تعذر تحميل بيانات الموظفين: ${esc(employeeRes.error?.message||employeeDeptRes.error?.message)}</div>`);return;}
     const employees=employeeRes.data||[],employeeLinks=employeeDeptRes.data||[];state.employees=employees;
-    const employeeRows=employees.length?`<div class="table-wrap"><table><thead><tr><th>اسم الموظف</th><th>المسمى الوظيفي</th><th>رقم واتساب</th><th>الأقسام</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${employees.map(x=>{const names=employeeLinks.filter(l=>l.employee_id===x.id).map(l=>deptName(l.department_id));if(x.primary_department_id&&!names.includes(deptName(x.primary_department_id)))names.unshift(deptName(x.primary_department_id));return `<tr><td>${esc(x.full_name)}</td><td>${esc(x.job_title||'—')}</td><td>${esc(x.phone||'—')}</td><td>${esc(names.join('، ')||'—')}</td><td><span class="badge ${x.is_active===false?'cancelled':''}">${x.is_active===false?'غير نشط':'نشط'}</span></td><td><div class="toolbar"><button class="btn secondary" type="button" data-edit-employee="${esc(x.id)}">تعديل</button><button class="btn ${x.is_active===false?'secondary':'danger'}" type="button" data-toggle-employee="${esc(x.id)}" data-active="${x.is_active===false?'false':'true'}">${x.is_active===false?'تفعيل':'إيقاف'}</button></div></td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد ملفات موظفين مسجلة بعد. ابدأ بإضافة طبيب تجريبي لاختبار الكلندر.</div>';
+    const employeeRows=employees.length?`<div class="table-wrap"><table><thead><tr><th>اسم الموظف</th><th>المسمى الوظيفي</th><th>رقم واتساب</th><th>الأقسام</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${employees.map(x=>{const names=employeeLinks.filter(l=>l.employee_id===x.id).map(l=>deptName(l.department_id));if(x.primary_department_id&&!names.includes(deptName(x.primary_department_id)))names.unshift(deptName(x.primary_department_id));return `<tr><td>${esc(x.full_name)}</td><td>${esc(x.job_title||'—')}</td><td>${esc(x.phone||'—')}</td><td>${esc(names.join('، ')||'—')}</td><td><span class="badge ${x.is_active===false?'cancelled':''}">${x.is_active===false?'غير نشط':'نشط'}</span></td><td><div class="toolbar"><button class="btn secondary" type="button" data-edit-employee="${esc(x.id)}">تعديل</button><button class="btn ${x.is_active===false?'secondary':'danger'}" type="button" data-toggle-employee="${esc(x.id)}" data-active="${x.is_active===false?'false':'true'}">${x.is_active===false?'تفعيل':'إيقاف'}</button><button class="btn danger" type="button" data-del-employee="${esc(x.id)}">حذف</button></div></td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد ملفات موظفين مسجلة بعد. ابدأ بإضافة طبيب تجريبي لاختبار الكلندر.</div>';
     setPage('ملفات الموظفين والأطباء',`<h4>ملفات الموظفين (بدون حساب دخول)</h4><p class="muted">سجّل الأطباء والمعالجين وباقي العاملين هنا. لا يحتاج هذا الملف إلى بريد إلكتروني أو User UID أو كلمة مرور. يمكن ربط الموظف بأكثر من قسم.</p><form id="employeeForm"><input type="hidden" name="id"><div class="form-grid"><div class="field"><label>اسم الموظف *</label><input name="full_name" maxlength="120" required placeholder="اسم الطبيب أو الموظف"></div><div class="field"><label>المسمى الوظيفي *</label><input name="job_title" maxlength="100" required placeholder="طبيب علاج طبيعي / أخصائي تخاطب…"></div><div class="field"><label>رقم الهاتف / واتساب *</label><input name="phone" type="tel" inputmode="tel" maxlength="25" required placeholder="01xxxxxxxxx"></div><div class="field"><label>القسم الأساسي</label><select name="primary_department_id"><option value="">بدون قسم أساسي</option>${state.departments.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></div><div class="field"><label>ملاحظات (اختياري)</label><input name="notes" maxlength="500" placeholder="ملاحظات إدارية مختصرة"></div></div><label style="font-weight:700;font-size:13px">الأقسام التي يعمل بها الموظف *</label><div class="check-grid">${state.departments.map(d=>`<label class="check-item"><input type="checkbox" name="department_id" value="${esc(d.id)}"><span>${esc(d.name)}</span></label>`).join('')}</div><div class="field"><label class="check-item"><input type="checkbox" name="is_active" checked> الموظف نشط</label></div><div class="toolbar"><button class="btn" type="submit">حفظ ملف الموظف</button><button class="btn ghost" type="reset" id="resetEmployeeForm">تفريغ النموذج</button></div><div id="employeeMessage"></div></form><h4 style="margin-top:22px">الموظفون المسجلون (${employees.length})</h4>${employeeRows}`);
     const employeeForm=$('employeeForm');
     employeeForm?.addEventListener('reset',()=>{setTimeout(()=>{employeeForm.querySelector('[name=id]').value='';employeeForm.querySelectorAll('input[name=department_id]').forEach(x=>x.checked=false);},0);});
@@ -1802,6 +1803,31 @@ async function ensureSupabaseLoaded(){
     });
     $('sectionBody').querySelectorAll('[data-edit-employee]').forEach(btn=>btn.addEventListener('click',()=>{const x=employees.find(y=>y.id===btn.dataset.editEmployee);if(!x)return;const f=$('employeeForm');f.elements.id.value=x.id;f.elements.full_name.value=x.full_name||'';f.elements.job_title.value=x.job_title||'';f.elements.phone.value=x.phone||'';f.elements.primary_department_id.value=x.primary_department_id||'';f.elements.notes.value=x.notes||'';f.elements.is_active.checked=x.is_active!==false;const selected=new Set(employeeLinks.filter(l=>l.employee_id===x.id).map(l=>l.department_id));if(x.primary_department_id)selected.add(x.primary_department_id);f.querySelectorAll('input[name=department_id]').forEach(c=>c.checked=selected.has(c.value));f.scrollIntoView({behavior:'smooth',block:'start'});}));
     $('sectionBody').querySelectorAll('[data-toggle-employee]').forEach(btn=>btn.addEventListener('click',async()=>{const next=btn.dataset.active!=='false'?false:true;btn.disabled=true;const {error}=await sb.from('sanad_employees').update({is_active:next}).eq('id',btn.dataset.toggleEmployee);if(error){btn.disabled=false;alert('تعذر تحديث حالة الموظف: '+dbMsg(error));return;}await staffAccessPage();}));
+    $('sectionBody').querySelectorAll('[data-del-employee]').forEach(btn=>btn.addEventListener('click',async()=>{
+      const x=employees.find(y=>y.id===btn.dataset.delEmployee);if(!x)return;
+      btn.disabled=true;
+      const cnt=t=>sb.from(t).select('id',{count:'exact',head:true}).eq('therapist_id',x.id);
+      const [ap,pr,se]=await Promise.all([cnt('sanad_calendar_appointments'),cnt('sanad_therapist_payroll_days'),cnt('therapy_sessions')]);
+      btn.disabled=false;
+      const err=ap.error||pr.error||se.error;
+      if(err){alert('تعذر التحقق من ارتباطات الموظف: '+dbMsg(err));return;}
+      const appts=ap.count||0,payroll=pr.count||0,sessions=se.count||0;
+      if(appts||payroll||sessions){
+        const why=[];
+        if(appts)why.push(appts+(appts===1?' موعد':' مواعيد'));
+        if(sessions)why.push(sessions+(sessions===1?' جلسة':' جلسات'));
+        if(payroll)why.push(payroll+(payroll===1?' يوم مرتب':' يوم مرتب'));
+        alert('مينفعش يتحذف '+x.full_name+': عنده '+why.join(' و ')+' مسجلة. الحل: زرار «إيقاف» يخفيه من الجداول والحجز من غير ما يمسح التاريخ، أو راجع المواعيد/المرتبات الأول.');
+        return;
+      }
+      const ok=await confirmDelete({title:'حذف ملف '+x.full_name,lines:['هيتشال ملف الموظف نهائيًا مع أقسامه وأي أسعار مسجلة له.','مفيش أي مواعيد ولا جلسات ولا مرتبات مربوطة بيه، فمفيش تاريخ هيضيع.'],word:''});
+      if(!ok)return;
+      btn.disabled=true;
+      const {error}=await sb.from('sanad_employees').delete().eq('id',x.id);
+      btn.disabled=false;
+      if(error){alert('تعذر الحذف: '+dbMsg(error));return;}
+      await staffAccessPage();
+    }));
     attachTableSearch('sectionBody','ابحث باسم الموظف أو المسمى الوظيفي أو القسم…');
   }
 
@@ -5092,7 +5118,7 @@ async function ensureSupabaseLoaded(){
       <div id="pnlOut"><div class="empty">جارٍ الحساب…</div></div>
       <section class="card" style="margin-top:16px"><h3>سعر الدكتور${canEdit?' (يمكن تغييره لاحقًا ويُعاد حساب المرتب)':''}</h3>${ratesRes.error?'<div class="notice error">تعذر تحميل الأسعار: '+esc(dbMsg(ratesRes.error))+'</div>':''}
       ${canEdit?`<form id="rateForm" class="schedule-filters"><label>الدكتور<select name="therapist_id" required>${therapistOpts.map(t=>'<option value="'+t.id+'">'+esc(t.full_name)+'</option>').join('')}</select></label><label>القسم<select name="department_id" required>${depts.map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join('')}</select></label><label>الحساب بـ<select name="rate_type" id="rateTypeSel"><option value="hour">الساعة</option><option value="session">الجلسة</option><option value="percent">نسبة من سعر الجلسة</option></select></label><label id="rateValueLabel">السعر (ج.م)<input type="number" name="rate" id="rateValueInput" min="0.01" step="0.01" required></label><label>يسري من<input type="date" name="effective_from" value="${cairoDateString()}" required></label><label>السبب<input name="reason" required placeholder="مثال: سعر جديد"></label><button class="btn" type="submit">حفظ السعر</button></form><div id="rateMsg"></div>`:''}
-      <div class="table-wrap"><table><thead><tr><th>الدكتور</th><th>القسم</th><th>النوع</th><th>السعر</th><th>يسري من</th><th>السبب</th></tr></thead><tbody>${rates.map(r=>'<tr><td>'+esc(staffName(r.therapist_id)!=='غير محدد'?staffName(r.therapist_id):r.therapist_id)+'</td><td>'+esc(dn(r.department_id))+'</td><td>'+(r.rate_type==='session'?'بالجلسة':r.rate_type==='percent'?'نسبة من سعر الجلسة':'بالساعة')+'</td><td>'+(r.rate_type==='percent'?Number(r.rate)+'٪':money(r.rate))+'</td><td>'+esc(String(r.effective_from).slice(0,10))+'</td><td>'+esc(r.reason||'')+'</td></tr>').join('')||'<tr><td colspan="6">لا توجد أسعار بعد.</td></tr>'}</tbody></table></div></section>
+      <div class="table-wrap"><table><thead><tr><th>الدكتور</th><th>القسم</th><th>النوع</th><th>السعر</th><th>يسري من</th><th>السبب</th><th>إجراء</th></tr></thead><tbody>${rates.map(r=>'<tr><td>'+esc(staffName(r.therapist_id)!=='غير محدد'?staffName(r.therapist_id):r.therapist_id)+'</td><td>'+esc(dn(r.department_id))+'</td><td>'+(r.rate_type==='session'?'بالجلسة':r.rate_type==='percent'?'نسبة من سعر الجلسة':'بالساعة')+'</td><td>'+(r.rate_type==='percent'?Number(r.rate)+'٪':money(r.rate))+'</td><td>'+esc(String(r.effective_from).slice(0,10))+'</td><td>'+esc(r.reason||'')+'</td><td><div class="toolbar"><button class="btn secondary" type="button" data-edit-rate="'+esc(r.id)+'">تعديل</button><button class="btn danger" type="button" data-del-rate="'+esc(r.id)+'">حذف</button></div></td></tr>').join('')||'<tr><td colspan="7">لا توجد أسعار بعد.</td></tr>'}</tbody></table></div></section>
       <section class="card" style="margin-top:16px"><h3>شيت المرضى (Excel)</h3><p class="muted small">لكل مريض: عدد الجلسات، عدد الاعتذارات (ملغي + لم يحضر)، واسم الباقة وعدد جلساتها وسعر الجلسة داخلها. للمريض بدون باقة يظهر سعره من مواعيده، وإن لم يوجد فمن إعداد سعر الجلسة في ملفه.</p><button class="btn" id="shGo" type="button">تصدير شيت المرضى</button><div id="shMsg"></div></section>`);
     $('rateForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const rate=Number(f.get('rate')),rateType=String(f.get('rate_type')||''),reason=String(f.get('reason')||'').trim();if(!(rate>0)||!reason){msg($('rateMsg'),rateType==='percent'?'أدخل نسبة أكبر من صفر وسبب التعديل.':'أدخل سعرًا أكبر من صفر وسبب التعديل.');return;}if(rateType==='percent'&&rate>100){msg($('rateMsg'),'النسبة لا تزيد عن 100٪.');return;}
       const payload={therapist_id:f.get('therapist_id'),department_id:f.get('department_id'),rate_type:f.get('rate_type'),rate,effective_from:f.get('effective_from'),reason,created_by:state.user.id};
@@ -5100,6 +5126,48 @@ async function ensureSupabaseLoaded(){
       if(error){msg($('rateMsg'),error.code==='23505'?'يوجد سعر لنفس الدكتور والقسم بنفس التاريخ. اختر تاريخًا آخر.':'تعذر حفظ السعر: '+dbMsg(error));return;}departmentPnlPage();});
     const rateTypeSel=$('rateTypeSel'),rateValueLabel=$('rateValueLabel'),rateValueInput=$('rateValueInput');
     if(rateTypeSel&&rateValueInput&&rateValueLabel){const syncRateInput=()=>{const pct=rateTypeSel.value==='percent';rateValueInput.min='0.01';rateValueInput.max=pct?'100':'';rateValueInput.step='0.01';rateValueInput.placeholder=pct?'مثال: 40':'مثال: 100';rateValueLabel.firstChild.nodeValue=pct?'النسبة من سعر الجلسة (٪)':'السعر (ج.م)';};syncRateInput();rateTypeSel.addEventListener('change',syncRateInput);}
+    /* تعديل وحذف سعر محفوظ من الجدول */
+    const rateById=id=>rates.find(x=>x.id===id)||null;
+    $('sectionBody').querySelectorAll('[data-edit-rate]').forEach(btn=>btn.addEventListener('click',async()=>{
+      const r=rateById(btn.dataset.editRate);if(!r)return;
+      const ans=await askForm({
+        title:'تعديل سعر الدكتور',
+        intro:staffName(r.therapist_id)+' — '+dn(r.department_id)+' · التعديل بيغيّر نفس السطر المحفوظ. لو عايز سعر جديد يسري من تاريخ لاحق، استخدم فورم «سعر الدكتور» فوق.',
+        fields:[
+          {name:'rate_type',label:'الحساب بـ',type:'select',value:r.rate_type,options:[['hour','الساعة'],['session','الجلسة'],['percent','نسبة من سعر الجلسة']]},
+          {name:'rate',label:'القيمة (ج.م أو ٪)',type:'number',value:String(r.rate)},
+          {name:'effective_from',label:'يسري من',type:'date',value:String(r.effective_from).slice(0,10)},
+          {name:'reason',label:'السبب',type:'text',value:r.reason||''}
+        ],
+        submitLabel:'حفظ التعديل'
+      });
+      if(!ans)return;
+      const rateType=ans.rate_type,rate=Number(ans.rate),reason=String(ans.reason||'').trim();
+      if(!(rate>0)){alert('القيمة لازم تكون أكبر من صفر.');return;}
+      if(rateType==='percent'&&rate>100){alert('النسبة لا تزيد عن 100٪.');return;}
+      if(!reason){alert('اكتب سبب التعديل.');return;}
+      btn.disabled=true;
+      const {error}=await sb.from('sanad_therapist_rates').update({rate_type:rateType,rate,effective_from:ans.effective_from,reason}).eq('id',r.id);
+      btn.disabled=false;
+      if(error){alert('تعذر حفظ التعديل: '+(error.code==='23505'?'يوجد سعر لنفس الدكتور والقسم بنفس التاريخ. اختر تاريخًا آخر.':dbMsg(error)));return;}
+      await departmentPnlPage();
+    }));
+    $('sectionBody').querySelectorAll('[data-del-rate]').forEach(btn=>btn.addEventListener('click',async()=>{
+      const r=rateById(btn.dataset.delRate);if(!r)return;
+      const label=staffName(r.therapist_id)+' — '+dn(r.department_id)+' — '+(r.rate_type==='percent'?Number(r.rate)+'٪':money(r.rate));
+      btn.disabled=true;
+      const used=await sb.from('sanad_therapist_payroll_days').select('id',{count:'exact',head:true}).eq('rate_id',r.id).eq('status','approved');
+      btn.disabled=false;
+      if(used.error){alert('تعذر التحقق من المرتبات المعتمدة: '+dbMsg(used.error));return;}
+      if((used.count||0)>0){alert('مينفعش يتحذف السعر ده: مستخدم في '+(used.count||0)+' يوم مرتب معتمد. المرتبات المعتمدة مش بتتغير بالمسح — سجّل سعر جديد بدل المسح.');return;}
+      const ok=await confirmDelete({title:'حذف سعر محفوظ',lines:['هيتشال السعر: '+label+'.','أي حساب مرتب متوقع للفترات اللي كان السعر سارٍ فيها هيتعاد من غير السطر ده. المرتبات المعتمدة مش بتتأثر.'],word:''});
+      if(!ok)return;
+      btn.disabled=true;
+      const {error}=await sb.from('sanad_therapist_rates').delete().eq('id',r.id);
+      btn.disabled=false;
+      if(error){alert('تعذر الحذف: '+dbMsg(error));return;}
+      await departmentPnlPage();
+    }));
     let lastRows=null;
     const calc=async()=>{
       const month=($('pnlMonth').value||nowM)+'-01';
