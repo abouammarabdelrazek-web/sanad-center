@@ -251,7 +251,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
   <div class="login-card"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><h2>تسجيل الدخول</h2><p class="intro">لوحة إدارة مركز سند للعلاج الطبيعي والتأهيل</p>
     <form id="loginForm"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><button id="loginBtn" class="btn" style="width:100%" type="submit">دخول إلى النظام</button><button id="forgotPasswordBtn" class="btn ghost" style="width:100%;margin-top:8px" type="button">نسيت كلمة المرور؟</button><div id="loginMessage" aria-live="polite"></div></form>
     <p class="footnote">استخدم حساب الموظف الذي أنشأه مدير النظام. إذا لم يتم إنشاء حساب دخول في Supabase Auth بعد، فلن يعمل تسجيل الدخول.</p>
-    <p class="footnote">إصدار التطبيق: 2026-12-09 / 6</p>
+    <p class="footnote">إصدار التطبيق: 2026-12-09 / 7</p>
   </div>
 </section>
 <section id="appView" class="hidden">
@@ -260,7 +260,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
-    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-09 / 6 (يشمل: مرتب النسبة من سعر الجلسة، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
+    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-09 / 7 (يشمل: مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
     <div id="logoutHome" hidden><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
@@ -492,6 +492,7 @@ async function ensureSupabaseLoaded(){
     ['scheduleReview','▣','مراجعة وأرشفة جدول الشهر',['accountant']],
     ['therapistWork','◷','حساب عمل المعالجين',['admin','accountant','technical_manager']],
     ['dayReport','▦','تقرير آخر اليوم',['admin','secretary','technical_manager']],
+    ['cancellations','⊘','الاعتذارات والإلغاءات',['admin','secretary','accountant','technical_manager']],
     ['stock','▣','المخزون',['admin','accountant','secretary','technical_manager']],
     ['expenses','ج.م','المصروفات',['admin','accountant','secretary']],
     ['patientInsights','◎','مصدر المرضى والاستبقاء',['admin']],
@@ -524,7 +525,7 @@ async function ensureSupabaseLoaded(){
     {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','staffAccess','audit','openSessions','backup']},
     {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','expenses','suppliers','staffPayroll','deptPnl','deptFinance','exportPage','therapistWork']},
     {key:'departments',label:'الأقسام',ids:['departments'],depts:true},
-    {key:'secretary',label:'السكرتارية',ids:['patients','appointments','collect','dayReport','bulkSchedule','smartSchedule','followup','packages','expenses','sharedPatients','alerts','doctors','doctorHours']}
+    {key:'secretary',label:'السكرتارية',ids:['patients','appointments','collect','dayReport','cancellations','bulkSchedule','smartSchedule','followup','packages','expenses','sharedPatients','alerts','doctors','doctorHours']}
   ];
   /* دمج البنود المتشابهة في الوظيفة: كل صفحة قديمة ما زالت موجودة بنفس المسار والحسابات، وتظهر كتبويب داخل الصفحة المدمجة (بنفس صلاحيات كل تبويب) */
   const HUBS=[
@@ -1413,6 +1414,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='backup') await backupPage();
       else if(page==='therapistWork') await therapistWorkPage();
       else if(page==='dayReport') await dayReportPage();
+      else if(page==='cancellations') await cancellationsPage();
       else if(page==='deptPnl') await departmentPnlPage();
       else if(page==='stock') await stockPage();
       else if(page==='doctorHours') await doctorHoursPage();
@@ -4479,6 +4481,110 @@ async function ensureSupabaseLoaded(){
   }
   function dayReportHours(minutes){return Math.round(Number(minutes||0)/60*100)/100;}
   const dayReportCss='<style>.dayrep-list{display:flex;flex-direction:column;gap:6px}.dayrep-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e3ebe9;border-radius:12px;padding:10px 12px}.dayrep-who{display:flex;flex-direction:column;min-width:0}.dayrep-who b{font-size:15px}.dayrep-who small{color:#5b7370;font-size:12px}.dayrep-nums{display:flex;gap:12px;white-space:nowrap}.dayrep-num{display:flex;flex-direction:column;align-items:center;min-width:52px}.dayrep-num b{font-size:15px}.dayrep-num small{color:#5b7370;font-size:11px}.dayrep-total{background:#eef4f3;border-color:#cfe0dc}.dayrep-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}.dayrep-side small{color:#5b7370;font-size:11px}</style>';
+  /* شاشة الاعتذارات والإلغاءات: الملغي مقسوم محسوب/غير محسوب لكل دكتور، مين اشتغل فعلًا، وقيمة تقديرية للجلسات الضايعة. */
+  function cancelBeforeLabel(apptAt,cancelledAt){
+    if(!apptAt||!cancelledAt)return '—';
+    const diff=(new Date(apptAt).getTime()-new Date(cancelledAt).getTime())/60000;
+    if(!Number.isFinite(diff))return '—';
+    if(diff<0)return 'بعد الموعد';
+    if(diff<60)return Math.round(diff)+' دقيقة';
+    const h=diff/60;
+    if(h<24)return (Math.round(h*10)/10)+' ساعة';
+    const d=h/24;
+    return (Math.round(d*10)/10)+' يوم';
+  }
+  async function cancellationsPage(){
+    if(!isRole('admin','secretary','accountant','technical_manager')){setPage('الاعتذارات والإلغاءات','<div class="notice error">هذه الشاشة متاحة للمدير الإداري والسكرتارية والمحاسب ومدير القسم.</div>');return;}
+    const nowM=cairoDateString().slice(0,7);
+    if(!state.cancelMonth)state.cancelMonth=nowM;
+    const month=state.cancelMonth;
+    setPage('الاعتذارات والإلغاءات','<div class="empty">جارٍ التحميل…</div>');
+    let b;try{b=monthBoundsOf(month);}catch(e){setPage('الاعتذارات والإلغاءات','<div class="notice error">'+esc(e.message)+'</div>');return;}
+    try{await refreshCalendarTherapists();}catch(e){}
+    const apptRes=await sb.from('sanad_calendar_appointments').select('id,patient_id,therapist_id,department_id,appointment_at,status,appointment_type,session_price,package_id,patients(full_name)').gte('appointment_at',b.start).lt('appointment_at',b.end).limit(20000);
+    if(apptRes.error){setPage('الاعتذارات والإلغاءات','<div class="notice error">تعذر تحميل مواعيد الشهر: '+esc(dbMsg(apptRes.error))+'</div>');return;}
+    const appts=apptRes.data||[];
+    const cancelled=appts.filter(a=>a.status==='cancelled');
+    let events=[],staffRows=[],eventsError=false;
+    if(cancelled.length){
+      const [ev,stf]=await Promise.all([
+        sb.from('sanad_cancellation_events').select('appointment_id,cancelled_at,cancelled_by,counted,reason').in('appointment_id',cancelled.map(a=>a.id)).limit(5000),
+        sb.from('staff_profiles').select('user_id,full_name').limit(1000)
+      ]);
+      if(ev.error)eventsError=true;else events=ev.data||[];
+      if(!stf.error)staffRows=stf.data||[];
+    }
+    const evBy=new Map();
+    events.forEach(e=>{const cur=evBy.get(e.appointment_id);if(!cur||new Date(e.cancelled_at||0)>new Date(cur.cancelled_at||0))evBy.set(e.appointment_id,e);});
+    const personName=id=>{const st=staffRows.find(x=>x.user_id===id);return (st&&st.full_name)||(id?staffName(id):'—');};
+    const priceOf=a=>Number(a.session_price||0);
+    const pc=v=>(Math.round(Number(v||0)*1000)/10)+'%';
+    const depts=allowedDepartments();
+    const deptSel=state.cancelDept||'all';
+    const inDept=a=>deptSel==='all'||a.department_id===deptSel;
+    const rows=appts.filter(inDept);
+    const therapistOf=id=>(state.therapists||[]).find(x=>x.id===id)||null;
+    const deptOfAppt=a=>{const t=therapistOf(a.therapist_id);const did=(t&&(t.primary_department_id||t.department_id))||a.department_id;return deptName(did);};
+    const map=new Map();
+    rows.forEach(a=>{
+      const k=a.therapist_id||'';
+      if(!map.has(k))map.set(k,{id:k,completed:0,cancelled:0,counted:0,uncounted:0,noShow:0,chargedValue:0,lostValue:0,dept:deptOfAppt(a)});
+      const g=map.get(k);
+      if(a.status==='completed')g.completed++;
+      else if(a.status==='no_show')g.noShow++;
+      else if(a.status==='cancelled'){
+        g.cancelled++;
+        const e=evBy.get(a.id);
+        if(e&&e.counted){g.counted++;g.chargedValue+=priceOf(a);}
+        else{g.uncounted++;g.lostValue+=priceOf(a);}
+      }
+    });
+    const doctorRows=[...map.values()].filter(g=>g.completed||g.cancelled||g.noShow).map(g=>{
+      const totalAppts=g.completed+g.cancelled+g.noShow;
+      return {...g,name:g.id?staffName(g.id):'غير محدد',totalAppts,cancelRate:totalAppts>0?g.cancelled/totalAppts:0};
+    }).sort((a,c)=>c.cancelled-a.cancelled||c.completed-a.completed||String(a.name).localeCompare(String(c.name||''),'ar'));
+    const tot=doctorRows.reduce((t,x)=>({completed:t.completed+x.completed,cancelled:t.cancelled+x.cancelled,counted:t.counted+x.counted,uncounted:t.uncounted+x.uncounted,noShow:t.noShow+x.noShow,chargedValue:t.chargedValue+x.chargedValue,lostValue:t.lostValue+x.lostValue,appts:t.appts+x.totalAppts}),{completed:0,cancelled:0,counted:0,uncounted:0,noShow:0,chargedValue:0,lostValue:0,appts:0});
+    const worked=doctorRows.filter(x=>x.completed>0).length;
+    const detail=rows.filter(a=>a.status==='cancelled').map(a=>{
+      const e=evBy.get(a.id)||null;
+      return {
+        patient:a.patients?.full_name||'—',
+        doctor:a.therapist_id?staffName(a.therapist_id):'غير محدد',
+        dept:deptOfAppt(a),
+        appt:a.appointment_at?dateTime(new Date(a.appointment_at)):'—',
+        cancelledAt:e&&e.cancelled_at?dateTime(new Date(e.cancelled_at)):'—',
+        before:e&&e.cancelled_at?cancelBeforeLabel(a.appointment_at,e.cancelled_at):'—',
+        by:e&&e.cancelled_by?personName(e.cancelled_by):'—',
+        counted:e?(e.counted?'محسوب':'غير محسوب'):'—',
+        price:priceOf(a),
+        reason:(e&&e.reason)||'—',
+        sortKey:String(a.appointment_at||'')
+      };
+    }).sort((x,y)=>y.sortKey.localeCompare(x.sortKey));
+    const badge=v=>v==='محسوب'?'<span class="badge done">محسوب</span>':v==='غير محسوب'?'<span class="badge cancelled">غير محسوب</span>':'<span class="muted">—</span>';
+    const docHead='<div class="table-wrap"><table><thead><tr><th>الدكتور</th><th>القسم</th><th>جلسات مكتملة</th><th>اشتغل؟</th><th>اعتذار محسوب</th><th>اعتذار غير محسوب</th><th>لم يحضر</th><th>إجمالي الإلغاءات</th><th>نسبة الإلغاء</th><th>قيمة المحسوب</th><th>قيمة الضايع</th></tr></thead><tbody>';
+    const docBody=doctorRows.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.dept||'—')+'</td><td>'+x.completed+'</td><td>'+(x.completed>0?'<span class="badge done">نعم</span>':'<span class="muted">لا</span>')+'</td><td>'+x.counted+'</td><td>'+x.uncounted+'</td><td>'+x.noShow+'</td><td><b>'+x.cancelled+'</b></td><td>'+(x.totalAppts>0?pc(x.cancelRate):'—')+'</td><td>'+(x.chargedValue>0?money(x.chargedValue):'—')+'</td><td>'+(x.lostValue>0?money(x.lostValue):'—')+'</td></tr>').join('');
+    const docTotal='<tr><td><b>الإجمالي</b></td><td></td><td><b>'+tot.completed+'</b></td><td>'+worked+' دكتور</td><td>'+tot.counted+'</td><td>'+tot.uncounted+'</td><td>'+tot.noShow+'</td><td><b>'+tot.cancelled+'</b></td><td>'+(tot.appts>0?pc(tot.cancelled/tot.appts):'—')+'</td><td>'+money(tot.chargedValue)+'</td><td>'+money(tot.lostValue)+'</td></tr>';
+    const docTable=doctorRows.length?(docHead+docBody+docTotal+'</tbody></table></div>'):'<div class="empty">لا توجد مواعيد في الشهر المختار.</div>';
+    const detHead='<div class="table-wrap"><table><thead><tr><th>المريض</th><th>الدكتور</th><th>القسم</th><th>وقت الموعد</th><th>وقت الاعتذار</th><th>قبل الموعد</th><th>سجّله</th><th>محسوب؟</th><th>سعر الموعد</th><th>السبب</th></tr></thead><tbody>';
+    const detBody=detail.map(x=>'<tr><td>'+esc(x.patient)+'</td><td>'+esc(x.doctor)+'</td><td>'+esc(x.dept||'—')+'</td><td>'+esc(x.appt)+'</td><td>'+esc(x.cancelledAt)+'</td><td>'+esc(x.before)+'</td><td>'+esc(x.by)+'</td><td>'+badge(x.counted)+'</td><td>'+(x.price>0?money(x.price):'—')+'</td><td>'+esc(x.reason)+'</td></tr>').join('');
+    const detailTable=detail.length?(detHead+detBody+'</tbody></table></div>'):'<div class="empty">لا توجد اعتذارات في الشهر المختار.</div>';
+    setPage('الاعتذارات والإلغاءات',`
+      <p class="muted small">الاعتذارات مقسومة: <b>محسوب</b> يعني الاعتذار محسوب على المريض حسب سياسة المركز، و<b>غير محسوب</b> يعني ملوش حساب. الدكتور بيتحسب له الجلسات المكتملة بس — الاعتذار المحسوب مش بيدخل ساعاته ولا مرتبه.</p>
+      <div class="schedule-filters"><label>الشهر <input type="month" id="cancelMonth" value="${esc(month)}"></label><label>القسم <select id="cancelDept"><option value="all">كل الأقسام</option>${depts.map(d=>'<option value="'+esc(d.id)+'" '+(deptSel===d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')}</select></label><button class="btn secondary" id="cancelXlsx" type="button">تصدير Excel</button></div>
+      <div class="stats">${stat('اعتذارات الشهر',tot.cancelled,'ملغي + لم يحضر: '+(tot.cancelled+tot.noShow))}${stat('محسوبة',tot.counted,'على المريض')}${stat('غير محسوبة',tot.uncounted,'ملوش حساب')}${stat('دكاترة اشتغلوا',worked,'لهم جلسات مكتملة')}${stat('قيمة المحسوب',money(tot.chargedValue),'تقديري بسعر الموعد')}${stat('قيمة الضايع',money(tot.lostValue),'تقديري بسعر الموعد')}</div>
+      ${eventsError?'<div class="notice error">سجل الاعتذارات (sanad_cancellation_events) مش متاح للقراءة من الحساب ده، فحالة «محسوب/غير محسوب» ووقت الاعتذار هيظهروا «—».</div>':''}
+      <div class="notice">القيمتين «المحسوب» و«الضايع» تقديريتين من سعر الموعد المحفوظ، ومش مسجلين كإيراد ولا كاستحقاق على المريض. الاعتذار المحسوب مفيش له استحقاق مالي مسجل في النظام لحد الآن.</div>
+      <h3>الدكاترة والإلغاءات</h3>${docTable}
+      <h3 style="margin-top:18px">تفاصيل الاعتذارات (${detail.length})</h3>${detailTable}`);
+    $('cancelMonth').addEventListener('change',e=>{state.cancelMonth=e.target.value||nowM;cancellationsPage();});
+    $('cancelDept').addEventListener('change',e=>{state.cancelDept=e.target.value||'all';cancellationsPage();});
+    $('cancelXlsx').addEventListener('click',()=>{
+      const out=[['الدكتور','القسم','جلسات مكتملة','اعتذار محسوب','اعتذار غير محسوب','لم يحضر','إجمالي الإلغاءات','نسبة الإلغاء','قيمة المحسوب','قيمة الضايع']];
+      doctorRows.forEach(x=>out.push([x.name,x.dept||'',x.completed,x.counted,x.uncounted,x.noShow,x.cancelled,x.totalAppts>0?Math.round(x.cancelRate*1000)/10+'%':'',x.chargedValue,x.lostValue]));
+      downloadXlsx('sanad-cancellations-'+month+'.xlsx','الاعتذارات',out);
+    });
+  }
   async function dayReportPage(){
     if(!isRole('admin','secretary','technical_manager')){setPage('تقرير آخر اليوم','<div class="notice error">هذا التقرير متاح للمدير الإداري والسكرتارية ومدير القسم.</div>');return;}
     const day=state.dayReportDate||cairoDateString();
