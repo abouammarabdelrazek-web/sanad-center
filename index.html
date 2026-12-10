@@ -2188,6 +2188,8 @@ async function ensureSupabaseLoaded(){
 .wg-ev[style*="--dc"] .m{color:var(--dc)}
 .wg-ev .ok{position:absolute;bottom:2px;left:5px;font-style:normal;font-size:10px;font-weight:800;color:#14804B}
 .wg-ev .k{position:absolute;top:1px;left:5px;font-style:normal;font-size:9px;font-weight:800;color:#fff;background:#C98A00;border-radius:4px;padding:0 3px;line-height:1.5}
+.wg-ev .fg{position:absolute;bottom:3px;left:4px;border:0;border-radius:5px;background:#C98A00;color:#fff;font-family:inherit;font-size:9.5px;font-weight:700;padding:1px 6px;line-height:1.5;cursor:pointer;z-index:2}
+.wg-ev .fg:hover{background:#A97400}
 .wg-ev.done{border-right-width:4px}
 .wg-ev.assess{border-style:dashed}
 .wg-ev.cancelled,.wg-ev.no_show{background:#F1F3F5!important;border-color:#D5DBE0!important;border-right-color:#9AA5AF!important;color:#7b8794}
@@ -2256,6 +2258,7 @@ async function ensureSupabaseLoaded(){
         ${line('الحالة',esc(statusName(a.status)))}
       </div>
       <div class="toolbar" style="margin-top:14px">
+        ${isRole('admin','secretary')&&['cancelled','no_show'].includes(a.status)&&end.getTime()>Date.now()?'<button class="btn secondary" type="button" data-fill>املأ الفراغ</button>':''}
         ${isRole('admin','secretary')?'<button class="btn" type="button" data-edit>تعديل الموعد</button>':''}
         <button class="btn ghost" type="button" data-close>إغلاق</button>
       </div></div>`;
@@ -2264,6 +2267,7 @@ async function ensureSupabaseLoaded(){
     wrap.addEventListener('click',e=>{if(e.target===wrap)close();});
     wrap.querySelector('[data-close]').addEventListener('click',close);
     wrap.querySelector('[data-edit]')?.addEventListener('click',()=>{close();appointmentForm(id);});
+    wrap.querySelector('[data-fill]')?.addEventListener('click',()=>{close();fillGapModal(id);});
   }
   /* مفتاح ألوان الأقسام داخل بلوكات الجدول */
   function scheduleLegend(rows){
@@ -2348,7 +2352,9 @@ async function ensureSupabaseLoaded(){
         const dept=deptName(a.department_id);
         const title=`${name} — ${hh(x.s)} إلى ${hh(x.e)} — ${statusName(a.status)} — ${dept}`;
         const showTime=h>=28,showMeta=h>=(compact?62:56);
-        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="--dc:${dc};--dc-bg:${dc}14;--dc-bd:${dc}4D;top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b>${showTime?`<span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>`:''}${showMeta?`<span class="m">${esc(dept)}</span>`:''}${h>=94&&a.sanad_rooms?.name?`<span class="m">${esc(a.sanad_rooms.name)}</span>`:''}${a.status==='completed'?'<i class="ok">✓</i>':''}${a.appointment_type==='assessment'?'<i class="k">كشف</i>':''}</div>`;
+        const endMs=a.appointment_end_at?Date.parse(a.appointment_end_at):Date.parse(a.appointment_at)+Number(a.duration_minutes||45)*60000;
+        const fillable=dead&&editable&&h>=40&&endMs>Date.now();
+        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="--dc:${dc};--dc-bg:${dc}14;--dc-bd:${dc}4D;top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b>${showTime?`<span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>`:''}${showMeta?`<span class="m">${esc(dept)}</span>`:''}${h>=94&&a.sanad_rooms?.name?`<span class="m">${esc(a.sanad_rooms.name)}</span>`:''}${a.status==='completed'?'<i class="ok">✓</i>':''}${a.appointment_type==='assessment'?'<i class="k">كشف</i>':''}${fillable?`<button type="button" class="fg" data-act="fill" data-id="${esc(a.id)}" title="ترحيل جلسة محجوزة لملء هذا الفراغ">املأ الفراغ</button>`:''}</div>`;
       }).join('');
       return `<div class="wg-col" style="height:${H}px;--hp:${hourPx}px">${evs}</div>`;
     }).join('');
@@ -2647,6 +2653,7 @@ async function ensureSupabaseLoaded(){
           const isAssess=a.appointment_type==='assessment';const open=a.status==='scheduled';let actions='';
           if(editable){if(open)actions+=isAssess?`<button class="btn secondary" data-act="assess" data-id="${esc(a.id)}" type="button">تأكيد إتمام الكشف</button>`:`<button class="btn secondary" data-act="complete" data-id="${esc(a.id)}" type="button">إتمام الجلسة</button>`;if(a.status!=='completed')actions+=`<button class="btn ghost" data-act="edit" data-id="${esc(a.id)}" type="button">تعديل</button>`;if(a.status==='scheduled'&&!isAssess)actions+=`<button class="btn ghost" data-act="noshow" data-id="${esc(a.id)}" type="button">لم يحضر</button>`;if(a.status==='scheduled')actions+=`<button class="btn danger" data-act="cancel" data-id="${esc(a.id)}" type="button">إلغاء</button>`;if(isRole('admin','secretary')&&a.status==='completed'&&!isAssess)actions+=`<button class="btn danger" data-act="reverse" data-id="${esc(a.id)}" type="button">تصحيح جلسة مكتملة</button>`;if(isAdmin()&&a.status!=='completed')actions+=`<button class="btn danger" data-delete="appointment" data-id="${esc(a.id)}" type="button">حذف</button>`;}
           if(!['cancelled','no_show'].includes(a.status))actions+=`<button class="btn ghost" data-act="remind" data-id="${esc(a.id)}" type="button">جهّز تذكير</button>`;
+          if(editable&&['cancelled','no_show'].includes(a.status)&&end.getTime()>Date.now())actions+=`<button class="btn secondary" data-act="fill" data-id="${esc(a.id)}" type="button">املأ الفراغ</button>`;
           const badgeClass=['cancelled','no_show'].includes(a.status)?'cancelled':'';const meta=[deptName(a.department_id),(a.duration_minutes??45)+' دقيقة',isAssess?'كشف':'جلسة علاجية',a.package_id?'ضمن باقة':''].filter(Boolean).map(esc).join(' · ');
           const rowCls=a.status==='cancelled'||a.status==='no_show'?'cancelled':a.status==='completed'?'done':'';
           return `<tr class="wg-row ${rowCls}"><td class="nowrap"><b>${cairoTime(start)}</b> – ${cairoTime(end)}</td><td><strong>${esc(a.patients?.full_name||'—')}</strong>${a.notes?`<div class="muted small">${esc(a.notes)}</div>`:''}</td><td>${meta}</td><td><span class="badge ${badgeClass}">${esc(statusName(a.status))}</span></td><td>${actions?`<div class="calendar-appointment-actions">${actions}</div>`:''}</td></tr>`;
@@ -2661,7 +2668,7 @@ async function ensureSupabaseLoaded(){
     list.addEventListener('click',e=>{
       const b=e.target.closest('[data-act]');if(!b)return;
       const id=b.dataset.id;
-      ({details:()=>appointmentDetailsDialog(id),edit:()=>appointmentForm(id),cancel:()=>cancelAppointment(id),complete:()=>completeTherapyAppointment(id),assess:()=>completeAssessment(id),noshow:()=>markAppointmentNoShow(id),reverse:()=>reverseCompletedSession(id),remind:()=>prepareAppointmentReminder(id)})[b.dataset.act]?.();
+      ({details:()=>appointmentDetailsDialog(id),edit:()=>appointmentForm(id),cancel:()=>cancelAppointment(id),complete:()=>completeTherapyAppointment(id),assess:()=>completeAssessment(id),noshow:()=>markAppointmentNoShow(id),reverse:()=>reverseCompletedSession(id),remind:()=>prepareAppointmentReminder(id),fill:()=>fillGapModal(id)})[b.dataset.act]?.();
     });
   }
   async function bulkSchedulePage(){
@@ -2855,6 +2862,99 @@ async function ensureSupabaseLoaded(){
       alert(up.error?'تم الحجز، لكن تعذر تحديث قائمة الانتظار: '+dbMsg(up.error):'تم حجز '+name+' مكان الموعد الملغي.');
       return;
     }
+  }
+  /* ---------- املأ الفراغ: ترحيل جلسة مريض محجوزة لنفس الدكتور، أو تعيين حالة من قائمة الانتظار ---------- */
+  async function fillGapModal(apptId){
+    if(!isRole('admin','secretary'))return;
+    let gap=(state.appointments||[]).find(a=>a.id===apptId);
+    if(!gap){
+      const r=await sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status,appointment_type,patients(full_name)').eq('id',apptId).maybeSingle();
+      if(!r.error&&r.data)gap=r.data;
+    }
+    if(!gap||!['cancelled','no_show'].includes(gap.status)){alert('الزرار ده للمواعيد الملغية أو اللي المريض ما حضرش.');return;}
+    const gStart=new Date(gap.appointment_at),dur=Number(gap.duration_minutes||45),gEnd=new Date(gStart.getTime()+dur*60000);
+    if(gEnd.getTime()<=Date.now()){alert('وقت الفراغ ده عدّى — مش ممكن ننقل عليه جلسة.');return;}
+    const winEnd=new Date(gStart.getTime()+7*86400000);
+    const gDay=cairoDateString(gStart);
+    const hh=v=>cairoLocalInput(v).slice(11,16);
+    const dayName=d=>new Date(String(d).slice(0,10)+'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'numeric',timeZone:'UTC'});
+    const wrap=document.createElement('div');
+    wrap.style.cssText='position:fixed;inset:0;background:rgba(15,30,29,.55);z-index:60;display:grid;place-items:center;padding:12px;overflow:auto';
+    wrap.innerHTML=`<div role="dialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:680px;width:100%;padding:16px 18px;max-height:92vh;overflow:auto;box-shadow:var(--shadow)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px"><h3 style="margin:0">املأ الفراغ</h3><button class="btn ghost" id="fgClose" type="button">إغلاق</button></div><p class="muted" style="margin:0 0 10px"><strong>${esc(staffName(gap.therapist_id))}</strong> — ${esc(dayName(gDay))} من ${hh(gap.appointment_at)} إلى ${hh(gEnd.toISOString())} — ${esc(deptName(gap.department_id))}<br><span class="small">الموعد الملغي: ${esc(gap.patients?.full_name||'—')}. مفيش أي تغيير غير بعد تأكيدك.</span></p><div id="fgMsg"></div><div id="fgBody"><div class="empty">جارٍ البحث…</div></div></div>`;
+    document.body.appendChild(wrap);
+    const close=()=>wrap.remove();
+    wrap.addEventListener('click',e=>{if(e.target===wrap)close();});
+    wrap.querySelector('#fgClose').addEventListener('click',close);
+    const box=wrap.querySelector('#fgMsg'),body=wrap.querySelector('#fgBody');
+    const [cand,wl]=await Promise.all([
+      sb.from('sanad_calendar_appointments').select('id,patient_id,department_id,therapist_id,room_id,appointment_at,appointment_end_at,duration_minutes,status,appointment_type,package_id,patients(full_name)').eq('department_id',gap.department_id).eq('therapist_id',gap.therapist_id).eq('status','scheduled').gt('appointment_at',gap.appointment_at).lte('appointment_at',winEnd.toISOString()).order('appointment_at',{ascending:true}).limit(60),
+      sb.from('sanad_schedule_waitlist').select('id,patient_id,department_id,preferred_date,duration_minutes,preferred_start,preferred_end,priority,appointment_type,package_id,session_price,patients(full_name,sex)').eq('department_id',gap.department_id).eq('status','waiting').gte('preferred_date',gDay).lte('preferred_date',cairoDateString(winEnd)).order('priority',{ascending:false}).limit(60)
+    ]);
+    const gMin=wgMinutes(gap.appointment_at);
+    const toMin=t=>{const [h,m]=String(t).slice(0,5).split(':').map(Number);return (h||0)*60+(m||0);};
+    const moves=(cand.data||[]).filter(a=>a.id!==gap.id&&Number(a.duration_minutes||45)<=dur).slice(0,12);
+    const waiting=(wl.data||[]).filter(w=>{
+      const wd=Number(w.duration_minutes||45);
+      if(wd>dur)return false;
+      if(w.department_id==='adult_male_pt'&&w.patients?.sex&&w.patients.sex!=='male')return false;
+      if(w.department_id==='adult_female_pt'&&w.patients?.sex&&w.patients.sex!=='female')return false;
+      if(w.preferred_start&&gMin<toMin(w.preferred_start))return false;
+      if(w.preferred_end&&gMin+wd>toMin(w.preferred_end))return false;
+      return true;
+    }).slice(0,8);
+    const row=(title,sub,btn)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #E3EAF0"><div><strong>${esc(title)}</strong><div class="muted small">${sub}</div></div>${btn}</div>`;
+    const mHtml=moves.length?moves.map(m=>row(m.patients?.full_name||'—',`${esc(dayName(cairoLocalInput(m.appointment_at).slice(0,10)))} · ${hh(m.appointment_at)} · ${Number(m.duration_minutes||45)} دقيقة`,`<button class="btn secondary" data-fg-move="${esc(m.id)}" type="button">انقله هنا</button>`)).join(''):'<div class="empty">مفيش جلسات محجوزة لنفس الدكتور في نفس القسم خلال 7 أيام جاية.</div>';
+    const wHtml=waiting.length?waiting.map(w=>row(w.patients?.full_name||'—',`أولوية ${Number(w.priority||0)} · ${Number(w.duration_minutes||45)} دقيقة${w.preferred_date?' · يفضّل '+esc(dayName(w.preferred_date)):''}`,`<button class="btn secondary" data-fg-wait="${esc(w.id)}" type="button">احجزه هنا</button>`)).join(''):'<div class="empty">مفيش حالات في قائمة الانتظار تناسب الفراغ ده.</div>';
+    body.innerHTML=(cand.error||wl.error?`<div class="notice error">تعذر تحميل جزء من الاقتراحات: ${esc(dbMsg(cand.error||wl.error))}</div>`:'')+`<h4 style="margin:10px 0 2px">انقل جلسة مريض محجوزة (نفس الدكتور — ${esc(staffName(gap.therapist_id))})</h4>${mHtml}<h4 style="margin:14px 0 2px">من قائمة الانتظار</h4>${wHtml}`;
+    const problems=async(patientId,movingId)=>{
+      let tq=sb.from('sanad_calendar_appointments').select('id').eq('therapist_id',gap.therapist_id).not('status','in','(cancelled,no_show)').lt('appointment_at',gEnd.toISOString()).gt('appointment_end_at',gStart.toISOString()).limit(1);
+      if(movingId)tq=tq.neq('id',movingId);
+      const t=await tq;if(t.error)throw new Error(dbMsg(t.error));
+      if(t.data?.length)return 'الدكتور عنده موعد تاني في نفس الوقت.';
+      let pq=sb.from('sanad_calendar_appointments').select('id').eq('patient_id',patientId).not('status','in','(cancelled,no_show)').lt('appointment_at',gEnd.toISOString()).gt('appointment_end_at',gStart.toISOString()).limit(1);
+      if(movingId)pq=pq.neq('id',movingId);
+      const p=await pq;if(p.error)throw new Error(dbMsg(p.error));
+      if(p.data?.length)return 'المريض عنده موعد تاني في نفس الوقت.';
+      if(gap.room_id){
+        const [room,occ]=await Promise.all([
+          sb.from('sanad_rooms').select('name,max_concurrent').eq('id',gap.room_id).maybeSingle(),
+          sb.from('sanad_calendar_appointments').select('id').eq('room_id',gap.room_id).not('status','in','(cancelled,no_show)').lt('appointment_at',gEnd.toISOString()).gt('appointment_end_at',gStart.toISOString()).limit(50)
+        ]);
+        const cap=Number(room.data?.max_concurrent||0);
+        const used=(occ.data||[]).filter(x=>!movingId||x.id!==movingId).length;
+        if(cap&&used+1>cap)return `الغرفة ${room.data?.name||''} ممتلئة في الوقت ده (${used} من ${cap}).`;
+      }
+      return '';
+    };
+    body.querySelectorAll('[data-fg-move]').forEach(b=>b.addEventListener('click',async()=>{
+      const m=moves.find(x=>x.id===b.dataset.fgMove);if(!m)return;
+      const name=m.patients?.full_name||'المريض';
+      if(!confirm(`ننقل ${name} من ${dayName(cairoLocalInput(m.appointment_at).slice(0,10))} ${hh(m.appointment_at)} إلى ${dayName(gDay)} ${hh(gap.appointment_at)} مع ${staffName(gap.therapist_id)}؟`))return;
+      b.disabled=true;
+      try{
+        const why=await problems(m.patient_id,m.id);if(why){msg(box,why);b.disabled=false;return;}
+        const end=new Date(gStart.getTime()+Number(m.duration_minutes||dur)*60000);
+        const u=await sb.from('sanad_calendar_appointments').update({therapist_id:gap.therapist_id,room_id:gap.room_id||null,appointment_at:gStart.toISOString(),appointment_end_at:end.toISOString()}).eq('id',m.id).eq('status','scheduled');
+        if(u.error)throw new Error(dbMsg(u.error));
+        const v=await sb.from('sanad_calendar_appointments').select('id,appointment_at,therapist_id').eq('id',m.id).maybeSingle();
+        if(v.error||!v.data||Date.parse(v.data.appointment_at)!==gStart.getTime()||v.data.therapist_id!==gap.therapist_id)throw new Error('لم يتأكد الحفظ. راجع صلاحية تعديل المواعيد.');
+        close();alert(`تم نقل ${name} للفراغ. موعده القديم بقى فراغ جديد تقدر تمليه بنفس الطريقة.`);await appointmentsPage();
+      }catch(e){msg(box,'تعذر النقل: '+(e.message||'خطأ'));b.disabled=false;}
+    }));
+    body.querySelectorAll('[data-fg-wait]').forEach(b=>b.addEventListener('click',async()=>{
+      const w=waiting.find(x=>x.id===b.dataset.fgWait);if(!w)return;
+      const name=w.patients?.full_name||'المريض';
+      if(!confirm(`نحجز ${name} يوم ${dayName(gDay)} الساعة ${hh(gap.appointment_at)} مع ${staffName(gap.therapist_id)}؟`))return;
+      b.disabled=true;
+      try{
+        const why=await problems(w.patient_id,null);if(why){msg(box,why);b.disabled=false;return;}
+        const end=new Date(gStart.getTime()+Number(w.duration_minutes||dur)*60000);
+        const ins=await sb.from('sanad_calendar_appointments').insert({patient_id:w.patient_id,department_id:gap.department_id,therapist_id:gap.therapist_id,room_id:gap.room_id||null,appointment_at:gStart.toISOString(),duration_minutes:Number(w.duration_minutes||dur),appointment_end_at:end.toISOString(),status:'scheduled',appointment_type:w.appointment_type||'therapy',package_id:w.package_id||null,session_price:w.package_id?null:(w.session_price??null),created_by:state.user.id}).select('id').single();
+        if(ins.error)throw new Error(dbMsg(ins.error));
+        const up=await sb.from('sanad_schedule_waitlist').update({status:'scheduled'}).eq('id',w.id);
+        close();alert(up.error?`تم حجز ${name}، لكن تعذر تحديث قائمة الانتظار: ${dbMsg(up.error)}`:`تم حجز ${name} في الفراغ وشيلناه من قائمة الانتظار.`);await appointmentsPage();
+      }catch(e){msg(box,'تعذر الحجز: '+(e.message||'خطأ'));b.disabled=false;}
+    }));
   }
   function statusName(s){return ({scheduled:'مجدول',completed:'مكتمل',cancelled:'ملغي',no_show:'لم يحضر'})[s]||s||'مجدول';}
   /* رسائل قاعدة البيانات للمواعيد: توضيح سبب الرفض بدل نص خام */
