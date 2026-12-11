@@ -251,7 +251,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
   <div class="login-card"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><h2>تسجيل الدخول</h2><p class="intro">لوحة إدارة مركز سند للعلاج الطبيعي والتأهيل</p>
     <form id="loginForm"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><button id="loginBtn" class="btn" style="width:100%" type="submit">دخول إلى النظام</button><button id="forgotPasswordBtn" class="btn ghost" style="width:100%;margin-top:8px" type="button">نسيت كلمة المرور؟</button><div id="loginMessage" aria-live="polite"></div></form>
     <p class="footnote">استخدم حساب الموظف الذي أنشأه مدير النظام. إذا لم يتم إنشاء حساب دخول في Supabase Auth بعد، فلن يعمل تسجيل الدخول.</p>
-    <p class="footnote">إصدار التطبيق: 2026-12-10 / 11</p>
+    <p class="footnote">إصدار التطبيق: 2026-12-11 / 12</p>
   </div>
 </section>
 <section id="appView" class="hidden">
@@ -260,7 +260,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
-    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-10 / 11 (يشمل: زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
+    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-11 / 12 (يشمل: شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
     <div id="logoutHome" hidden><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
@@ -506,6 +506,7 @@ async function ensureSupabaseLoaded(){
     ['sharedPatients','◐','المرضى المشتركون',['admin','secretary','technical_manager']],
     ['departments','▤','الأقسام',['admin','secretary','technical_manager','therapist']],
     ['staffAccess','♧','ملفات الموظفين والأطباء',['admin']],
+    ['documents','🗂','المستندات',['admin','secretary','technical_manager','therapist']],
     ['alerts','🔔','التنبيهات',['admin','secretary','technical_manager']],
     ['doctors','⚕','الأطباء',['admin','secretary','technical_manager']],
     ['deptFinance','ج.م','مالية الأقسام',['admin','accountant']],
@@ -525,7 +526,7 @@ async function ensureSupabaseLoaded(){
     {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','staffAccess','audit','openSessions','backup']},
     {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','expenses','suppliers','staffPayroll','deptPnl','deptFinance','exportPage','therapistWork']},
     {key:'departments',label:'الأقسام',ids:['departments'],depts:true},
-    {key:'secretary',label:'السكرتارية',ids:['patients','appointments','collect','dayReport','cancellations','bulkSchedule','smartSchedule','followup','packages','expenses','sharedPatients','alerts','doctors','doctorHours']}
+    {key:'secretary',label:'السكرتارية',ids:['patients','documents','appointments','collect','dayReport','cancellations','bulkSchedule','smartSchedule','followup','packages','expenses','sharedPatients','alerts','doctors','doctorHours']}
   ];
   /* دمج البنود المتشابهة في الوظيفة: كل صفحة قديمة ما زالت موجودة بنفس المسار والحسابات، وتظهر كتبويب داخل الصفحة المدمجة (بنفس صلاحيات كل تبويب) */
   const HUBS=[
@@ -1427,6 +1428,7 @@ async function ensureSupabaseLoaded(){
       else if(page==='sharedPatients') await sharedPatientsPage();
       else if(page==='capacity') await capacityPage();
       else if(page==='staffAccess') await staffAccessPage();
+      else if(page==='documents') await documentsPage();
       else if(page==='alerts') await alertsPage();
       else if(page==='doctors') await doctorsPage();
       else if(page==='deptFinance') await departmentFinancePage();
@@ -1787,7 +1789,7 @@ async function ensureSupabaseLoaded(){
     ]);
     if(employeeRes.error||employeeDeptRes.error){setPage('ملفات الموظفين والأطباء',`<div class="notice error">تعذر تحميل بيانات الموظفين: ${esc(employeeRes.error?.message||employeeDeptRes.error?.message)}</div>`);return;}
     const employees=employeeRes.data||[],employeeLinks=employeeDeptRes.data||[];state.employees=employees;
-    const employeeRows=employees.length?`<div class="table-wrap"><table><thead><tr><th>اسم الموظف</th><th>المسمى الوظيفي</th><th>رقم واتساب</th><th>الأقسام</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${employees.map(x=>{const names=employeeLinks.filter(l=>l.employee_id===x.id).map(l=>deptName(l.department_id));if(x.primary_department_id&&!names.includes(deptName(x.primary_department_id)))names.unshift(deptName(x.primary_department_id));return `<tr><td>${esc(x.full_name)}</td><td>${esc(x.job_title||'—')}</td><td>${esc(x.phone||'—')}</td><td>${esc(names.join('، ')||'—')}</td><td><span class="badge ${x.is_active===false?'cancelled':''}">${x.is_active===false?'غير نشط':'نشط'}</span></td><td><div class="toolbar"><button class="btn secondary" type="button" data-edit-employee="${esc(x.id)}">تعديل</button><button class="btn ${x.is_active===false?'secondary':'danger'}" type="button" data-toggle-employee="${esc(x.id)}" data-active="${x.is_active===false?'false':'true'}">${x.is_active===false?'تفعيل':'إيقاف'}</button><button class="btn danger" type="button" data-del-employee="${esc(x.id)}">حذف</button></div></td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد ملفات موظفين مسجلة بعد. ابدأ بإضافة طبيب تجريبي لاختبار الكلندر.</div>';
+    const employeeRows=employees.length?`<div class="table-wrap"><table><thead><tr><th>اسم الموظف</th><th>المسمى الوظيفي</th><th>رقم واتساب</th><th>الأقسام</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${employees.map(x=>{const names=employeeLinks.filter(l=>l.employee_id===x.id).map(l=>deptName(l.department_id));if(x.primary_department_id&&!names.includes(deptName(x.primary_department_id)))names.unshift(deptName(x.primary_department_id));return `<tr><td>${esc(x.full_name)}</td><td>${esc(x.job_title||'—')}</td><td>${esc(x.phone||'—')}</td><td>${esc(names.join('، ')||'—')}</td><td><span class="badge ${x.is_active===false?'cancelled':''}">${x.is_active===false?'غير نشط':'نشط'}</span></td><td><div class="toolbar"><button class="btn secondary" type="button" data-edit-employee="${esc(x.id)}">تعديل</button><button class="btn ghost" type="button" data-doc-employee="${esc(x.id)}">المستندات</button><button class="btn ${x.is_active===false?'secondary':'danger'}" type="button" data-toggle-employee="${esc(x.id)}" data-active="${x.is_active===false?'false':'true'}">${x.is_active===false?'تفعيل':'إيقاف'}</button><button class="btn danger" type="button" data-del-employee="${esc(x.id)}">حذف</button></div></td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد ملفات موظفين مسجلة بعد. ابدأ بإضافة طبيب تجريبي لاختبار الكلندر.</div>';
     setPage('ملفات الموظفين والأطباء',`<h4>ملفات الموظفين (بدون حساب دخول)</h4><p class="muted">سجّل الأطباء والمعالجين وباقي العاملين هنا. لا يحتاج هذا الملف إلى بريد إلكتروني أو User UID أو كلمة مرور. يمكن ربط الموظف بأكثر من قسم.</p><form id="employeeForm"><input type="hidden" name="id"><div class="form-grid"><div class="field"><label>اسم الموظف *</label><input name="full_name" maxlength="120" required placeholder="اسم الطبيب أو الموظف"></div><div class="field"><label>المسمى الوظيفي *</label><input name="job_title" maxlength="100" required placeholder="طبيب علاج طبيعي / أخصائي تخاطب…"></div><div class="field"><label>رقم الهاتف / واتساب *</label><input name="phone" type="tel" inputmode="tel" maxlength="25" required placeholder="01xxxxxxxxx"></div><div class="field"><label>القسم الأساسي</label><select name="primary_department_id"><option value="">بدون قسم أساسي</option>${state.departments.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></div><div class="field"><label>ملاحظات (اختياري)</label><input name="notes" maxlength="500" placeholder="ملاحظات إدارية مختصرة"></div></div><label style="font-weight:700;font-size:13px">الأقسام التي يعمل بها الموظف *</label><div class="check-grid">${state.departments.map(d=>`<label class="check-item"><input type="checkbox" name="department_id" value="${esc(d.id)}"><span>${esc(d.name)}</span></label>`).join('')}</div><div class="field"><label class="check-item"><input type="checkbox" name="is_active" checked> الموظف نشط</label></div><div class="toolbar"><button class="btn" type="submit">حفظ ملف الموظف</button><button class="btn ghost" type="reset" id="resetEmployeeForm">تفريغ النموذج</button></div><div id="employeeMessage"></div></form><h4 style="margin-top:22px">الموظفون المسجلون (${employees.length})</h4>${employeeRows}`);
     const employeeForm=$('employeeForm');
     employeeForm?.addEventListener('reset',()=>{setTimeout(()=>{employeeForm.querySelector('[name=id]').value='';employeeForm.querySelectorAll('input[name=department_id]').forEach(x=>x.checked=false);},0);});
@@ -1803,6 +1805,7 @@ async function ensureSupabaseLoaded(){
     });
     $('sectionBody').querySelectorAll('[data-edit-employee]').forEach(btn=>btn.addEventListener('click',()=>{const x=employees.find(y=>y.id===btn.dataset.editEmployee);if(!x)return;const f=$('employeeForm');f.elements.id.value=x.id;f.elements.full_name.value=x.full_name||'';f.elements.job_title.value=x.job_title||'';f.elements.phone.value=x.phone||'';f.elements.primary_department_id.value=x.primary_department_id||'';f.elements.notes.value=x.notes||'';f.elements.is_active.checked=x.is_active!==false;const selected=new Set(employeeLinks.filter(l=>l.employee_id===x.id).map(l=>l.department_id));if(x.primary_department_id)selected.add(x.primary_department_id);f.querySelectorAll('input[name=department_id]').forEach(c=>c.checked=selected.has(c.value));f.scrollIntoView({behavior:'smooth',block:'start'});}));
     $('sectionBody').querySelectorAll('[data-toggle-employee]').forEach(btn=>btn.addEventListener('click',async()=>{const next=btn.dataset.active!=='false'?false:true;btn.disabled=true;const {error}=await sb.from('sanad_employees').update({is_active:next}).eq('id',btn.dataset.toggleEmployee);if(error){btn.disabled=false;alert('تعذر تحديث حالة الموظف: '+dbMsg(error));return;}await staffAccessPage();}));
+    $('sectionBody').querySelectorAll('[data-doc-employee]').forEach(btn=>btn.addEventListener('click',()=>{const x=employees.find(y=>y.id===btn.dataset.docEmployee);if(!x)return;state.docTab='employees';state.docOwner={kind:'employee',id:x.id,name:x.full_name||'موظف'};showPage('documents');}));
     $('sectionBody').querySelectorAll('[data-del-employee]').forEach(btn=>btn.addEventListener('click',async()=>{
       const x=employees.find(y=>y.id===btn.dataset.delEmployee);if(!x)return;
       btn.disabled=true;
@@ -1952,8 +1955,8 @@ async function ensureSupabaseLoaded(){
     if(!isRole('admin','secretary','technical_manager','accountant')){setPage('ملف المريض','<div class="notice error">غير مصرح لك بفتح ملفات المرضى.</div>');return;}
     const backTo=state.page==='debts'?'debts':(state.page==='departments'?'departments':'patients');
     const showMoney=isRole('admin','secretary','accountant');
-    const actions=`<button class="btn secondary" id="backFromPatientFile" type="button">رجوع</button>${isRole('admin','secretary')?'<button class="btn" id="editFromPatientFile" type="button">تعديل الملف</button>':''}`;
-    const wire=()=>{$('backFromPatientFile')?.addEventListener('click',()=>showPage(backTo));$('editFromPatientFile')?.addEventListener('click',()=>patientForm(null,patientId));};
+    const actions=`<button class="btn secondary" id="backFromPatientFile" type="button">رجوع</button>${isRole('admin','secretary')?'<button class="btn" id="editFromPatientFile" type="button">تعديل الملف</button>':''}${isRole('admin','secretary','technical_manager','therapist')?'<button class="btn secondary" id="docsFromPatientFile" type="button">المستندات</button>':''}`;
+    const wire=()=>{$('backFromPatientFile')?.addEventListener('click',()=>showPage(backTo));$('editFromPatientFile')?.addEventListener('click',()=>patientForm(null,patientId));$('docsFromPatientFile')?.addEventListener('click',()=>{const nm=state.patients.find(x=>x.id===patientId)?.full_name||'مريض';state.docTab='patients';state.docOwner={kind:'patient',id:patientId,name:nm};showPage('documents');});};
     setPage('ملف المريض','<div class="empty">جارٍ تحميل ملف المريض…</div>',actions);wire();
     let aq=sb.from('sanad_calendar_appointments').select('id,department_id,therapist_id,appointment_at,duration_minutes,status,appointment_type,package_id,session_price,collected_amount,payment_method').eq('patient_id',patientId).order('appointment_at',{ascending:false}).limit(3000);
     if(state.profile.role==='technical_manager')aq=aq.in('department_id',state.managerDepartments);
@@ -2669,6 +2672,93 @@ async function ensureSupabaseLoaded(){
       const b=e.target.closest('[data-act]');if(!b)return;
       const id=b.dataset.id;
       ({details:()=>appointmentDetailsDialog(id),edit:()=>appointmentForm(id),cancel:()=>cancelAppointment(id),complete:()=>completeTherapyAppointment(id),assess:()=>completeAssessment(id),noshow:()=>markAppointmentNoShow(id),reverse:()=>reverseCompletedSession(id),remind:()=>prepareAppointmentReminder(id),fill:()=>fillGapModal(id)})[b.dataset.act]?.();
+    });
+  }
+  /* ---------- المستندات: مستندات المرضى والموظفين في باكِت خاص sanad-documents ---------- */
+  const DOC_TYPES=[['lab','تحاليل'],['report','تقرير طبي'],['xray','أشعة'],['id','أوراق ثبوتية'],['contract','عقد'],['other','أخرى']];
+  const DOC_MAX_BYTES=10*1024*1024;
+  const DOC_ACCEPT='.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx';
+  function docTypeLabel(v){const hit=DOC_TYPES.find(x=>x[0]===v);return hit?hit[1]:'أخرى';}
+  function docSize(bytes){const n=Number(bytes||0);if(!n)return '—';if(n<1024)return n+' بايت';if(n<1048576)return Math.round(n/1024)+' ك.ب';return (n/1048576).toFixed(1)+' م.ب';}
+  function docSafeName(name){return String(name||'file').replace(/[^A-Za-z0-9._-]/g,'_').slice(-60)||'file';}
+  async function documentsPage(){
+    if(!isRole('admin','secretary','technical_manager','therapist')){setPage('المستندات','<div class="notice error">غير مصرح لك بعرض المستندات.</div>');return;}
+    const canWrite=isRole('admin','secretary');
+    const canEmployee=isAdmin();
+    if(state.docTab==='employees'&&!canEmployee)state.docTab='patients';
+    const tab=state.docTab||'patients';
+    const wantKind=tab==='employees'?'employee':'patient';
+    const owner=(state.docOwner&&state.docOwner.kind===wantKind)?state.docOwner:null;
+    const tabs=`<div class="wg-seg" role="group" aria-label="نوع المستندات"><button type="button" data-doctab="patients" class="${tab==='patients'?'on':''}">مستندات المرضى</button>${canEmployee?`<button type="button" data-doctab="employees" class="${tab==='employees'?'on':''}">مستندات الموظفين</button>`:''}</div>`;
+    if(!owner){
+      setPage('المستندات',`${tabs}<p class="muted" style="margin:10px 0 6px">${tab==='patients'?'اختار المريض علشان تشوف مستنداته أو ترفع مستند جديد.':'اختار الموظف علشان تشوف عقوده وأوراقه.'}</p><div class="toolbar" style="gap:8px;max-width:560px"><input id="docSearch" style="flex:1" placeholder="${tab==='patients'?'اسم المريض أو رقم الهاتف':'اسم الموظف'}" value="${esc(state.docQuery||'')}"><button class="btn" id="docSearchBtn" type="button">بحث</button></div><div id="docResults" style="margin-top:12px"><div class="empty">اكتب حرفين على الأقل.</div></div>`);
+      $('sectionBody').querySelectorAll('[data-doctab]').forEach(b=>b.addEventListener('click',()=>{state.docTab=b.dataset.doctab;state.docOwner=null;state.docQuery='';documentsPage();}));
+      const run=async()=>{
+        const raw=String($('docSearch').value||'').trim();
+        const q=raw.replace(/[(),*%]/g,' ').trim();
+        state.docQuery=raw;
+        const host=$('docResults');
+        if(q.length<2){host.innerHTML='<div class="empty">اكتب حرفين على الأقل.</div>';return;}
+        host.innerHTML='<div class="empty">جارٍ البحث…</div>';
+        const res=tab==='employees'
+          ? await sb.from('sanad_employees').select('id,full_name,job_title').ilike('full_name','%'+q+'%').order('full_name').limit(30)
+          : await sb.from('patients').select('id,full_name,phone').or(`full_name.ilike.%${q}%,phone.ilike.%${q}%`).order('full_name').limit(30);
+        if(res.error){host.innerHTML=`<div class="notice error">تعذر البحث: ${esc(dbMsg(res.error))}</div>`;return;}
+        const rows=res.data||[];
+        host.innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>الاسم</th><th>${tab==='employees'?'المسمى الوظيفي':'الهاتف'}</th><th>إجراء</th></tr></thead><tbody>${rows.map(r=>`<tr><td><strong>${esc(r.full_name||'—')}</strong></td><td>${esc(tab==='employees'?(r.job_title||'—'):(r.phone||'—'))}</td><td><button class="btn secondary" type="button" data-doc-open="${esc(r.id)}" data-doc-name="${esc(r.full_name||'')}">فتح المستندات</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">مفيش نتائج بالاسم ده.</div>';
+        host.querySelectorAll('[data-doc-open]').forEach(b=>b.addEventListener('click',()=>{state.docOwner={kind:wantKind,id:b.dataset.docOpen,name:b.dataset.docName};documentsPage();}));
+      };
+      $('docSearchBtn').addEventListener('click',run);
+      $('docSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run();}});
+      if(String(state.docQuery||'').trim().length>=2)run();
+      return;
+    }
+    const col=wantKind==='employee'?'employee_id':'patient_id';
+    const dfmt=v=>v?new Date(v).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'short',timeStyle:'short'}):'—';
+    setPage('المستندات — '+owner.name,'<div class="empty">جارٍ تحميل المستندات…</div>','<button class="btn secondary" id="docBackTop" type="button">رجوع للبحث</button>');
+    const res=await sb.from('sanad_documents').select('id,title,doc_type,file_name,mime_type,file_size,notes,created_at,storage_path').eq(col,owner.id).order('created_at',{ascending:false}).limit(300);
+    const docs=res.error?[]:(res.data||[]);
+    const listHtml=res.error?`<div class="notice error">تعذر تحميل المستندات: ${esc(dbMsg(res.error))}</div>`:(docs.length?`<div class="table-wrap"><table><thead><tr><th>العنوان</th><th>النوع</th><th>الملف</th><th>الحجم</th><th>تاريخ الرفع</th><th>إجراءات</th></tr></thead><tbody>${docs.map(d=>`<tr><td><strong>${esc(d.title)}</strong>${d.notes?`<div class="muted small">${esc(d.notes)}</div>`:''}</td><td>${esc(docTypeLabel(d.doc_type))}</td><td class="nowrap"><span dir="ltr">${esc(d.file_name)}</span></td><td class="nowrap">${docSize(d.file_size)}</td><td class="nowrap">${esc(dfmt(d.created_at))}</td><td><div class="toolbar"><button class="btn secondary" type="button" data-doc-get="${esc(d.id)}">فتح</button>${canWrite?`<button class="btn danger" type="button" data-doc-del="${esc(d.id)}">حذف</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">مفيش مستندات مرفوعة لسه.</div>');
+    const form=canWrite?`<h4 style="margin-top:18px">رفع مستند جديد</h4><form id="docForm"><div class="form-grid"><div class="field"><label>عنوان المستند *</label><input name="title" required maxlength="120" placeholder="مثال: تحاليل دم — ديسمبر"></div><div class="field"><label>النوع</label><select name="doc_type">${DOC_TYPES.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></div><div class="field span-2"><label>الملف * (PDF أو صورة أو Word/Excel — 10 ميجا كحد أقصى)</label><input type="file" name="file" accept="${DOC_ACCEPT}" required></div><div class="field span-2"><label>ملاحظات (اختياري)</label><input name="notes" maxlength="300"></div></div><div class="toolbar"><button class="btn" type="submit">رفع المستند</button></div><div id="docMsg"></div></form>`:'';
+    setPage('المستندات — '+owner.name,`<p class="muted" style="margin:0 0 10px">${wantKind==='employee'?'ملف الموظف':'ملف المريض'}: <strong>${esc(owner.name)}</strong></p>${listHtml}${form}`,'<button class="btn secondary" id="docBackTop" type="button">رجوع للبحث</button>');
+    $('docBackTop')?.addEventListener('click',()=>{state.docOwner=null;documentsPage();});
+    $('sectionBody').querySelectorAll('[data-doc-get]').forEach(b=>b.addEventListener('click',async()=>{
+      const d=docs.find(x=>x.id===b.dataset.docGet);if(!d)return;
+      b.disabled=true;
+      const r=await sb.storage.from('sanad-documents').createSignedUrl(d.storage_path,300);
+      b.disabled=false;
+      if(r.error||!r.data||!r.data.signedUrl){alert('تعذر فتح الملف: '+(r.error?dbMsg(r.error):'رابط غير متاح'));return;}
+      window.open(r.data.signedUrl,'_blank','noopener,noreferrer');
+    }));
+    $('sectionBody').querySelectorAll('[data-doc-del]').forEach(b=>b.addEventListener('click',async()=>{
+      const d=docs.find(x=>x.id===b.dataset.docDel);if(!d)return;
+      if(!confirm('حذف المستند «'+d.title+'» نهائيًا؟'))return;
+      b.disabled=true;
+      const rm=await sb.storage.from('sanad-documents').remove([d.storage_path]);
+      if(rm.error){alert('تعذر حذف الملف من التخزين: '+dbMsg(rm.error));b.disabled=false;return;}
+      const del=await sb.from('sanad_documents').delete().eq('id',d.id);
+      if(del.error){alert('الملف اتحذف، لكن تعذر حذف السجل: '+dbMsg(del.error));b.disabled=false;return;}
+      await documentsPage();
+    }));
+    $('docForm')?.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const f=e.currentTarget;
+      const file=f.file&&f.file.files?f.file.files[0]:null;
+      const title=String(f.title.value||'').trim();
+      if(!title){msg($('docMsg'),'اكتب عنوان المستند.');return;}
+      if(!file){msg($('docMsg'),'اختار ملف.');return;}
+      if(file.size>DOC_MAX_BYTES){msg($('docMsg'),'الملف أكبر من 10 ميجا. اضغطه أو قسّمه.');return;}
+      const btn=f.querySelector('button[type="submit"]');btn.disabled=true;
+      msg($('docMsg'),'جارٍ رفع الملف…');
+      const uid=(window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():String(Date.now())+'-'+Math.round(Math.random()*1e6);
+      const path=(wantKind==='employee'?'employees/':'patients/')+owner.id+'/'+uid+'-'+docSafeName(file.name);
+      const up=await sb.storage.from('sanad-documents').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type||undefined});
+      if(up.error){btn.disabled=false;msg($('docMsg'),'تعذر رفع الملف: '+dbMsg(up.error));return;}
+      const payload={title:title,doc_type:String(f.doc_type.value||'other'),storage_path:path,file_name:file.name,mime_type:file.type||null,file_size:file.size,notes:String(f.notes.value||'').trim()||null,uploaded_by:state.user.id};
+      if(wantKind==='employee')payload.employee_id=owner.id;else payload.patient_id=owner.id;
+      const ins=await sb.from('sanad_documents').insert(payload).select('id').single();
+      if(ins.error){await sb.storage.from('sanad-documents').remove([path]);btn.disabled=false;msg($('docMsg'),'تعذر حفظ بيانات المستند: '+dbMsg(ins.error));return;}
+      await documentsPage();
     });
   }
   async function bulkSchedulePage(){
