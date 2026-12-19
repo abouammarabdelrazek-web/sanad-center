@@ -249,7 +249,16 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
 .sec-card{display:grid;gap:5px;justify-items:start;text-align:right;cursor:pointer;color:inherit}
 .sec-card .sec-card-icon{font-size:19px;color:#0E7C80;font-weight:900}
 .sec-card:hover{border-color:#9FD8D6;box-shadow:0 8px 22px rgba(16,43,70,.08)}
-.secbar{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hubtabs .btn.secback{padding:7px 12px;font-size:12px;align-self:center}
+.secbar{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.sec-quick{display:flex;align-items:center;gap:12px;width:100%;text-align:right;margin:0 0 14px;padding:15px 18px;border:1px solid #B7E3D9;border-radius:17px;background:linear-gradient(110deg,#0E6973,#0F8B84);color:#fff;box-shadow:0 10px 26px rgba(14,105,115,.22);cursor:pointer}
+.sec-quick:hover{filter:brightness(1.05)}
+.sec-quick-ic{width:44px;height:44px;flex:0 0 44px;border-radius:14px;display:grid;place-items:center;background:#ffffff26;font-size:20px;font-weight:900}
+.sec-quick-txt{flex:1;min-width:0}
+.sec-quick-txt b{display:block;font-size:17px}
+.sec-quick-txt small{display:block;font-size:12px;color:#DDF3F1;margin-top:3px}
+.sec-quick-go{font-size:20px;opacity:.9}
+.wg-slot{position:absolute;right:0;left:0;border:0;background:transparent;padding:0;cursor:pointer;border-radius:9px}
+.wg-slot:hover,.wg-slot:focus-visible{background:rgba(15,118,110,.08);box-shadow:inset 0 0 0 1px rgba(15,118,110,.28);outline:none}.hubtabs .btn.secback{padding:7px 12px;font-size:12px;align-self:center}
 @media(max-width:850px){.sec-biggrid{grid-template-columns:1fr}.sec-big{padding:17px 16px}.sec-big b{font-size:18px}.sanad-kpis.sec-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.sanad-kpis.sec-kpis{grid-template-columns:1fr}}
 </style>
@@ -265,7 +274,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
   <div class="login-card"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><h2>تسجيل الدخول</h2><p class="intro">لوحة إدارة مركز سند للعلاج الطبيعي والتأهيل</p>
     <form id="loginForm"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><button id="loginBtn" class="btn" style="width:100%" type="submit">دخول إلى النظام</button><button id="forgotPasswordBtn" class="btn ghost" style="width:100%;margin-top:8px" type="button">نسيت كلمة المرور؟</button><div id="loginMessage" aria-live="polite"></div></form>
     <p class="footnote">استخدم حساب الموظف الذي أنشأه مدير النظام. إذا لم يتم إنشاء حساب دخول في Supabase Auth بعد، فلن يعمل تسجيل الدخول.</p>
-    <p class="footnote">إصدار التطبيق: 2026-12-20 / 14</p>
+    <p class="footnote">إصدار التطبيق: 2026-12-20 / 15</p>
   </div>
 </section>
 <section id="appView" class="hidden">
@@ -274,7 +283,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
-    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 14 (يشمل: ٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
+    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 15 (يشمل: خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
     <div id="logoutHome" hidden><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
@@ -1627,10 +1636,12 @@ async function ensureSupabaseLoaded(){
       const kpi=(icon,label,id,tone)=>`<div class="sanad-kpi ${tone}"><span class="sanad-kpi-icon">${icon}</span><div><small>${label}</small><strong data-seckpi="${id}">…</strong></div></div>`;
       setPage('الرئيسية — السكرتارية',`
         <div class="sanad-hero"><div><span class="sanad-eyebrow">SANAD • SECRETARY</span><h2>أهلًا، ${esc(state.profile.full_name||'')}</h2><p>شغل السكرتيرة كله في ٣ أزرار: جدول، حسابات، باكدج.</p></div><div class="sanad-hero-date">📅 ${dstr}</div></div>
+        <button class="sec-quick" id="secCollectBtn" type="button"><span class="sec-quick-ic">▣</span><span class="sec-quick-txt"><b>التحصيل</b><small>شاشة اليوم: الجلسات، فلوس المرضى، والمصروفات</small></span><span class="sec-quick-go">←</span></button>
         <div class="sec-biggrid">${big}</div>
         <div class="sanad-kpis sec-kpis">${kpi('▦','مواعيد النهارده','total','teal')}${kpi('✓','جلسات مكتملة','done','green')}${kpi('×','اعتذارات وغياب','off','rose')}</div>
         <p class="footnote">محتاج شرح لأي شاشة؟ <button class="btn ghost" id="secGuideBtn" type="button">دليل الاستخدام</button></p>`);
       $('secGuideBtn')?.addEventListener('click',()=>showPage('guide'));
+      $('secCollectBtn')?.addEventListener('click',()=>showPage('collect'));
       $('sectionBody').querySelectorAll('[data-secgo]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.secgo)));
       loadSecretaryDaySummary();
     }else if(['technical_manager','therapist'].includes(role)){
@@ -2385,6 +2396,7 @@ async function ensureSupabaseLoaded(){
       </div>
       <div class="toolbar" style="margin-top:14px">
         ${isRole('admin','secretary')&&['cancelled','no_show'].includes(a.status)&&end.getTime()>Date.now()?'<button class="btn secondary" type="button" data-fill>املأ الفراغ</button>':''}
+        ${isRole('admin','secretary')&&a.status==='scheduled'?'<button class="btn danger" type="button" data-cancel>إلغاء الموعد</button>':''}
         ${isRole('admin','secretary')?'<button class="btn" type="button" data-edit>تعديل الموعد</button>':''}
         <button class="btn ghost" type="button" data-close>إغلاق</button>
       </div></div>`;
@@ -2393,6 +2405,7 @@ async function ensureSupabaseLoaded(){
     wrap.addEventListener('click',e=>{if(e.target===wrap)close();});
     wrap.querySelector('[data-close]').addEventListener('click',close);
     wrap.querySelector('[data-edit]')?.addEventListener('click',()=>{close();appointmentForm(id);});
+    wrap.querySelector('[data-cancel]')?.addEventListener('click',()=>{close();cancelAppointment(id);});
     wrap.querySelector('[data-fill]')?.addEventListener('click',()=>{close();fillGapModal(id);});
   }
   /* مفتاح ألوان الأقسام داخل بلوكات الجدول */
@@ -2424,7 +2437,7 @@ async function ensureSupabaseLoaded(){
     if(hi-lo<6*60)hi=Math.min(24*60,lo+6*60);
     return {lo,hi};
   }
-  function weekGridHtml(doctorRows,weekStart,range,{editable=false,hourPx=WG_HOUR_PX}={}){
+  function weekGridHtml(doctorRows,weekStart,range,{editable=false,hourPx=WG_HOUR_PX,cellEdit=false,doctorId=null}={}){
     const days=[0,1,2,3,4,5,6].map(i=>addDays(weekStart,i));
     const today=cairoDateString();
     const px=hourPx/60,H=Math.round((range.hi-range.lo)*px);
@@ -2454,13 +2467,14 @@ async function ensureSupabaseLoaded(){
         const title=`${name} — ${hh(x.s)} إلى ${hh(x.e)} — ${statusName(a.status)}${meta?' — '+meta:''}`;
         return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="--dc:${dc};--dc-bg:${dc}14;--dc-bd:${dc}4D;top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b><span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>${h>=54?`<span class="m">${esc(meta)}</span>`:''}${a.status==='completed'?'<i class="ok">✓</i>':''}${a.appointment_type==='assessment'?'<i class="k">كشف</i>':''}</div>`;
       }).join('');
-      return `<div class="wg-col${d===today?' today':''}" style="height:${H}px;--hp:${hourPx}px">${evs}</div>`;
+      const slots=cellEdit&&doctorId?hours.map(m=>`<button type="button" class="wg-slot" data-slot-doctor="${esc(doctorId)}" data-slot-at="${esc(d+'T'+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'))}" style="top:${Math.round((m-range.lo)*px)}px;height:${hourPx}px" aria-label="إضافة موعد ${hh(m)}" title="اضغط لإضافة موعد ${hh(m)}"></button>`).join(''):'';
+      return `<div class="wg-col${d===today?' today':''}" style="height:${H}px;--hp:${hourPx}px">${slots}${evs}</div>`;
     }).join('');
     const times=hours.map(m=>`<span dir="ltr" style="top:${Math.round((m-range.lo)*px)}px">${hh(m)}</span>`).join('');
     return `<div class="wg-scroll"><div class="wg" role="table" aria-label="جدول الأسبوع"><div class="wg-head"><div class="wg-corner">الوقت</div>${head}</div><div class="wg-body"><div class="wg-times" style="height:${H}px">${times}</div>${cols}</div></div></div>`;
   }
   /* الجدول اليومي بنفس شكل الصورة: عمود وقت على اليمين، أعمدة للدكاترة، وبلوكات على محور الزمن بلون كل قسم */
-  function dayGridHtml(groups,day,range,{editable=false,hourPx=84,compact=false,details=false}={}){
+  function dayGridHtml(groups,day,range,{editable=false,hourPx=84,compact=false,details=false,cellEdit=false}={}){
     const px=hourPx/60,H=Math.round((range.hi-range.lo)*px);
     const hh=wgClock;
     const hours=[];for(let m=range.lo;m<=range.hi;m+=60)hours.push(m);
@@ -2482,7 +2496,8 @@ async function ensureSupabaseLoaded(){
         const fillable=dead&&editable&&h>=40&&endMs>Date.now();
         return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="--dc:${dc};--dc-bg:${dc}14;--dc-bd:${dc}4D;top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b>${showTime?`<span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>`:''}${showMeta?`<span class="m">${esc(dept)}</span>`:''}${h>=94&&a.sanad_rooms?.name?`<span class="m">${esc(a.sanad_rooms.name)}</span>`:''}${a.status==='completed'?'<i class="ok">✓</i>':''}${a.appointment_type==='assessment'?'<i class="k">كشف</i>':''}${fillable?`<button type="button" class="fg" data-act="fill" data-id="${esc(a.id)}" title="ترحيل جلسة محجوزة لملء هذا الفراغ">املأ الفراغ</button>`:''}</div>`;
       }).join('');
-      return `<div class="wg-col" style="height:${H}px;--hp:${hourPx}px">${evs}</div>`;
+      const slots=cellEdit&&g.id?hours.map(m=>`<button type="button" class="wg-slot" data-slot-doctor="${esc(g.id)}" data-slot-at="${esc(day+'T'+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'))}" style="top:${Math.round((m-range.lo)*px)}px;height:${hourPx}px" aria-label="إضافة موعد ${hh(m)}" title="اضغط لإضافة موعد ${hh(m)}"></button>`).join(''):'';
+      return `<div class="wg-col" style="height:${H}px;--hp:${hourPx}px">${slots}${evs}</div>`;
     }).join('');
     const times=hours.map(m=>`<span dir="ltr" style="top:${Math.round((m-range.lo)*px)}px">${hh(m)}</span>`).join('');
     const tw=compact?54:66,cw=compact?126:158;
@@ -2763,13 +2778,13 @@ async function ensureSupabaseLoaded(){
       if(view==='week'){
         list.innerHTML=grouped.size?legend+sortedGroups.map(([doctorId,doctorRows])=>{
           const c=doctorRows.filter(a=>!['cancelled','no_show'].includes(a.status)).length;
-          return `<section class="panel" style="margin:12px 0"><div class="panel-head" style="flex-wrap:wrap"><h3>${esc(doctorId&&doctorId!=='unknown'?staffName(doctorId):'دكتور غير محدد')}</h3><span class="muted small">${c} موعد في الأسبوع</span></div><div class="panel-body" style="padding:10px">${weekGridHtml(doctorRows,weekStart,rangeAll,{editable})}</div></section>`;
+          return `<section class="panel" style="margin:12px 0"><div class="panel-head" style="flex-wrap:wrap"><h3>${esc(doctorId&&doctorId!=='unknown'?staffName(doctorId):'دكتور غير محدد')}</h3><span class="muted small">${c} موعد في الأسبوع</span></div><div class="panel-body" style="padding:10px">${weekGridHtml(doctorRows,weekStart,rangeAll,{editable,cellEdit:editable,doctorId})}</div></section>`;
         }).join(''):'<div class="empty">لا توجد مواعيد في هذا الأسبوع.</div>';
         return;
       }
       if(state.dayStyle!=='list'){
         const toggle='<div style="margin:0 0 8px"><div class="wg-seg" role="group" aria-label="شكل اليوم"><button type="button" class="on">جدول</button><button type="button" id="dayStyleList">قائمة</button></div></div>';
-        list.innerHTML=grouped.size?legend+toggle+dayGridHtml(sortedGroups.map(([id,dr])=>({name:id&&id!=='unknown'?staffName(id):'غير محدد',rows:dr})),day,rangeAll,{editable,details:true}):'<div class="empty">لا توجد مواعيد في هذا اليوم.</div>';
+        list.innerHTML=grouped.size?legend+toggle+dayGridHtml(sortedGroups.map(([id,dr])=>({id:id&&id!=='unknown'?id:null,name:id&&id!=='unknown'?staffName(id):'غير محدد',rows:dr})),day,rangeAll,{editable,details:true,cellEdit:editable}):'<div class="empty">لا توجد مواعيد في هذا اليوم.</div>';
         $('dayStyleList')?.addEventListener('click',()=>{state.dayStyle='list';renderDailyDoctorSchedules();});
         return;
       }
@@ -2793,6 +2808,14 @@ async function ensureSupabaseLoaded(){
     $('prepAllDoctorsSchedule')?.addEventListener('click',()=>prepareAllDoctorsSchedule(state.calendarDate||cairoDateString()));
     $('scheduleDoctorFilter').addEventListener('change',renderDailyDoctorSchedules);renderDailyDoctorSchedules();
     list.addEventListener('click',e=>{
+      const slot=e.target.closest('[data-slot-doctor]');
+      if(slot){
+        const docId=slot.dataset.slotDoctor;
+        const doc=(state.therapists||[]).find(t=>t.id===docId);
+        const deptId=doc&&doc.department_ids&&doc.department_ids.length?doc.department_ids[0]:null;
+        appointmentForm(null,{therapist_id:docId,at:slot.dataset.slotAt,department_id:deptId});
+        return;
+      }
       const b=e.target.closest('[data-act]');if(!b)return;
       const id=b.dataset.id;
       ({details:()=>appointmentDetailsDialog(id),edit:()=>appointmentForm(id),cancel:()=>cancelAppointment(id),complete:()=>completeTherapyAppointment(id),assess:()=>completeAssessment(id),noshow:()=>markAppointmentNoShow(id),reverse:()=>reverseCompletedSession(id),remind:()=>prepareAppointmentReminder(id),fill:()=>fillGapModal(id)})[b.dataset.act]?.();
@@ -3677,7 +3700,7 @@ async function ensureSupabaseLoaded(){
     await waDialog({title:'جدول اليوم لكل الدكاترة',text,recipients:[],hint:'الصورة جاهزة للمشاركة في جروب الدكاترة.',
       image:{grid:{groups:gridGroups},header:{title:'جدول اليوم — كل الدكاترة',date:waDateLong(bounds.start)},filename:'sanad-schedule-all-'+cairoDateString(bounds.start)+'.png'}});
   }
-  async function appointmentForm(editId=null){
+  async function appointmentForm(editId=null,prefill=null){
     if(!isRole('admin','secretary')){setPage('المواعيد','<div class="notice error">إضافة وتعديل المواعيد متاحان للمدير الإداري والسكرتارية فقط.</div>');return;}
     try{await refreshCalendarTherapists();}catch(e){setPage('إضافة موعد',`<div class="notice error">${esc(e.message)}</div>`);return;}
     let existing=null;
@@ -3689,7 +3712,7 @@ async function ensureSupabaseLoaded(){
     if(roomsRes.error){setPage('إضافة موعد',`<div class="notice error">تعذر تحميل الغرف: ${esc(dbMsg(roomsRes.error))}</div>`);return;}
     const rooms=roomsRes.data||[];
     const depts=allowedDepartments();
-    const defaultDept=existing?.department_id||(depts.some(d=>d.id===state.profile.department_id)?state.profile.department_id:depts[0]?.id);
+    const defaultDept=existing?.department_id||prefill?.department_id||(depts.some(d=>d.id===state.profile.department_id)?state.profile.department_id:depts[0]?.id);
     const fetchDepartmentPatientIds=async departmentId=>{
       const ids=new Set();let offset=0;
       while(true){
@@ -3704,9 +3727,9 @@ async function ensureSupabaseLoaded(){
     try{initialDepartmentPatientIds=await fetchDepartmentPatientIds(defaultDept);}
     catch(error){setPage('إضافة موعد',`<div class="notice error">${esc(dbMsg(error))}</div>`);return;}
     const initialEligiblePatients=patients.filter(p=>(p.department_id===defaultDept||initialDepartmentPatientIds.has(p.id))&&(defaultDept==='adult_male_pt'?p.sex==='male':defaultDept==='adult_female_pt'?p.sex==='female':true));
-    const localDate=existing?cairoLocalInput(existing.appointment_at):'';
+    const localDate=existing?cairoLocalInput(existing.appointment_at):(prefill?.at||'');
     const apptType=existing?.appointment_type||'therapy';
-    setPage(editId?'تعديل الموعد':'إضافة موعد',`<form id="apptForm"><div class="form-grid"><div class="field span-2"><label>المريض *</label><select name="patient_id" required><option value="">اختر المريض</option>${initialEligiblePatients.map(p=>`<option value="${esc(p.id)}" ${p.id===existing?.patient_id?'selected':''}>${esc(p.full_name)}</option>`).join('')}</select><small class="muted" id="patientDepartmentHint">اختر مريضًا مرتبطًا بالقسم المحدد في ملفه.</small></div><div class="field"><label>القسم *</label><select name="department_id" required>${depts.map(d=>`<option value="${esc(d.id)}" ${d.id===defaultDept?'selected':''}>${esc(d.name)}</option>`).join('')}</select></div><div class="field"><label>نوع الموعد *</label><select name="appointment_type"><option value="assessment" ${apptType==='assessment'?'selected':''}>كشف / تقييم أولي</option><option value="therapy" ${apptType==='therapy'?'selected':''}>جلسة علاجية</option></select></div><div class="field span-2" id="appointmentPackageField" style="${apptType==='therapy'?'':'display:none'}"><label>الباقة العلاجية (اختياري)</label><select name="package_id" id="appointmentPackage"><option value="">اختر باقة أو جلسة فردية</option></select><small class="muted">الباقة تشمل الجلسات العلاجية فقط؛ الكشف خدمة مستقلة ولا يرتبط بالباقة.</small></div><div class="field"><label>التاريخ والوقت *</label><input name="appointment_at" type="datetime-local" value="${esc(localDate)}" required></div><div class="field"><label>المعالج المسؤول *</label><select name="therapist_id" id="appointmentTherapist" required><option value="">اختر المعالج</option>${state.therapists.filter(x=>x.department_ids.includes(defaultDept)).map(x=>`<option value="${esc(x.id)}" ${x.id===existing?.therapist_id?'selected':''}>${esc(x.full_name)}${x.job_title?' — '+esc(x.job_title):''}</option>`).join('')}</select></div><div class="field"><label>الغرفة</label><select name="room_id" required><option value="">اختر الغرفة</option>${rooms.map(x=>`<option value="${x.id}" ${x.id===existing?.room_id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div><div class="field span-2"><div id="doctorDaySchedule" class="analysis-note">اختر التاريخ والمعالج لعرض مواعيده المحجوزة في هذا اليوم.</div></div><div class="field"><label>المدة بالدقائق *</label><input name="duration" type="number" min="5" max="240" value="${esc(existing?.duration_minutes??'')}" required><small class="muted" id="durationHint">تُحمّل المدة الافتراضية من إعدادات المريض والقسم.</small></div><div class="field" id="appointmentSessionPriceField" style="${apptType==='therapy'&&!existing?.package_id?'':'display:none'}"><label>سعر الجلسة (ج.م) *</label><input name="session_price" type="number" min="0.01" step="0.01" value="${esc(existing?.session_price??'')}" required><small class="muted">يُحفظ السعر مع الموعد ويُستخدم عند إتمام الجلسة.</small></div><div class="field" id="appointmentAssessmentPriceField" style="display:none"><label>سعر الكشف المستقل (ج.م) *</label><input name="assessment_price" type="number" min="0.01" step="0.01" value="${esc(existing?.assessment_price??'')}" disabled><small class="muted">الكشف خدمة مستقلة ولا يرتبط بالباقة.</small></div><div class="field"><label>الحالة</label><select name="status" disabled>${[[existing?.status||'scheduled',statusName(existing?.status||'scheduled')]].map(([v,l])=>`<option value="${v}" selected>${l}</option>`).join('')}</select><small class="muted">تغيير الحالة يتم من أزرار الموعد في الكلندر حتى يُسجل في سجل الحالات.</small></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes">${esc(existing?.notes||'')}</textarea></div></div><div class="toolbar"><button class="btn" type="button" id="saveAppointmentBtn">${editId?'حفظ التعديلات':'حفظ الموعد'}</button><button class="btn ghost" id="cancelAppt" type="button">رجوع</button></div><div id="apptMessage"></div></form>`);
+    setPage(editId?'تعديل الموعد':'إضافة موعد',`<form id="apptForm"><div class="form-grid"><div class="field span-2"><label>المريض *</label><select name="patient_id" required><option value="">اختر المريض</option>${initialEligiblePatients.map(p=>`<option value="${esc(p.id)}" ${p.id===existing?.patient_id?'selected':''}>${esc(p.full_name)}</option>`).join('')}</select><small class="muted" id="patientDepartmentHint">اختر مريضًا مرتبطًا بالقسم المحدد في ملفه.</small></div><div class="field"><label>القسم *</label><select name="department_id" required>${depts.map(d=>`<option value="${esc(d.id)}" ${d.id===defaultDept?'selected':''}>${esc(d.name)}</option>`).join('')}</select></div><div class="field"><label>نوع الموعد *</label><select name="appointment_type"><option value="assessment" ${apptType==='assessment'?'selected':''}>كشف / تقييم أولي</option><option value="therapy" ${apptType==='therapy'?'selected':''}>جلسة علاجية</option></select></div><div class="field span-2" id="appointmentPackageField" style="${apptType==='therapy'?'':'display:none'}"><label>الباقة العلاجية (اختياري)</label><select name="package_id" id="appointmentPackage"><option value="">اختر باقة أو جلسة فردية</option></select><small class="muted">الباقة تشمل الجلسات العلاجية فقط؛ الكشف خدمة مستقلة ولا يرتبط بالباقة.</small></div><div class="field"><label>التاريخ والوقت *</label><input name="appointment_at" type="datetime-local" value="${esc(localDate)}" required></div><div class="field"><label>المعالج المسؤول *</label><select name="therapist_id" id="appointmentTherapist" required><option value="">اختر المعالج</option>${state.therapists.filter(x=>x.department_ids.includes(defaultDept)).map(x=>`<option value="${esc(x.id)}" ${x.id===(existing?.therapist_id||prefill?.therapist_id)?'selected':''}>${esc(x.full_name)}${x.job_title?' — '+esc(x.job_title):''}</option>`).join('')}</select></div><div class="field"><label>الغرفة</label><select name="room_id" required><option value="">اختر الغرفة</option>${rooms.map(x=>`<option value="${x.id}" ${x.id===(existing?.room_id||prefill?.room_id)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div><div class="field span-2"><div id="doctorDaySchedule" class="analysis-note">اختر التاريخ والمعالج لعرض مواعيده المحجوزة في هذا اليوم.</div></div><div class="field"><label>المدة بالدقائق *</label><input name="duration" type="number" min="5" max="240" value="${esc(existing?.duration_minutes??'')}" required><small class="muted" id="durationHint">تُحمّل المدة الافتراضية من إعدادات المريض والقسم.</small></div><div class="field" id="appointmentSessionPriceField" style="${apptType==='therapy'&&!existing?.package_id?'':'display:none'}"><label>سعر الجلسة (ج.م) *</label><input name="session_price" type="number" min="0.01" step="0.01" value="${esc(existing?.session_price??'')}" required><small class="muted">يُحفظ السعر مع الموعد ويُستخدم عند إتمام الجلسة.</small></div><div class="field" id="appointmentAssessmentPriceField" style="display:none"><label>سعر الكشف المستقل (ج.م) *</label><input name="assessment_price" type="number" min="0.01" step="0.01" value="${esc(existing?.assessment_price??'')}" disabled><small class="muted">الكشف خدمة مستقلة ولا يرتبط بالباقة.</small></div><div class="field"><label>الحالة</label><select name="status" disabled>${[[existing?.status||'scheduled',statusName(existing?.status||'scheduled')]].map(([v,l])=>`<option value="${v}" selected>${l}</option>`).join('')}</select><small class="muted">تغيير الحالة يتم من أزرار الموعد في الكلندر حتى يُسجل في سجل الحالات.</small></div><div class="field span-2"><label>ملاحظات</label><textarea name="notes">${esc(existing?.notes||'')}</textarea></div></div><div class="toolbar"><button class="btn" type="button" id="saveAppointmentBtn">${editId?'حفظ التعديلات':'حفظ الموعد'}</button>${editId?`<button class="btn danger" id="cancelApptBooking" type="button">إلغاء الموعد</button>`:''}<button class="btn ghost" id="cancelAppt" type="button">رجوع</button></div><div id="apptMessage"></div></form>`);
     const refreshPackages=async()=>{
       const patientId=$('apptForm').elements.patient_id.value,departmentId=$('apptForm').elements.department_id.value;
       const select=$('appointmentPackage');const keep=select.value||existing?.package_id||'';
@@ -3749,6 +3772,7 @@ async function ensureSupabaseLoaded(){
     };
     $('apptForm').elements.department_id.addEventListener('change',refreshPatientOptionsForDepartment);
     $('cancelAppt').addEventListener('click',appointmentsPage);
+    $('cancelApptBooking')?.addEventListener('click',()=>cancelAppointment(editId));
     $('apptForm').elements.patient_id.addEventListener('change',refreshPackages);
     $('apptForm').elements.department_id.addEventListener('change',()=>{refreshPackages();});
     const syncAppointmentPriceField=()=>{const type=$('apptForm').elements.appointment_type.value,individual=type==='therapy'&&!$('appointmentPackage').value,assessment=type==='assessment'&&!existing?.package_id;const pf=$('appointmentPackageField'),sf=$('appointmentSessionPriceField'),si=$('apptForm').elements.session_price,af=$('appointmentAssessmentPriceField'),ai=$('apptForm').elements.assessment_price;pf.style.display=type==='therapy'?'':'none';sf.style.display=individual?'':'none';si.disabled=!individual;si.required=individual;af.style.display=assessment?'':'none';ai.disabled=!assessment;ai.required=assessment;if(!individual)si.value='';};
