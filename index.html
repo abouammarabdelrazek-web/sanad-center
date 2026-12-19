@@ -274,7 +274,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
   <div class="login-card"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><h2>تسجيل الدخول</h2><p class="intro">لوحة إدارة مركز سند للعلاج الطبيعي والتأهيل</p>
     <form id="loginForm"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><button id="loginBtn" class="btn" style="width:100%" type="submit">دخول إلى النظام</button><button id="forgotPasswordBtn" class="btn ghost" style="width:100%;margin-top:8px" type="button">نسيت كلمة المرور؟</button><div id="loginMessage" aria-live="polite"></div></form>
     <p class="footnote">استخدم حساب الموظف الذي أنشأه مدير النظام. إذا لم يتم إنشاء حساب دخول في Supabase Auth بعد، فلن يعمل تسجيل الدخول.</p>
-    <p class="footnote">إصدار التطبيق: 2026-12-20 / 15</p>
+    <p class="footnote">إصدار التطبيق: 2026-12-20 / 16</p>
   </div>
 </section>
 <section id="appView" class="hidden">
@@ -283,7 +283,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
-    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 15 (يشمل: خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
+    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 16 (يشمل: تنبيه الباقة عند جلسة واحدة + زرار «تم» + إغلاق تلقائي عند التجديد أو الانتهاء، خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
     <div id="logoutHome" hidden><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
@@ -596,7 +596,7 @@ async function ensureSupabaseLoaded(){
      cards:[
        {id:'packages',filter:'all',icon:'▣',title:'كل الباقات',desc:'قائمة كل الباقات المسجلة'},
        {id:'packages',filter:'active',icon:'✓',title:'الباقات النشطة',desc:'الباقات الشغالة دلوقتي'},
-       {id:'packages',filter:'low',icon:'⏳',title:'قربت تخلص',desc:'باقات باقي لها جلسة أو اتنين'},
+       {id:'packages',filter:'low',icon:'⏳',title:'قربت تخلص',desc:'باقات فاضل لها جلسة واحدة'},
        {id:'packages',filter:'unpaid',icon:'ج.م',title:'عليها متبقي',desc:'باقات لسه عليها فلوس'},
        {id:'collect',tab:'sessions',icon:'▦',title:'جلسات الباقة',desc:'تسجيل جلسة من الباقة ضمن جلسات اليوم'},
        {act:'newPackage',icon:'＋',title:'بيع أو تجديد باقة',desc:'إنشاء باقة جديدة لمريض وتسجيل دفعة'}
@@ -2522,15 +2522,21 @@ async function ensureSupabaseLoaded(){
     const [notes,appts,pk]=await Promise.all([
       sb.from('sanad_operational_notifications').select('id,title,notification_type,status,created_at').eq('status','open').order('created_at',{ascending:false}).limit(200),
       apptQ,
-      sb.from('sanad_package_summary').select('package_id,package_name,patient_name,total_sessions,remaining_sessions').gt('remaining_sessions',0).lte('remaining_sessions',2).order('remaining_sessions',{ascending:true}).limit(200)
+      sb.from('sanad_package_summary').select('package_id,package_name,patient_name,total_sessions,remaining_sessions').eq('remaining_sessions',1).order('patient_name',{ascending:true}).limit(200)
     ]);
     const section=(title,count,body)=>`<section class="panel" style="margin:0 0 14px"><div class="panel-head"><h3>${esc(title)}</h3><span class="badge">${count}</span></div><div class="panel-body">${body}</div></section>`;
     const tbl=(heads,rows)=>rows.length?`<div class="table-wrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<div class="empty">لا توجد عناصر.</div>';
     const err=r=>r.error?`<div class="notice error">تعذر التحميل: ${esc(dbMsg(r.error))}</div>`:'';
-    const nRows=(notes.data||[]).map(n=>`<tr><td>${esc(n.title||n.notification_type||'—')}</td><td>${dateTime(n.created_at)}</td></tr>`);
+    const nRows=(notes.data||[]).map(n=>`<tr><td>${esc(n.title||n.notification_type||'—')}</td><td>${dateTime(n.created_at)}</td><td>${n.notification_type==='package_low'?`<button class="btn ghost" data-dismiss-alert="${esc(n.id)}" type="button">تم</button>`:'—'}</td></tr>`);
     const aRows=(appts.data||[]).map(a=>`<tr><td>${esc(a.patients?.full_name||'—')}</td><td>${esc(staffName(a.therapist_id))}</td><td>${esc(cairoTime(a.appointment_at))}</td><td><span class="badge cancelled">${esc(statusName(a.status))}</span></td></tr>`);
     const pRows=(pk.data||[]).map(k=>`<tr><td>${esc(k.patient_name||'—')}</td><td>${esc(k.package_name||'—')}</td><td><strong>${Number(k.remaining_sessions||0)}</strong> من ${Number(k.total_sessions||0)}</td></tr>`);
-    $('sectionBody').innerHTML=err(notes)+section('تنبيهات مفتوحة',nRows.length,tbl(['التنبيه','التاريخ'],nRows))+err(appts)+section('اعتذارات وغياب اليوم',aRows.length,tbl(['المريض','الدكتور','الوقت','الحالة'],aRows))+err(pk)+section('باقات قاربت على الانتهاء (جلستان أو أقل)',pRows.length,tbl(['المريض','الباقة','المتبقي'],pRows));
+    $('sectionBody').innerHTML=err(notes)+section('تنبيهات مفتوحة',nRows.length,tbl(['التنبيه','التاريخ','إجراء'],nRows))+err(appts)+section('اعتذارات وغياب اليوم',aRows.length,tbl(['المريض','الدكتور','الوقت','الحالة'],aRows))+err(pk)+section('باقات قربت على الانتهاء (فاضل جلسة واحدة)',pRows.length,tbl(['المريض','الباقة','المتبقي'],pRows));
+    $('sectionBody').querySelectorAll('[data-dismiss-alert]').forEach(b=>b.addEventListener('click',async()=>{
+      b.disabled=true;
+      const r=await sb.from('sanad_operational_notifications').update({status:'resolved',resolved_at:new Date().toISOString(),resolved_by:state.user.id}).eq('id',b.dataset.dismissAlert);
+      if(r.error){b.disabled=false;alert('تعذر إغلاق التنبيه: '+dbMsg(r.error));return;}
+      await alertsPage();
+    }));
   }
   /* إضافة طبيب: ملف الموظف وأقسامه (بدون حساب دخول). الحساب يُنشأ من ملفات الموظفين والأطباء */
   function addDoctorDialog(){
@@ -5604,6 +5610,11 @@ async function ensureSupabaseLoaded(){
     const {data,error}=await sb.from('sanad_package_summary').select('*').order('purchased_at',{ascending:false}).limit(3000);
     if(error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل الباقات: ${esc(dbMsg(error))}</div><p class="muted small">تأكد من صلاحيات قراءة الباقات وView الملخص.</p>`;return;}
     const rows=data||[];
+    let pkgAlerts=new Map();
+    if(rows.length){
+      const alertRes=await sb.from('sanad_operational_notifications').select('id,details').eq('notification_type','package_low').eq('status','open').limit(500);
+      if(!alertRes.error)(alertRes.data||[]).forEach(a=>pkgAlerts.set(String(a.details?.package_id||''),a.id));
+    }
     let activeApprovals=[];
     if(isRole('admin','secretary')&&rows.length){
       const approvalResult=await sb.from('sanad_package_usage_approvals').select('id,package_id,reason,approved_at,paid_amount_at_approval,remaining_amount_at_approval').is('revoked_at',null).in('package_id',rows.map(p=>p.package_id));
@@ -5614,10 +5625,16 @@ async function ensureSupabaseLoaded(){
     const pf=state.pkgFilter||'all';
     const PKG_FILTERS=[['all','الكل'],['active','نشطة'],['low','قربت تخلص'],['unpaid','عليها متبقي']];
     const pkgChips=`<div class="hubtabs">${PKG_FILTERS.map(([k,l])=>`<button class="hubtab ${pf===k?'active':''}" data-pkgfilter="${k}" type="button">${l}</button>`).join('')}</div>`;
-    const shown=rows.filter(p=>pf==='active'?p.status==='active':pf==='low'?(p.status==='active'&&Number(p.remaining_sessions||0)<=2):pf==='unpaid'?(p.status!=='cancelled'&&Number(p.remaining_amount||0)>0):true);
-    $('sectionBody').innerHTML=pkgChips+(shown.length?`<div class="notice">إذا لم تكن الباقة مسددة بالكامل، لا يجوز استخدامها إلا بعد موافقة المدير الإداري لهذه الباقة تحديدًا، مع تسجيل سبب الموافقة. الموافقة لا تتجاوز قيمة الباقة أو عدد جلساتها، وتُلغى تلقائيًا عند تغير السعر أو عدد الجلسات.</div><div class="table-wrap"><table><thead><tr><th>المريض</th><th>القسم</th><th>اسم الباقة</th><th>سعر الجلسة</th><th>الجلسات</th><th>قيمة الباقة</th><th>الحالة</th><th>المدفوع</th><th>المتبقي</th><th>المتبقي جلسات</th><th>اعتماد الاستخدام</th><th>الإجراءات</th></tr></thead><tbody>${shown.map(p=>{const approval=approvalByPackage.get(p.package_id);const needsApproval=p.status==='active'&&Number(p.remaining_amount||0)>0;return `<tr><td>${esc(p.patient_name)}</td><td>${esc(p.department_name)}</td><td>${esc(p.package_name)}</td><td>${money(p.session_price)}</td><td>${esc(p.total_sessions)}</td><td><strong>${money(p.package_total)}</strong></td><td>${({active:'نشطة',completed:'مكتملة',expired:'منتهية',cancelled:'ملغاة'})[p.status]||esc(p.status)}</td><td>${money(p.total_paid)}</td><td>${money(p.remaining_amount)}</td><td>${esc(p.remaining_sessions)} / ${esc(p.total_sessions)}</td><td>${!needsApproval?'—':approval?`<span class="badge">موافق عليها</span><div class="small muted">${esc(approval.reason)}</div><button class="btn danger" data-revoke-package-approval="${esc(approval.id)}" type="button">إلغاء الموافقة</button>`:'<span class="badge pending">تحتاج موافقة المدير</span>'+(isAdmin()?`<button class="btn secondary" data-approve-package="${esc(p.package_id)}" type="button">اعتماد الاستخدام</button>`:'')}</td><td><div class="toolbar"><button class="btn secondary" data-package-payment="${esc(p.package_id)}" type="button" ${p.status==='cancelled'?'disabled':''}>تسجيل دفعة</button><button class="btn ghost" data-package-settle="${esc(p.package_id)}" type="button" ${p.status==='cancelled'?'disabled':''}>تسوية / استرداد</button><button class="btn ghost" data-edit-package="${esc(p.package_id)}" type="button">تعديل الباقة</button><button class="btn ghost" data-package-history="${esc(p.package_id)}" type="button">سجل الدفعات</button>${isAdmin()?`<button class="btn danger" data-delete="package" data-id="${esc(p.package_id)}" type="button">حذف</button>`:''}</div></td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">'+(rows.length?'لا توجد باقات في هذا الاختيار.':'لا توجد باقات مسجلة حتى الآن. ابدأ بإنشاء أول باقة.')+'</div>');
+    const shown=rows.filter(p=>pf==='active'?p.status==='active':pf==='low'?(p.status==='active'&&Number(p.remaining_sessions||0)===1):pf==='unpaid'?(p.status!=='cancelled'&&Number(p.remaining_amount||0)>0):true);
+    $('sectionBody').innerHTML=pkgChips+(shown.length?`<div class="notice">إذا لم تكن الباقة مسددة بالكامل، لا يجوز استخدامها إلا بعد موافقة المدير الإداري لهذه الباقة تحديدًا، مع تسجيل سبب الموافقة. الموافقة لا تتجاوز قيمة الباقة أو عدد جلساتها، وتُلغى تلقائيًا عند تغير السعر أو عدد الجلسات.</div><div class="table-wrap"><table><thead><tr><th>المريض</th><th>القسم</th><th>اسم الباقة</th><th>سعر الجلسة</th><th>الجلسات</th><th>قيمة الباقة</th><th>الحالة</th><th>المدفوع</th><th>المتبقي</th><th>المتبقي جلسات</th><th>اعتماد الاستخدام</th><th>الإجراءات</th></tr></thead><tbody>${shown.map(p=>{const approval=approvalByPackage.get(p.package_id);const needsApproval=p.status==='active'&&Number(p.remaining_amount||0)>0;return `<tr><td>${esc(p.patient_name)}</td><td>${esc(p.department_name)}</td><td>${esc(p.package_name)}</td><td>${money(p.session_price)}</td><td>${esc(p.total_sessions)}</td><td><strong>${money(p.package_total)}</strong></td><td>${({active:'نشطة',completed:'مكتملة',expired:'منتهية',cancelled:'ملغاة'})[p.status]||esc(p.status)}</td><td>${money(p.total_paid)}</td><td>${money(p.remaining_amount)}</td><td>${esc(p.remaining_sessions)} / ${esc(p.total_sessions)}${Number(p.remaining_sessions)===1&&p.status==='active'?`<div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="badge pending">فاضل جلسة</span>${pkgAlerts.get(String(p.package_id))?`<button class="btn ghost" data-dismiss-alert="${esc(pkgAlerts.get(String(p.package_id)))}" type="button">تم</button>`:''}</div>`:''}</td><td>${!needsApproval?'—':approval?`<span class="badge">موافق عليها</span><div class="small muted">${esc(approval.reason)}</div><button class="btn danger" data-revoke-package-approval="${esc(approval.id)}" type="button">إلغاء الموافقة</button>`:'<span class="badge pending">تحتاج موافقة المدير</span>'+(isAdmin()?`<button class="btn secondary" data-approve-package="${esc(p.package_id)}" type="button">اعتماد الاستخدام</button>`:'')}</td><td><div class="toolbar"><button class="btn secondary" data-package-payment="${esc(p.package_id)}" type="button" ${p.status==='cancelled'?'disabled':''}>تسجيل دفعة</button><button class="btn ghost" data-package-settle="${esc(p.package_id)}" type="button" ${p.status==='cancelled'?'disabled':''}>تسوية / استرداد</button><button class="btn ghost" data-edit-package="${esc(p.package_id)}" type="button">تعديل الباقة</button><button class="btn ghost" data-package-history="${esc(p.package_id)}" type="button">سجل الدفعات</button>${isAdmin()?`<button class="btn danger" data-delete="package" data-id="${esc(p.package_id)}" type="button">حذف</button>`:''}</div></td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">'+(rows.length?'لا توجد باقات في هذا الاختيار.':'لا توجد باقات مسجلة حتى الآن. ابدأ بإنشاء أول باقة.')+'</div>');
     attachTableSearch('sectionBody','ابحث عن المريض أو اسم الباقة أو القسم…');
     $('sectionBody').querySelectorAll('[data-pkgfilter]').forEach(b=>b.addEventListener('click',()=>{state.pkgFilter=b.dataset.pkgfilter;packagesPage();}));
+    $('sectionBody').querySelectorAll('[data-dismiss-alert]').forEach(b=>b.addEventListener('click',async()=>{
+      b.disabled=true;
+      const r=await sb.from('sanad_operational_notifications').update({status:'resolved',resolved_at:new Date().toISOString(),resolved_by:state.user.id}).eq('id',b.dataset.dismissAlert);
+      if(r.error){b.disabled=false;alert('تعذر إغلاق التنبيه: '+dbMsg(r.error));return;}
+      await packagesPage();
+    }));
     $('sectionActions').innerHTML='<button class="btn" id="addPackageBtn" type="button">+ إنشاء باقة جديدة</button>';
     $('addPackageBtn')?.addEventListener('click',packageForm);
     $('sectionBody').querySelectorAll('[data-package-payment]').forEach(b=>b.addEventListener('click',()=>packagePaymentForm(b.dataset.packagePayment)));
