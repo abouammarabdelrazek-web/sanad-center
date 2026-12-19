@@ -2520,7 +2520,7 @@ async function ensureSupabaseLoaded(){
     let apptQ=sb.from('sanad_calendar_appointments').select('id,patient_id,therapist_id,department_id,appointment_at,status,patients(full_name)').in('status',['cancelled','no_show']).gte('appointment_at',today.start).lt('appointment_at',today.end).order('appointment_at',{ascending:true}).limit(200);
     if(state.profile.role==='technical_manager'&&state.managerDepartments.length)apptQ=apptQ.in('department_id',state.managerDepartments);
     const [notes,appts,pk]=await Promise.all([
-      sb.from('sanad_operational_notifications').select('id,title,notification_type,status,created_at').eq('status','open').order('created_at',{ascending:false}).limit(200),
+      sb.from('sanad_operational_notifications').select('id,title,notification_type,status,created_at,details').eq('status','open').order('created_at',{ascending:false}).limit(200),
       apptQ,
       sb.from('sanad_package_summary').select('package_id,package_name,patient_name,total_sessions,remaining_sessions').eq('remaining_sessions',1).order('patient_name',{ascending:true}).limit(200)
     ]);
@@ -2531,9 +2531,12 @@ async function ensureSupabaseLoaded(){
     const aRows=(appts.data||[]).map(a=>`<tr><td>${esc(a.patients?.full_name||'—')}</td><td>${esc(staffName(a.therapist_id))}</td><td>${esc(cairoTime(a.appointment_at))}</td><td><span class="badge cancelled">${esc(statusName(a.status))}</span></td></tr>`);
     const pRows=(pk.data||[]).map(k=>`<tr><td>${esc(k.patient_name||'—')}</td><td>${esc(k.package_name||'—')}</td><td><strong>${Number(k.remaining_sessions||0)}</strong> من ${Number(k.total_sessions||0)}</td></tr>`);
     $('sectionBody').innerHTML=err(notes)+section('تنبيهات مفتوحة',nRows.length,tbl(['التنبيه','التاريخ','إجراء'],nRows))+err(appts)+section('اعتذارات وغياب اليوم',aRows.length,tbl(['المريض','الدكتور','الوقت','الحالة'],aRows))+err(pk)+section('باقات قربت على الانتهاء (فاضل جلسة واحدة)',pRows.length,tbl(['المريض','الباقة','المتبقي'],pRows));
+    const noteDetails={};((notes&&notes.data)||[]).forEach(n=>{noteDetails[n.id]=n.details||{};});
     $('sectionBody').querySelectorAll('[data-dismiss-alert]').forEach(b=>b.addEventListener('click',async()=>{
       b.disabled=true;
-      const r=await sb.from('sanad_operational_notifications').update({status:'resolved',resolved_at:new Date().toISOString(),resolved_by:state.user.id}).eq('id',b.dataset.dismissAlert);
+      const now=new Date().toISOString();
+      const det=Object.assign({},noteDetails[b.dataset.dismissAlert]||{},{dismissed_at:now});
+      const r=await sb.from('sanad_operational_notifications').update({status:'resolved',resolved_at:now,resolved_by:state.user.id,details:det}).eq('id',b.dataset.dismissAlert);
       if(r.error){b.disabled=false;alert('تعذر إغلاق التنبيه: '+dbMsg(r.error));return;}
       await alertsPage();
     }));
@@ -5610,10 +5613,10 @@ async function ensureSupabaseLoaded(){
     const {data,error}=await sb.from('sanad_package_summary').select('*').order('purchased_at',{ascending:false}).limit(3000);
     if(error){$('sectionBody').innerHTML=`<div class="notice error">تعذر تحميل الباقات: ${esc(dbMsg(error))}</div><p class="muted small">تأكد من صلاحيات قراءة الباقات وView الملخص.</p>`;return;}
     const rows=data||[];
-    let pkgAlerts=new Map();
+    let pkgAlerts=new Map(),pkgAlertDetails={};
     if(rows.length){
       const alertRes=await sb.from('sanad_operational_notifications').select('id,details').eq('notification_type','package_low').eq('status','open').limit(500);
-      if(!alertRes.error)(alertRes.data||[]).forEach(a=>pkgAlerts.set(String(a.details?.package_id||''),a.id));
+      if(!alertRes.error)(alertRes.data||[]).forEach(a=>{pkgAlerts.set(String(a.details?.package_id||''),a.id);pkgAlertDetails[a.id]=a.details||{};});
     }
     let activeApprovals=[];
     if(isRole('admin','secretary')&&rows.length){
@@ -5631,7 +5634,9 @@ async function ensureSupabaseLoaded(){
     $('sectionBody').querySelectorAll('[data-pkgfilter]').forEach(b=>b.addEventListener('click',()=>{state.pkgFilter=b.dataset.pkgfilter;packagesPage();}));
     $('sectionBody').querySelectorAll('[data-dismiss-alert]').forEach(b=>b.addEventListener('click',async()=>{
       b.disabled=true;
-      const r=await sb.from('sanad_operational_notifications').update({status:'resolved',resolved_at:new Date().toISOString(),resolved_by:state.user.id}).eq('id',b.dataset.dismissAlert);
+      const now=new Date().toISOString();
+      const det=Object.assign({},pkgAlertDetails[b.dataset.dismissAlert]||{},{dismissed_at:now});
+      const r=await sb.from('sanad_operational_notifications').update({status:'resolved',resolved_at:now,resolved_by:state.user.id,details:det}).eq('id',b.dataset.dismissAlert);
       if(r.error){b.disabled=false;alert('تعذر إغلاق التنبيه: '+dbMsg(r.error));return;}
       await packagesPage();
     }));
