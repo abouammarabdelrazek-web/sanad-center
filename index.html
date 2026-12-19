@@ -238,6 +238,20 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
 @media(max-width:850px){.navsubhead{color:#8CE5DF}.navsubhead:hover{background:rgba(255,255,255,.08)}.navsubbody{border-right-color:rgba(255,255,255,.18)}}
 /* القائمة الجانبية على الديسكتوب: تمرير داخلي حتى لا تختفي بنودها السفلية بعد إضافة الأقسام */
 @media(min-width:851px){.sidebar{max-height:calc(100vh - 116px);overflow-y:auto;overscroll-behavior:contain}}
+.sanad-kpis.sec-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sec-biggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
+.sec-big{display:grid;gap:8px;justify-items:start;text-align:right;padding:22px 20px;border:1px solid #DCE8ED;border-radius:19px;background:linear-gradient(150deg,#fff,#F7FBFC);box-shadow:0 8px 24px rgba(16,43,70,.06);color:#173B52;cursor:pointer;transition:.18s ease}
+.sec-big:hover{transform:translateY(-2px);border-color:#9FD8D6;box-shadow:0 12px 30px rgba(16,43,70,.11)}
+.sec-big-icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:#E1F4F3;color:#0E7C80;font-size:23px;font-weight:900}
+.sec-big b{font-size:20px;color:#173B52}
+.sec-big small{font-size:12px;color:#75899A;line-height:1.85}
+.sec-big-count{margin-top:4px;font-size:11px;font-weight:800;color:#0E7C80}
+.sec-card{display:grid;gap:5px;justify-items:start;text-align:right;cursor:pointer;color:inherit}
+.sec-card .sec-card-icon{font-size:19px;color:#0E7C80;font-weight:900}
+.sec-card:hover{border-color:#9FD8D6;box-shadow:0 8px 22px rgba(16,43,70,.08)}
+.secbar{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hubtabs .btn.secback{padding:7px 12px;font-size:12px;align-self:center}
+@media(max-width:850px){.sec-biggrid{grid-template-columns:1fr}.sec-big{padding:17px 16px}.sec-big b{font-size:18px}.sanad-kpis.sec-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.sanad-kpis.sec-kpis{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -251,7 +265,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
   <div class="login-card"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><h2>تسجيل الدخول</h2><p class="intro">لوحة إدارة مركز سند للعلاج الطبيعي والتأهيل</p>
     <form id="loginForm"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><button id="loginBtn" class="btn" style="width:100%" type="submit">دخول إلى النظام</button><button id="forgotPasswordBtn" class="btn ghost" style="width:100%;margin-top:8px" type="button">نسيت كلمة المرور؟</button><div id="loginMessage" aria-live="polite"></div></form>
     <p class="footnote">استخدم حساب الموظف الذي أنشأه مدير النظام. إذا لم يتم إنشاء حساب دخول في Supabase Auth بعد، فلن يعمل تسجيل الدخول.</p>
-    <p class="footnote">إصدار التطبيق: 2026-12-11 / 13</p>
+    <p class="footnote">إصدار التطبيق: 2026-12-20 / 14</p>
   </div>
 </section>
 <section id="appView" class="hidden">
@@ -260,7 +274,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
-    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-11 / 13 (يشمل: المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
+    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 14 (يشمل: ٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
     <div id="logoutHome" hidden><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
@@ -539,8 +553,48 @@ async function ensureSupabaseLoaded(){
     {key:'hubDoctors',icon:'⚕',label:'الأطباء وجداولهم',group:'secretary',tabs:['doctors','doctorHours','bulkSchedule']}
   ];
   const TAB_LABELS={};
+  /* ===== السكرتيرة: ٣ أزرار بس — جدول / حسابات / باكدج. كل شاشاتها مجموعة تحتهم، والصلاحيات زي ما هي ===== */
+  const SEC_GROUPS=[
+    {key:'secSchedule',icon:'▦',label:'جدول',title:'الجدول والمواعيد',
+     desc:'مواعيد اليوم والأسبوع، الجدولة الذكية، الاعتذارات، والمرضى والأطباء',
+     cards:[
+       {id:'appointments',icon:'▦',title:'المواعيد والجلسات',desc:'جدول اليوم والأسبوع لكل دكتور، وإتمام الجلسة أو الإلغاء'},
+       {id:'smartSchedule',icon:'◷',title:'الجدولة الذكية',desc:'اقتراح مواعيد ورا بعضها بلا تعارض قبل الحفظ'},
+       {id:'bulkSchedule',icon:'▤',title:'توزيع جدول دكتور',desc:'توزيع مواعيد الحالات على جدول الدكتور'},
+       {id:'cancellations',icon:'⊘',title:'الاعتذارات والإلغاءات',desc:'كل اعتذار محسوب أو غير محسوب مع وقت تسجيله'},
+       {id:'dayReport',icon:'▦',title:'تقرير آخر اليوم',desc:'حصيلة اليوم لكل دكتور واعتذاراته'},
+       {id:'patients',icon:'♙',title:'المرضى',desc:'إضافة مريض جديد أو البحث عن ملف مريض'},
+       {id:'doctors',icon:'⚕',title:'الأطباء',desc:'ملفات الأطباء وإضافة طبيب جديد'},
+       {id:'doctorHours',icon:'◷',title:'ساعات الأطباء والإجازات',desc:'ساعات العمل والإجازات لكل دكتور'},
+       {id:'followup',icon:'◎',title:'متابعة المرضى',desc:'المواعيد القادمة والمتأخرة والحالات اللي محتاجة متابعة'},
+       {id:'sharedPatients',icon:'◐',title:'المرضى المشتركون',desc:'الحالات اللي بتروح أكتر من قسم'},
+       {id:'departments',icon:'▤',title:'الأقسام',desc:'مرضى كل قسم وجدوله وإضافة مريض للقسم'}
+     ]},
+    {key:'secMoney',icon:'ج.م',label:'حسابات',title:'الحسابات والفلوس',
+     desc:'التحصيل، فلوس المرضى والمديونيات، المصروفات، وملف المريض والمستندات',
+     cards:[
+       {id:'collect',icon:'▣',title:'التحصيل',desc:'شاشة اليوم: الجلسات، فلوس المرضى، والمصروفات'},
+       {id:'debts',icon:'ج.م',title:'المديونيات',desc:'فلوس المرضى اللي عليهم وسدادها'},
+       {id:'dailyFinance',icon:'ج.م',title:'حركة مالية اليوم',desc:'إيرادات ومصروفات اليوم المسجلة'},
+       {id:'expenses',icon:'ج.م',title:'المصروفات',desc:'تسجيل مصروف ومتابعة مصروفات اليوم'},
+       {id:'patients',icon:'♙',title:'ملف المريض',desc:'فتح ملف مريض ومراجعة حسابه ومدفوعاته'},
+       {id:'documents',icon:'🗂',title:'المستندات',desc:'مستندات المرضى: تحاليل وتقارير وأوراق ثبوتية'},
+       {id:'stock',icon:'▣',title:'المخزون',desc:'تسجيل استخدام الأدوات والمستلزمات'},
+       {id:'alerts',icon:'🔔',title:'التنبيهات',desc:'تنبيهات مفتوحة، اعتذارات اليوم، وباقات قربت تخلص'}
+     ]},
+    {key:'secPackages',icon:'▣',label:'باكدج',title:'الباقات',
+     desc:'بيع وتجديد الباقات، أرصدة الباقات، وجلسات الباقة',
+     cards:[
+       {id:'packages',filter:'all',icon:'▣',title:'كل الباقات',desc:'قائمة كل الباقات المسجلة'},
+       {id:'packages',filter:'active',icon:'✓',title:'الباقات النشطة',desc:'الباقات الشغالة دلوقتي'},
+       {id:'packages',filter:'low',icon:'⏳',title:'قربت تخلص',desc:'باقات باقي لها جلسة أو اتنين'},
+       {id:'packages',filter:'unpaid',icon:'ج.م',title:'عليها متبقي',desc:'باقات لسه عليها فلوس'},
+       {id:'collect',tab:'sessions',icon:'▦',title:'جلسات الباقة',desc:'تسجيل جلسة من الباقة ضمن جلسات اليوم'},
+       {act:'newPackage',icon:'＋',title:'بيع أو تجديد باقة',desc:'إنشاء باقة جديدة لمريض وتسجيل دفعة'}
+     ]}
+  ];
   function hubOf(id){return HUBS.find(h=>h.tabs.includes(id))||null;}
-  function hubVisibleTabs(h){const v=visibleMenu().map(x=>x[0]);return h.tabs.filter(t=>v.includes(t));}
+  function hubVisibleTabs(h){return h.tabs.filter(t=>{const it=menu.find(m=>m[0]===t);return !!it&&isRole(...it[3]);});}
   /* يدمج بنود القائمة: لو الدور يرى تبويبين أو أكثر من نفس المجموعة يظهر بند واحد، وإلا يظهر البند كما هو */
   function collapseHubs(list){
     const out=[],done=new Set();
@@ -774,7 +828,17 @@ async function ensureSupabaseLoaded(){
     if(roles.includes(role)) return true;
     return false;
   }
-  function visibleMenu(){return menu.filter(x=>isRole(...x[3]));}
+  /* السكرتيرة: القائمة ٣ أزرار بس. كل شاشاتها بتتفتح من جوّاهم، وصلاحيات كل شاشة زي ما هي */
+  function visibleMenu(){
+    if(state.profile?.role==='secretary')return SEC_GROUPS.map(g=>[g.key,g.icon,g.label,['secretary']]);
+    return menu.filter(x=>isRole(...x[3]));
+  }
+  /* فتح شاشة بالمسار مسموح لو الدور بيشوفها، حتى لو مالهاش بند في القائمة الجانبية */
+  function pageAllowed(page){
+    if(SEC_GROUPS.some(g=>g.key===page))return state.profile?.role==='secretary';
+    const item=menu.find(x=>x[0]===page);
+    return !!item&&isRole(...item[3]);
+  }
   $('mobileMenuBtn')?.addEventListener('click',()=>{
     const open=!document.body.classList.contains('nav-open');
     document.body.classList.toggle('nav-open',open);
@@ -890,14 +954,18 @@ async function ensureSupabaseLoaded(){
     $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden'); $('rolePill').classList.remove('hidden');
     $('rolePill').textContent=roleNames[state.profile.role]||state.profile.role;
     $('welcomeTitle').textContent='أهلًا، '+(state.profile.full_name||'فريق مركز سند');
-    $('welcomeSub').textContent=state.profile.role==='secretary'?'مساحة عمل السكرتارية — المهام اليومية فقط.':state.profile.role==='technical_manager'?'مساحة عمل المدير الفني — الأقسام المسندة فقط.':state.profile.role==='therapist'?'مساحة عمل المعالج — القسم أو الأقسام المسندة فقط.':state.profile.role==='accountant'?'مساحة عمل المحاسب — البيانات المالية والتقارير.': 'لديك صلاحية إدارة المركز بالكامل.';
+    $('welcomeSub').textContent=state.profile.role==='secretary'?'مساحة عمل السكرتارية — ٣ أزرار: جدول، حسابات، باكدج.':state.profile.role==='technical_manager'?'مساحة عمل المدير الفني — الأقسام المسندة فقط.':state.profile.role==='therapist'?'مساحة عمل المعالج — القسم أو الأقسام المسندة فقط.':state.profile.role==='accountant'?'مساحة عمل المحاسب — البيانات المالية والتقارير.': 'لديك صلاحية إدارة المركز بالكامل.';
     renderNav();
     const hashPage=(/[#&]page=([a-zA-Z0-9_-]+)/.exec(location.hash)||[])[1];
-    await showPage(hashPage||(state.profile.role==='secretary'?'collect':'overview'));
+    await showPage(hashPage||'overview');
   }
   function renderNav(){
     const logoutEl=$('logoutBtn');
-    const isCur=x=>x[4]?x[4].tabs.includes(state.page):x[0]===state.page;
+    const isCur=x=>{
+      const sg=SEC_GROUPS.find(g=>g.key===x[0]);
+      if(sg&&state.profile?.role==='secretary')return sg.key===state.page||sg.cards.some(c=>c.id===state.page);
+      return x[4]?x[4].tabs.includes(state.page):x[0]===state.page;
+    };
     const navItem=(x)=>{
       const [id,icon,originalLabel]=x;
       const label=id==='overview'&&!isAdmin()?'الرئيسية':originalLabel;
@@ -955,6 +1023,58 @@ async function ensureSupabaseLoaded(){
       box.classList.toggle('open',open);h.setAttribute('aria-expanded',String(open));box.querySelector('.navsubbody').hidden=!open;
       let st={};try{st=JSON.parse(localStorage.getItem('sanad_nav_sub')||'{}')||{};}catch(_){}
       st[box.dataset.sub]=open;try{localStorage.setItem('sanad_nav_sub',JSON.stringify(st));}catch(_){}
+    }));
+  }
+  /* ملخص اليوم في رئيسية السكرتيرة: أعداد فقط، بلا أرقام مالية */
+  async function loadSecretaryDaySummary(){
+    const host=$('sectionBody'); if(!host)return;
+    const set=(k,v)=>{const el=host.querySelector('[data-seckpi="'+k+'"]');if(el)el.textContent=v;};
+    try{
+      const b=cairoDayBounds();
+      const q=()=>sb.from('sanad_calendar_appointments').select('id',{count:'exact',head:true}).gte('appointment_at',b.start).lt('appointment_at',b.end);
+      const [t,done,off]=await Promise.all([q(),q().eq('status','completed'),q().in('status',['cancelled','no_show'])]);
+      set('total',t.error?'—':(t.count??0));set('done',done.error?'—':(done.count??0));set('off',off.error?'—':(off.count??0));
+    }catch(_){set('total','—');set('done','—');set('off','—');}
+  }
+  /* شريط السكرتيرة: تبويب الأزرار التلاتة على صفحات المجموعات، وزرار رجوع على أي شاشة جوّاهم */
+  function renderSecBar(){
+    const old=document.getElementById('secBar');
+    if(state.profile?.role!=='secretary'){old?.remove();return;}
+    const grp=SEC_GROUPS.find(g=>g.key===state.page);
+    const owner=SEC_GROUPS.find(g=>g.cards.some(c=>c.id===state.page));
+    if(!grp&&!owner){old?.remove();return;}
+    const backHtml=`<button class="btn ghost secback" id="secBack" type="button">← ${esc(owner?owner.label:'')}</button>`;
+    const html=grp
+      ?`<div class="hubtabs">${SEC_GROUPS.map(g=>`<button class="hubtab ${g.key===grp.key?'active':''}" data-secgo="${g.key}" type="button">${g.icon} ${g.label}</button>`).join('')}</div>`
+      :`<div class="secbar">${backHtml}</div>`;
+    let el=old;
+    if(owner&&!grp){
+      const hub=document.getElementById('hubTabs');
+      if(hub){old?.remove();if(!hub.querySelector('#secBack'))hub.insertAdjacentHTML('afterbegin',backHtml);hub.querySelector('#secBack')?.addEventListener('click',()=>showPage(owner.key));return;}
+    }
+    if(!el){el=document.createElement('div');el.id='secBar';$('sectionBody').parentNode.insertBefore(el,$('sectionBody'));}
+    el.innerHTML=html;
+    el.querySelectorAll('[data-secgo]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.secgo)));
+    el.querySelector('#secBack')?.addEventListener('click',()=>showPage(owner.key));
+  }
+  /* صفحة مجموعة من التلاتة: كروت كل الشاشات اللي جوّاها */
+  function secGroupPage(key){
+    const g=SEC_GROUPS.find(x=>x.key===key);
+    if(!g){overviewPage();return;}
+    const cards=g.cards.map(c=>{
+      const attrs=c.act?`data-secact="${esc(c.act)}"`:`data-secpage="${esc(c.id)}"${c.filter?` data-secfilter="${esc(c.filter)}"`:''}${c.tab?` data-sectab="${esc(c.tab)}"`:''}`;
+      return `<button class="dept sec-card" ${attrs} type="button"><span class="sec-card-icon">${c.icon||'•'}</span><h4>${esc(c.title)}</h4><p>${esc(c.desc)}</p></button>`;
+    }).join('');
+    setPage(g.title,`<div class="dept-page-banner"><div><span class="muted small">السكرتارية</span><h2>${esc(g.label)}</h2><p>${esc(g.desc)}</p></div><div class="dept-page-symbol">${g.icon}</div></div><div class="dept-grid">${cards}</div>`,`<button class="btn secondary" id="secHomeBtn" type="button">⌂ الرئيسية</button>`);
+    $('secHomeBtn')?.addEventListener('click',()=>showPage('overview'));
+    $('sectionBody').querySelectorAll('[data-secpage]').forEach(b=>b.addEventListener('click',()=>{
+      const target=b.dataset.secpage;
+      if(target==='packages')state.pkgFilter=b.dataset.secfilter||'all';
+      if(target==='collect')state.collectTab=b.dataset.sectab||'sessions';
+      showPage(target);
+    }));
+    $('sectionBody').querySelectorAll('[data-secact]').forEach(b=>b.addEventListener('click',()=>{
+      if(b.dataset.secact==='newPackage')packageForm();
     }));
   }
   function setPage(title,body,actions=''){ $('sectionTitle').textContent=title;$('sectionBody').innerHTML=body;$('sectionActions').innerHTML=actions; }
@@ -1386,15 +1506,17 @@ async function ensureSupabaseLoaded(){
   }
 
   async function showPage(page){
-    if(!visibleMenu().some(x=>x[0]===page)) page='overview';
+    if(!pageAllowed(page)) page='overview';
     state.page=page;
     try{history.replaceState(null,'','#page='+encodeURIComponent(page));}catch(_){}
     renderNav();
     try{renderHubTabs();}catch(_){}
+    try{renderSecBar();}catch(_){}
     // Render the selected section immediately; a slow statistics request must not
     // make the navigation appear unresponsive on mobile connections.
     try {
       if(page==='overview') overviewPage();
+      else if(page==='secSchedule'||page==='secMoney'||page==='secPackages') secGroupPage(page);
       else if(page==='departments') await departmentsPage();
       else if(page==='patients') await patientsPage();
       else if(page==='appointments') await appointmentsPage();
@@ -1440,7 +1562,7 @@ async function ensureSupabaseLoaded(){
       $('retrySectionBtn')?.addEventListener('click', () => showPage(page));
     }
     const statsHost=$('stats');
-    if(state.profile?.role==='admin' || page==='collect'){
+    if(state.profile?.role==='admin' || page==='collect' || state.profile?.role==='secretary'){
       // The admin dashboard and the collection screen own their own figures; hide the legacy header stats.
       statsHost.innerHTML='';
       statsHost.style.display='none';
@@ -1500,16 +1622,17 @@ async function ensureSupabaseLoaded(){
     const role=state.profile?.role;
     const shortcut=(id,title,description)=>`<button class="dept" data-shortcut="${id}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${title}</h4><p>${description}</p></button>`;
     if(['secretary'].includes(role)){
-      const shortcuts=[
-        shortcut('patients','ملفات المرضى','إضافة مريض أو البحث عن ملف مريض موجود'),
-        shortcut('appointments','المواعيد والجلسات','حجز المواعيد وتأكيد الجلسات وتحديث حالتها'),
-        shortcut('bulkSchedule','توزيع جدول دكتور','تنظيم مواعيد الأطباء'),
-        shortcut('followup','متابعة المرضى','متابعة المواعيد القادمة والمتأخرة'),
-        shortcut('packages','الباقات والتحصيل','إدارة الباقات وتسجيل التحصيلات'),
-        shortcut('dailyFinance','حركة مالية اليوم','تسجيل ومراجعة إيرادات ومصروفات اليوم'),
-        shortcut('departments','الأقسام','عرض جداول الأقسام ومرضى كل قسم')
-      ].join('');
-      setPage('الرئيسية — السكرتارية',`<p class="muted" style="margin-top:0">أهلًا ${esc(state.profile.full_name||'بك')}. دي مساحة عمل السكرتارية، وتشمل المهام اليومية المسموح بها لحسابك فقط.</p><div class="dept-grid">${shortcuts}</div>`);
+      const dstr=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+      const big=SEC_GROUPS.map(g=>`<button class="sec-big" data-secgo="${g.key}" type="button"><span class="sec-big-icon">${g.icon}</span><b>${esc(g.label)}</b><small>${esc(g.desc)}</small><span class="sec-big-count">${g.cards.length} شاشة جوّاه</span></button>`).join('');
+      const kpi=(icon,label,id,tone)=>`<div class="sanad-kpi ${tone}"><span class="sanad-kpi-icon">${icon}</span><div><small>${label}</small><strong data-seckpi="${id}">…</strong></div></div>`;
+      setPage('الرئيسية — السكرتارية',`
+        <div class="sanad-hero"><div><span class="sanad-eyebrow">SANAD • SECRETARY</span><h2>أهلًا، ${esc(state.profile.full_name||'')}</h2><p>شغل السكرتيرة كله في ٣ أزرار: جدول، حسابات، باكدج.</p></div><div class="sanad-hero-date">📅 ${dstr}</div></div>
+        <div class="sec-biggrid">${big}</div>
+        <div class="sanad-kpis sec-kpis">${kpi('▦','مواعيد النهارده','total','teal')}${kpi('✓','جلسات مكتملة','done','green')}${kpi('×','اعتذارات وغياب','off','rose')}</div>
+        <p class="footnote">محتاج شرح لأي شاشة؟ <button class="btn ghost" id="secGuideBtn" type="button">دليل الاستخدام</button></p>`);
+      $('secGuideBtn')?.addEventListener('click',()=>showPage('guide'));
+      $('sectionBody').querySelectorAll('[data-secgo]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.secgo)));
+      loadSecretaryDaySummary();
     }else if(['technical_manager','therapist'].includes(role)){
       const depts=allowedDepartments();
       const deptHtml=depts.map(d=>`<button class="dept dept-open" data-department="${esc(d.id)}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${esc(d.name)}</h4><p>عرض مرضى القسم وجدوله</p></button>`).join('');
@@ -2548,6 +2671,7 @@ async function ensureSupabaseLoaded(){
     const role=state.profile?.role;
     const item=(t,d)=>`<details style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px;background:#fff"><summary style="font-weight:700;cursor:pointer">${esc(t)}</summary><div class="muted" style="margin-top:8px;line-height:1.9">${d}</div></details>`;
     const sec=[
+      ['البداية: ٣ أزرار بس','شاشة السكرتارية فيها ٣ أزرار: «جدول» للمواعيد والمرضى والأطباء، «حسابات» للتحصيل والفلوس والمصروفات والمستندات، «باكدج» للباقات. اضغط الزر تلاقي كل شاشات المجموعة قدامك.',['secretary']],
       ['إضافة مريض وحجز موعد','من «المرضى» اضغط «إضافة مريض». ثم من «المواعيد والجلسات» اضغط «إضافة موعد»، واختر المريض والدكتور والوقت. يمنع النظام التعارض مع موعد آخر.',['admin','secretary']],
       ['قراءة جدول الدكتور','«المواعيد والجلسات» تعرض لكل دكتور جدول أسبوع: الأيام أعمدة والساعات صفوف. زر «يوم» يعرض اليوم كجدول بأزرار الإجراءات. اضغط على الموعد لتعديله.',['admin','secretary','technical_manager']],
       ['إتمام جلسة أو تسجيل غياب أو إلغاء','من عرض «يوم» استخدم الأزرار بجانب الموعد: إتمام الجلسة، لم يحضر، إلغاء، تعديل. تصحيح جلسة مكتملة للمدير والسكرتارية فقط.',['admin','secretary']],
@@ -5463,8 +5587,13 @@ async function ensureSupabaseLoaded(){
       activeApprovals=approvalResult.data||[];
     }
     const approvalByPackage=new Map(activeApprovals.map(a=>[a.package_id,a]));
-    $('sectionBody').innerHTML=rows.length?`<div class="notice">إذا لم تكن الباقة مسددة بالكامل، لا يجوز استخدامها إلا بعد موافقة المدير الإداري لهذه الباقة تحديدًا، مع تسجيل سبب الموافقة. الموافقة لا تتجاوز قيمة الباقة أو عدد جلساتها، وتُلغى تلقائيًا عند تغير السعر أو عدد الجلسات.</div><div class="table-wrap"><table><thead><tr><th>المريض</th><th>القسم</th><th>اسم الباقة</th><th>سعر الجلسة</th><th>الجلسات</th><th>قيمة الباقة</th><th>الحالة</th><th>المدفوع</th><th>المتبقي</th><th>المتبقي جلسات</th><th>اعتماد الاستخدام</th><th>الإجراءات</th></tr></thead><tbody>${rows.map(p=>{const approval=approvalByPackage.get(p.package_id);const needsApproval=p.status==='active'&&Number(p.remaining_amount||0)>0;return `<tr><td>${esc(p.patient_name)}</td><td>${esc(p.department_name)}</td><td>${esc(p.package_name)}</td><td>${money(p.session_price)}</td><td>${esc(p.total_sessions)}</td><td><strong>${money(p.package_total)}</strong></td><td>${({active:'نشطة',completed:'مكتملة',expired:'منتهية',cancelled:'ملغاة'})[p.status]||esc(p.status)}</td><td>${money(p.total_paid)}</td><td>${money(p.remaining_amount)}</td><td>${esc(p.remaining_sessions)} / ${esc(p.total_sessions)}</td><td>${!needsApproval?'—':approval?`<span class="badge">موافق عليها</span><div class="small muted">${esc(approval.reason)}</div><button class="btn danger" data-revoke-package-approval="${esc(approval.id)}" type="button">إلغاء الموافقة</button>`:'<span class="badge pending">تحتاج موافقة المدير</span>'+(isAdmin()?`<button class="btn secondary" data-approve-package="${esc(p.package_id)}" type="button">اعتماد الاستخدام</button>`:'')}</td><td><div class="toolbar"><button class="btn secondary" data-package-payment="${esc(p.package_id)}" type="button" ${p.status==='cancelled'?'disabled':''}>تسجيل دفعة</button><button class="btn ghost" data-package-settle="${esc(p.package_id)}" type="button" ${p.status==='cancelled'?'disabled':''}>تسوية / استرداد</button><button class="btn ghost" data-edit-package="${esc(p.package_id)}" type="button">تعديل الباقة</button><button class="btn ghost" data-package-history="${esc(p.package_id)}" type="button">سجل الدفعات</button>${isAdmin()?`<button class="btn danger" data-delete="package" data-id="${esc(p.package_id)}" type="button">حذف</button>`:''}</div></td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">لا توجد باقات مسجلة حتى الآن. ابدأ بإنشاء أول باقة.</div>';
+    const pf=state.pkgFilter||'all';
+    const PKG_FILTERS=[['all','الكل'],['active','نشطة'],['low','قربت تخلص'],['unpaid','عليها متبقي']];
+    const pkgChips=`<div class="hubtabs">${PKG_FILTERS.map(([k,l])=>`<button class="hubtab ${pf===k?'active':''}" data-pkgfilter="${k}" type="button">${l}</button>`).join('')}</div>`;
+    const shown=rows.filter(p=>pf==='active'?p.status==='active':pf==='low'?(p.status==='active'&&Number(p.remaining_sessions||0)<=2):pf==='unpaid'?(p.status!=='cancelled'&&Number(p.remaining_amount||0)>0):true);
+    $('sectionBody').innerHTML=pkgChips+(shown.length?`<div class="notice">إذا لم تكن الباقة مسددة بالكامل، لا يجوز استخدامها إلا بعد موافقة المدير الإداري لهذه الباقة تحديدًا، مع تسجيل سبب الموافقة. الموافقة لا تتجاوز قيمة الباقة أو عدد جلساتها، وتُلغى تلقائيًا عند تغير السعر أو عدد الجلسات.</div><div class="table-wrap"><table><thead><tr><th>المريض</th><th>القسم</th><th>اسم الباقة</th><th>سعر الجلسة</th><th>الجلسات</th><th>قيمة الباقة</th><th>الحالة</th><th>المدفوع</th><th>المتبقي</th><th>المتبقي جلسات</th><th>اعتماد الاستخدام</th><th>الإجراءات</th></tr></thead><tbody>${shown.map(p=>{const approval=approvalByPackage.get(p.package_id);const needsApproval=p.status==='active'&&Number(p.remaining_amount||0)>0;return `<tr><td>${esc(p.patient_name)}</td><td>${esc(p.department_name)}</td><td>${esc(p.package_name)}</td><td>${money(p.session_price)}</td><td>${esc(p.total_sessions)}</td><td><strong>${money(p.package_total)}</strong></td><td>${({active:'نشطة',completed:'مكتملة',expired:'منتهية',cancelled:'ملغاة'})[p.status]||esc(p.status)}</td><td>${money(p.total_paid)}</td><td>${money(p.remaining_amount)}</td><td>${esc(p.remaining_sessions)} / ${esc(p.total_sessions)}</td><td>${!needsApproval?'—':approval?`<span class="badge">موافق عليها</span><div class="small muted">${esc(approval.reason)}</div><button class="btn danger" data-revoke-package-approval="${esc(approval.id)}" type="button">إلغاء الموافقة</button>`:'<span class="badge pending">تحتاج موافقة المدير</span>'+(isAdmin()?`<button class="btn secondary" data-approve-package="${esc(p.package_id)}" type="button">اعتماد الاستخدام</button>`:'')}</td><td><div class="toolbar"><button class="btn secondary" data-package-payment="${esc(p.package_id)}" type="button" ${p.status==='cancelled'?'disabled':''}>تسجيل دفعة</button><button class="btn ghost" data-package-settle="${esc(p.package_id)}" type="button" ${p.status==='cancelled'?'disabled':''}>تسوية / استرداد</button><button class="btn ghost" data-edit-package="${esc(p.package_id)}" type="button">تعديل الباقة</button><button class="btn ghost" data-package-history="${esc(p.package_id)}" type="button">سجل الدفعات</button>${isAdmin()?`<button class="btn danger" data-delete="package" data-id="${esc(p.package_id)}" type="button">حذف</button>`:''}</div></td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">'+(rows.length?'لا توجد باقات في هذا الاختيار.':'لا توجد باقات مسجلة حتى الآن. ابدأ بإنشاء أول باقة.')+'</div>');
     attachTableSearch('sectionBody','ابحث عن المريض أو اسم الباقة أو القسم…');
+    $('sectionBody').querySelectorAll('[data-pkgfilter]').forEach(b=>b.addEventListener('click',()=>{state.pkgFilter=b.dataset.pkgfilter;packagesPage();}));
     $('sectionActions').innerHTML='<button class="btn" id="addPackageBtn" type="button">+ إنشاء باقة جديدة</button>';
     $('addPackageBtn')?.addEventListener('click',packageForm);
     $('sectionBody').querySelectorAll('[data-package-payment]').forEach(b=>b.addEventListener('click',()=>packagePaymentForm(b.dataset.packagePayment)));
