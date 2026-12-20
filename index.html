@@ -244,7 +244,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
 @media(min-width:851px){.sidebar{max-height:calc(100vh - 116px);overflow-y:auto;overscroll-behavior:contain}}
 .sanad-kpis.sec-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sec-biggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
-.sec-big{display:grid;gap:8px;justify-items:start;text-align:right;padding:22px 20px;border:1px solid #DCE8ED;border-radius:19px;background:linear-gradient(150deg,#fff,#F7FBFC);box-shadow:0 8px 24px rgba(16,43,70,.06);color:#173B52;cursor:pointer;transition:.18s ease}
+.sec-big{display:grid;gap:11px;justify-items:center;align-content:center;text-align:center;min-height:132px;padding:20px 14px;border:1px solid #DCE8ED;border-radius:19px;background:linear-gradient(150deg,#fff,#F7FBFC);box-shadow:0 8px 24px rgba(16,43,70,.06);color:#173B52;cursor:pointer;transition:.18s ease}
 .sec-big:hover{transform:translateY(-2px);border-color:#9FD8D6;box-shadow:0 12px 30px rgba(16,43,70,.11)}
 .sec-big-icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:#E1F4F3;color:#0E7C80;font-size:23px;font-weight:900}
 .sec-big b{font-size:20px;color:#173B52}
@@ -263,7 +263,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
 .sec-quick-go{font-size:20px;opacity:.9}
 .wg-slot{position:absolute;right:0;left:0;border:0;background:transparent;padding:0;cursor:pointer;border-radius:9px}
 .wg-slot:hover,.wg-slot:focus-visible{background:rgba(15,118,110,.08);box-shadow:inset 0 0 0 1px rgba(15,118,110,.28);outline:none}.hubtabs .btn.secback{padding:7px 12px;font-size:12px;align-self:center}
-@media(max-width:850px){.sec-biggrid{grid-template-columns:1fr}.sec-big{padding:17px 16px}.sec-big b{font-size:18px}.sanad-kpis.sec-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.sec-biggrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.sec-big{padding:14px 6px;min-height:118px;gap:9px;border-radius:16px}.sec-big b{font-size:15px}.sec-big-icon{width:44px;height:44px;font-size:19px;border-radius:13px}.sanad-kpis.sec-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.sanad-kpis.sec-kpis{grid-template-columns:1fr}}
 </style>
 </head>
@@ -278,7 +278,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
   <div class="login-card"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><h2>تسجيل الدخول</h2><p class="intro">لوحة إدارة مركز سند للعلاج الطبيعي والتأهيل</p>
     <form id="loginForm"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><button id="loginBtn" class="btn" style="width:100%" type="submit">دخول إلى النظام</button><button id="forgotPasswordBtn" class="btn ghost" style="width:100%;margin-top:8px" type="button">نسيت كلمة المرور؟</button><div id="loginMessage" aria-live="polite"></div></form>
     <p class="footnote">استخدم حساب الموظف الذي أنشأه مدير النظام. إذا لم يتم إنشاء حساب دخول في Supabase Auth بعد، فلن يعمل تسجيل الدخول.</p>
-    <p class="footnote">إصدار التطبيق: 2026-12-20 / 22</p>
+    <p class="footnote">إصدار التطبيق: 2026-12-20 / 23</p>
   </div>
 </section>
 <section id="appView" class="hidden">
@@ -287,7 +287,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
-    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 22 (يشمل: لون واحد مميز لكل قسم بيظهر في بلوكات جدول اليوم والأسبوع وفي شارات أقسام المريض وصفحة القسم ومفتاح الألوان، والحالة بقت على لون الإطار (أخضر = مكتمل، متقطع كهرماني = كشف، رمادي = ملغي/لم يحضر)، قسم الكبار (رجال/سيدات) بياخد حالتين لنفس الدكتور في نفس الساعة والتالتة مرفوضة برسالة واضحة، كل الدكاترة النشطين في جدول اليوم والأسبوع كأعمدة حتى لو مفيش لهم مواعيد (بيتظبط على شاشة الموبايل)، بحث المريض في نموذج الموعد بقى بيدور في قاعدة البيانات بالاسم والهاتف ورقم الملف، خانه سعر الجلسة ظاهرة ومحفوظة في نموذج الموعد لما تختار «بدون باقة» (كانت بتختفي فيمنع الحفظ)، علامة «باقة» أو «جلسة» على كل صف في شاشة التحصيل مع اسم الباقة وعدد الجلسات المتبقية، جدول اليوم كله على شاشة الموبايل من غير تمرير أفقي، ودمج المكرر في القوائم، وتنبيه الباقة عند جلسة واحدة + زرار «تم» + إغلاق تلقائي عند التجديد أو الانتهاء، خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
+    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 23 (يشمل: رئيسية السكرتيرة نظيفة — الـ٣ أزرار بأسمائها وأيقوناتها بس من غير عدد شاشات ولا وصف، لون واحد مميز لكل قسم بيظهر في بلوكات جدول اليوم والأسبوع وفي شارات أقسام المريض وصفحة القسم ومفتاح الألوان، والحالة بقت على لون الإطار (أخضر = مكتمل، متقطع كهرماني = كشف، رمادي = ملغي/لم يحضر)، قسم الكبار (رجال/سيدات) بياخد حالتين لنفس الدكتور في نفس الساعة والتالتة مرفوضة برسالة واضحة، كل الدكاترة النشطين في جدول اليوم والأسبوع كأعمدة حتى لو مفيش لهم مواعيد (بيتظبط على شاشة الموبايل)، بحث المريض في نموذج الموعد بقى بيدور في قاعدة البيانات بالاسم والهاتف ورقم الملف، خانه سعر الجلسة ظاهرة ومحفوظة في نموذج الموعد لما تختار «بدون باقة» (كانت بتختفي فيمنع الحفظ)، علامة «باقة» أو «جلسة» على كل صف في شاشة التحصيل مع اسم الباقة وعدد الجلسات المتبقية، جدول اليوم كله على شاشة الموبايل من غير تمرير أفقي، ودمج المكرر في القوائم، وتنبيه الباقة عند جلسة واحدة + زرار «تم» + إغلاق تلقائي عند التجديد أو الانتهاء، خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
     <div id="logoutHome" hidden><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
@@ -1679,10 +1679,10 @@ async function ensureSupabaseLoaded(){
     const shortcut=(id,title,description)=>`<button class="dept" data-shortcut="${id}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${title}</h4><p>${description}</p></button>`;
     if(['secretary'].includes(role)){
       const dstr=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
-      const big=SEC_GROUPS.map(g=>`<button class="sec-big" data-secgo="${g.key}" type="button"><span class="sec-big-icon">${g.icon}</span><b>${esc(g.label)}</b><small>${esc(g.desc)}</small><span class="sec-big-count">${g.cards.length} شاشة جوّاه</span></button>`).join('');
+      const big=SEC_GROUPS.map(g=>`<button class="sec-big" data-secgo="${g.key}" type="button"><span class="sec-big-icon">${g.icon}</span><b>${esc(g.label)}</b></button>`).join('');
       const kpi=(icon,label,id,tone)=>`<div class="sanad-kpi ${tone}"><span class="sanad-kpi-icon">${icon}</span><div><small>${label}</small><strong data-seckpi="${id}">…</strong></div></div>`;
       setPage('الرئيسية — السكرتارية',`
-        <div class="sanad-hero"><div><span class="sanad-eyebrow">SANAD • SECRETARY</span><h2>أهلًا، ${esc(state.profile.full_name||'')}</h2><p>شغل السكرتيرة كله في ٣ أزرار: جدول، حسابات، باكدج.</p></div><div class="sanad-hero-date">📅 ${dstr}</div></div>
+        <div class="sanad-hero"><div><span class="sanad-eyebrow">SANAD • SECRETARY</span><h2>أهلًا، ${esc(state.profile.full_name||'')}</h2></div><div class="sanad-hero-date">📅 ${dstr}</div></div>
         <button class="sec-quick" id="secCollectBtn" type="button"><span class="sec-quick-ic">▣</span><span class="sec-quick-txt"><b>التحصيل</b><small>شاشة اليوم: الجلسات، فلوس المرضى، والمصروفات</small></span><span class="sec-quick-go">←</span></button>
         <div class="sec-biggrid">${big}</div>
         <div class="sanad-kpis sec-kpis">${kpi('▦','مواعيد النهارده','total','teal')}${kpi('✓','جلسات مكتملة','done','green')}${kpi('×','اعتذارات وغياب','off','rose')}</div>
