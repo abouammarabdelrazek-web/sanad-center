@@ -189,6 +189,10 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
 .dept-page-banner.dept-tone-3{border-right-color:#D18B38;background:linear-gradient(110deg,#FFF6E9,#FFFCF7)}.dept-page-banner.dept-tone-3 .dept-page-symbol{background:#FBEBD2;color:#B97927}
 .dept-page-banner.dept-tone-4{border-right-color:#31956D;background:linear-gradient(110deg,#EAF7F0,#FAFCFB)}.dept-page-banner.dept-tone-4 .dept-page-symbol{background:#DDF1E5;color:#31956D}
 .dept-page-banner.dept-tone-5{border-right-color:#C66C88;background:linear-gradient(110deg,#FCEFF3,#FDFBFC)}.dept-page-banner.dept-tone-5 .dept-page-symbol{background:#F8E1E9;color:#C66C88}
+.dept-page-banner[style*="--dc"]{border-right-color:var(--dc);background:linear-gradient(110deg,var(--dc-bg),#F9FBFD)}
+.dept-page-banner[style*="--dc"] .dept-page-symbol{background:var(--dc-bg);color:var(--dc)}
+.sanad-dept-tile[style*="--dc"]{border-right:3px solid var(--dc)}
+.sanad-dept-tile[style*="--dc"]>span{color:var(--dc)}
 .dept-page-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:19px}.dept-page-kpis>div{padding:12px 14px;border:1px solid #E5ECF1;border-radius:12px;background:#FBFCFD}.dept-page-kpis small{display:block;color:#7A8B98;font-size:11px}.dept-page-kpis b{display:block;color:#173B52;font-size:21px;margin-top:4px}
 #smartScenarioResults .manager-card{border-radius:16px;border:1px solid #E2EAF0;background:linear-gradient(145deg,#fff,#F8FBFD);box-shadow:0 5px 17px rgba(16,43,70,.045);padding:16px}
 #smartScenarioResults .manager-card>b{display:block;color:#123B58;font-size:15px;margin-bottom:7px}
@@ -274,7 +278,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
   <div class="login-card"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><h2>تسجيل الدخول</h2><p class="intro">لوحة إدارة مركز سند للعلاج الطبيعي والتأهيل</p>
     <form id="loginForm"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><button id="loginBtn" class="btn" style="width:100%" type="submit">دخول إلى النظام</button><button id="forgotPasswordBtn" class="btn ghost" style="width:100%;margin-top:8px" type="button">نسيت كلمة المرور؟</button><div id="loginMessage" aria-live="polite"></div></form>
     <p class="footnote">استخدم حساب الموظف الذي أنشأه مدير النظام. إذا لم يتم إنشاء حساب دخول في Supabase Auth بعد، فلن يعمل تسجيل الدخول.</p>
-    <p class="footnote">إصدار التطبيق: 2026-12-20 / 21</p>
+    <p class="footnote">إصدار التطبيق: 2026-12-20 / 22</p>
   </div>
 </section>
 <section id="appView" class="hidden">
@@ -283,7 +287,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
-    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 21 (يشمل: قسم الكبار (رجال/سيدات) بياخد حالتين لنفس الدكتور في نفس الساعة والتالتة مرفوضة برسالة واضحة، كل الدكاترة النشطين في جدول اليوم والأسبوع كأعمدة حتى لو مفيش لهم مواعيد (بيتظبط على شاشة الموبايل)، بحث المريض في نموذج الموعد بقى بيدور في قاعدة البيانات بالاسم والهاتف ورقم الملف، خانه سعر الجلسة ظاهرة ومحفوظة في نموذج الموعد لما تختار «بدون باقة» (كانت بتختفي فيمنع الحفظ)، علامة «باقة» أو «جلسة» على كل صف في شاشة التحصيل مع اسم الباقة وعدد الجلسات المتبقية، جدول اليوم كله على شاشة الموبايل من غير تمرير أفقي، ودمج المكرر في القوائم، وتنبيه الباقة عند جلسة واحدة + زرار «تم» + إغلاق تلقائي عند التجديد أو الانتهاء، خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
+    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 22 (يشمل: لون واحد مميز لكل قسم بيظهر في بلوكات جدول اليوم والأسبوع وفي شارات أقسام المريض وصفحة القسم ومفتاح الألوان، والحالة بقت على لون الإطار (أخضر = مكتمل، متقطع كهرماني = كشف، رمادي = ملغي/لم يحضر)، قسم الكبار (رجال/سيدات) بياخد حالتين لنفس الدكتور في نفس الساعة والتالتة مرفوضة برسالة واضحة، كل الدكاترة النشطين في جدول اليوم والأسبوع كأعمدة حتى لو مفيش لهم مواعيد (بيتظبط على شاشة الموبايل)، بحث المريض في نموذج الموعد بقى بيدور في قاعدة البيانات بالاسم والهاتف ورقم الملف، خانه سعر الجلسة ظاهرة ومحفوظة في نموذج الموعد لما تختار «بدون باقة» (كانت بتختفي فيمنع الحفظ)، علامة «باقة» أو «جلسة» على كل صف في شاشة التحصيل مع اسم الباقة وعدد الجلسات المتبقية، جدول اليوم كله على شاشة الموبايل من غير تمرير أفقي، ودمج المكرر في القوائم، وتنبيه الباقة عند جلسة واحدة + زرار «تم» + إغلاق تلقائي عند التجديد أو الانتهاء، خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
     <div id="logoutHome" hidden><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
@@ -1664,7 +1668,7 @@ async function ensureSupabaseLoaded(){
       (state.therapists||[]).filter(t=>t.is_active!==false).forEach(t=>{if(!m.has(t.id))m.set(t.id,[]);});
       return [...m.entries()].map(([id,rows])=>({name:id&&id!=='unknown'?staffName(id):'غير محدد',rows})).sort((a,b)=>a.name.localeCompare(b.name,'ar'));})();
     $('sanadTodaySchedule').innerHTML=appointmentsRes.error?'<div class="notice error">تعذر تحميل جدول اليوم: '+esc(dbMsg(appointmentsRes.error))+'</div>':appointments.length?dayGridHtml(todayGroups,today,wgRange(appointments),{hourPx:60,compact:true}):'<div class="empty">لا توجد مواعيد مسجلة لهذا اليوم.</div>';
-    $('sanadDeptTiles').innerHTML=state.departments.map((d,i)=>'<button type="button" class="sanad-dept-tile dept-tone-'+(i%6)+'" data-department="'+esc(d.id)+'"><span>'+['✦','◈','◎','✚','♫','◉'][i%6]+'</span><b>'+esc(d.name)+'</b><small>'+(deptPat[i]?.error?'—':(deptPat[i]?.count??0))+' مريض • '+(deptApp[i]?.error?'—':(deptApp[i]?.count??0))+' موعد اليوم</small><small class="dept-avg" data-dept-avg="'+esc(d.id)+'">متوسط الجلسة: …</small></button>').join('')||'<div class="empty">لا توجد أقسام متاحة.</div>';
+    $('sanadDeptTiles').innerHTML=state.departments.map((d,i)=>'<button type="button" class="sanad-dept-tile" style="--dc:'+deptColor(d.id)+';--dc-bg:'+deptColor(d.id)+'14" data-department="'+esc(d.id)+'"><span>'+['✦','◈','◎','✚','♫','◉'][i%6]+'</span><b>'+esc(d.name)+'</b><small>'+(deptPat[i]?.error?'—':(deptPat[i]?.count??0))+' مريض • '+(deptApp[i]?.error?'—':(deptApp[i]?.count??0))+' موعد اليوم</small><small class="dept-avg" data-dept-avg="'+esc(d.id)+'">متوسط الجلسة: …</small></button>').join('')||'<div class="empty">لا توجد أقسام متاحة.</div>';
     loadDeptSessionAverages(today.slice(0,7)).then(r=>{document.querySelectorAll('[data-dept-avg]').forEach(el=>{const x=r.data?.[el.dataset.deptAvg];el.textContent=r.error?'متوسط الجلسة: —':'متوسط الجلسة: '+(x?money(Math.round(x.avg)):'—');});}).catch(()=>{});
     $('sanadFinanceSummary').innerHTML=financeRes.error?'<div class="notice error">تعذر تحميل ملخص المالية: '+esc(dbMsg(financeRes.error))+'</div>':'<div class="sanad-money-line"><span>الإيرادات</span><b class="positive">'+money(income)+'</b></div><div class="sanad-money-line"><span>المصروفات</span><b class="negative">'+money(expenses)+'</b></div><div class="sanad-money-total"><span>صافي الحركة اليوم</span><strong>'+money(income-expenses)+'</strong></div><small class="muted">وفق القيود المالية المسجلة بتاريخ اليوم</small>';
     $('sectionBody').querySelectorAll('[data-department]').forEach(b=>b.addEventListener('click',()=>{state.selectedDepartment=b.dataset.department;showPage('departments');}));
@@ -1689,7 +1693,7 @@ async function ensureSupabaseLoaded(){
       loadSecretaryDaySummary();
     }else if(['technical_manager','therapist'].includes(role)){
       const depts=allowedDepartments();
-      const deptHtml=depts.map(d=>`<button class="dept dept-open" data-department="${esc(d.id)}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${esc(d.name)}</h4><p>عرض مرضى القسم وجدوله</p></button>`).join('');
+      const deptHtml=depts.map(d=>`<button class="dept dept-open" data-department="${esc(d.id)}" type="button" style="text-align:right;cursor:pointer;color:inherit;border-top:3px solid ${deptColor(d.id)}"><h4>${esc(d.name)}</h4><p>عرض مرضى القسم وجدوله</p></button>`).join('');
       const extra=role==='technical_manager'?shortcut('followup','متابعة المرضى','متابعة مرضى ومواعيد الأقسام المسندة إليك'):'';
       setPage(role==='technical_manager'?'مساحة عمل المدير الفني':'مساحة عمل المعالج',`<p class="muted" style="margin-top:0">أهلًا ${esc(state.profile.full_name||'بك')}. تظهر هنا الأقسام المسندة لحسابك فقط.</p><div class="dept-grid">${deptHtml}${extra}</div>`);
     }else if(role==='accountant'){
@@ -1698,15 +1702,21 @@ async function ensureSupabaseLoaded(){
       if(role==='admin') adminDashboardPage().then(()=>{showUnclosedDaysBanner();showOverdueDebtsBanner();}).catch(err=>setPage('لوحة التحكم',`<div class="notice error">تعذر تحميل لوحة التحكم: ${esc(err?.message||'خطأ غير معروف')}</div>`));
       else{
         const depts=allowedDepartments();
-        const deptHtml=`<div class="dept-grid">${depts.map(d=>`<button class="dept dept-open" data-department="${esc(d.id)}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${esc(d.name)}</h4><p>اضغط لعرض مرضى القسم وجدوله</p></button>`).join('')}</div>`;
+        const deptHtml=`<div class="dept-grid">${depts.map(d=>`<button class="dept dept-open" data-department="${esc(d.id)}" type="button" style="text-align:right;cursor:pointer;color:inherit;border-top:3px solid ${deptColor(d.id)}"><h4>${esc(d.name)}</h4><p>اضغط لعرض مرضى القسم وجدوله</p></button>`).join('')}</div>`;
         setPage('نظرة عامة',`<p class="muted" style="margin-top:0">مرحبًا بك في نظام إدارة مركز سند. لديك صلاحية إدارة المركز بالكامل.</p>${deptHtml}<div class="notice success" style="margin-top:16px">تم التحقق من تسجيل الدخول وقراءة صلاحيات الموظف.</div>`);
       }
     }
     $('sectionBody').querySelectorAll('[data-department]').forEach(b=>b.addEventListener('click',()=>{state.selectedDepartment=b.dataset.department;showPage('departments');}));
     $('sectionBody').querySelectorAll('[data-shortcut]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.shortcut)));
   }
-  const DEPT_COLORS=['#0F766E','#D97706','#6D5BD0','#DC2626','#2563EB','#DB2777','#65A30D','#0891B2','#7C3AED','#B45309'];
-  function deptColor(id){const i=(state.departments||[]).findIndex(d=>d.id===id);return DEPT_COLORS[(i<0?0:i)%DEPT_COLORS.length];}
+  /* لون واحد ثابت لكل قسم، مربوط بمعرّف القسم نفسه عشان اللون ما يتغيرش لو ترتيب الأقسام اتغير أو زاد قسم */
+  const DEPT_PALETTE={pediatric_pt:'#1668B3',sensory_integration:'#6A3DA6',skills:'#A15A00',occupational_therapy:'#2C7A34',speech_therapy:'#A8327E',therapeutic_nutrition:'#5F7A17',adult_male_pt:'#3448A6',adult_female_pt:'#A02A4E',hydrotherapy:'#12786E'};
+  const DEPT_PALETTE_EXTRA=['#0F766E','#B45309','#4B5563','#0E7490','#7C3AED'];
+  function deptColor(id){
+    if(DEPT_PALETTE[id])return DEPT_PALETTE[id];
+    const used=new Set((state.departments||[]).map(d=>DEPT_PALETTE[d.id]).filter(Boolean));
+    return DEPT_PALETTE_EXTRA.find(c=>!used.has(c))||DEPT_PALETTE_EXTRA[0];
+  }
   function deptChip(id,extra){const d=(state.departments||[]).find(x=>x.id===id);const c=deptColor(id);return '<span class="dchip" style="background:'+c+'1A;color:'+c+';border:1px solid '+c+'66">'+esc(d?d.name:id)+(extra?' · '+esc(extra):'')+'</span>';}
   function deptLegend(ids){const list=(ids||(state.departments||[]).map(d=>d.id));return '<div class="dlegend"><b>دليل الألوان:</b> '+list.map(id=>deptChip(id)).join(' ')+'</div>';}
   async function loadPatientDeptMap(patientIds){
@@ -1901,7 +1911,7 @@ async function ensureSupabaseLoaded(){
     const depts=allowedDepartments();
     const selected=depts.find(d=>d.id===state.selectedDepartment);
     if(!selected){
-      setPage('الأقسام',`<p class="muted" style="margin-top:0">اختر القسم لعرض الأطباء وجداولهم ومرضى القسم.</p><div class="dept-grid">${depts.map(d=>`<button class="dept dept-open" data-department="${esc(d.id)}" type="button" style="text-align:right;cursor:pointer;color:inherit"><h4>${esc(d.name)}</h4><p>عرض الأطباء والجداول ومرضى القسم</p></button>`).join('')}</div>`);
+      setPage('الأقسام',`<p class="muted" style="margin-top:0">اختر القسم لعرض الأطباء وجداولهم ومرضى القسم.</p><div class="dept-grid">${depts.map(d=>`<button class="dept dept-open" data-department="${esc(d.id)}" type="button" style="text-align:right;cursor:pointer;color:inherit;border-top:3px solid ${deptColor(d.id)}"><h4>${esc(d.name)}</h4><p>عرض الأطباء والجداول ومرضى القسم</p></button>`).join('')}</div>`);
       $('sectionBody').querySelectorAll('[data-department]').forEach(b=>b.addEventListener('click',()=>{state.selectedDepartment=b.dataset.department;departmentsPage();}));
       return;
     }
@@ -1946,7 +1956,7 @@ async function ensureSupabaseLoaded(){
       const patientHtml=rows.length?`<div id="departmentPatientsHost"><div class="table-wrap"><table id="departmentPatientsTable"><thead><tr><th>كود المريض</th><th>اسم المريض</th><th>الهاتف</th><th>النوع</th><th>الحالة</th><th>أقسام أخرى</th><th>إجراء</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.file_number??'—')}</td><td>${esc(p.full_name)}</td><td>${esc(p.phone||'—')}</td><td>${esc(({male:'ذكر',female:'أنثى'})[p.sex]||p.sex||'—')}</td><td><span class="badge">${p.is_active===false?'غير نشط':'نشط'}</span></td><td>${others(p).map(d=>deptChip(d)).join(' ')||'<span class="muted small">—</span>'}</td><td>${isRole('admin','secretary','technical_manager')?`<button class="btn secondary" data-open-patient="${esc(p.id)}" type="button">فتح الملف</button>`:'—'}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="empty">لا يوجد مرضى مسجلون في هذا القسم حتى الآن.</div>';
       const deptIndex=Math.max(0,state.departments.findIndex(d=>d.id===selected.id));
       const mgrBlock=['admin','technical_manager'].includes(state.profile?.role)?await departmentManagerBlock(selected):'';
-      $('sectionBody').innerHTML=`<div class="dept-page-banner dept-tone-${deptIndex%6}"><div><span class="sanad-eyebrow">DEPARTMENT WORKSPACE</span><h2>${esc(selected.name)}</h2><p>مساحة تشغيل مستقلة للقسم — الأطباء والمواعيد وملفات المرضى</p></div><div class="dept-page-symbol">${['✦','◈','◎','✚','♫','◉'][deptIndex%6]}</div></div><div class="dept-page-kpis"><div><small>المرضى المسجلون</small><b>${rows.length}</b></div><div><small>الأطباء المرتبطون</small><b>${doctors.length}</b></div><div><small>المواعيد خلال 30 يومًا</small><b>${schedules.length}</b></div></div>${mgrBlock}<h3>الأطباء وجداولهم</h3><p class="muted">المواعيد المعروضة خلال 30 يومًا قادمة، مع إخفاء المواعيد الملغاة.</p>${doctorHtml}<h3 style="margin-top:22px">مرضى القسم</h3>${rows.some(p=>others(p).length)?deptLegend([...new Set(rows.flatMap(others))])+'<p class="muted small">الشارات الملونة = الأقسام الأخرى المسجل فيها المريض. '+rows.filter(p=>others(p).length).length+' مريض مشترك مع أقسام أخرى (<a href="#" id="goShared">عرض كل المرضى المشتركين</a>).</p>':''}${patientHtml}`;
+      $('sectionBody').innerHTML=`<div class="dept-page-banner" style="--dc:${deptColor(selected.id)};--dc-bg:${deptColor(selected.id)}14"><div><span class="sanad-eyebrow">DEPARTMENT WORKSPACE</span><h2>${esc(selected.name)}</h2><p>مساحة تشغيل مستقلة للقسم — الأطباء والمواعيد وملفات المرضى</p></div><div class="dept-page-symbol">${['✦','◈','◎','✚','♫','◉'][deptIndex%6]}</div></div><div class="dept-page-kpis"><div><small>المرضى المسجلون</small><b>${rows.length}</b></div><div><small>الأطباء المرتبطون</small><b>${doctors.length}</b></div><div><small>المواعيد خلال 30 يومًا</small><b>${schedules.length}</b></div></div>${mgrBlock}<h3>الأطباء وجداولهم</h3><p class="muted">المواعيد المعروضة خلال 30 يومًا قادمة، مع إخفاء المواعيد الملغاة.</p>${doctorHtml}<h3 style="margin-top:22px">مرضى القسم</h3>${rows.some(p=>others(p).length)?deptLegend([...new Set(rows.flatMap(others))])+'<p class="muted small">الشارات الملونة = الأقسام الأخرى المسجل فيها المريض. '+rows.filter(p=>others(p).length).length+' مريض مشترك مع أقسام أخرى (<a href="#" id="goShared">عرض كل المرضى المشتركين</a>).</p>':''}${patientHtml}`;
       attachTableSearch('departmentPatientsHost','ابحث داخل مرضى هذا القسم…');
       $('goShared')?.addEventListener('click',e=>{e.preventDefault();showPage('sharedPatients');});
       $('sectionBody').querySelectorAll('[data-open-patient]').forEach(b=>b.addEventListener('click',()=>patientFilePage(b.dataset.openPatient)));
@@ -2366,19 +2376,27 @@ async function ensureSupabaseLoaded(){
 .wg-ev span{display:block}.wg-ev b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wg-ev .t{font-size:10.5px;color:#456;white-space:nowrap}
 .wg-ev .m{font-size:10.5px;color:#58707f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wg-ev[style*="--dc"]{background:var(--dc-bg);border-color:var(--dc-bd);border-right-color:var(--dc)}
+.wg-ev[style*="--dc"]{background:var(--dc-bg);border-color:var(--dc-bd);border-right:5px solid var(--dc)}
 .wg-ev[style*="--dc"] .m{color:var(--dc)}
-.wg-ev .ok{position:absolute;bottom:2px;left:5px;font-style:normal;font-size:10px;font-weight:800;color:#14804B}
+.wg-ev .sd{display:none}
+.wg-ev .ok{position:absolute;bottom:2px;left:5px;font-style:normal;font-size:9px;font-weight:800;color:#fff;background:#14804B;border-radius:4px;padding:0 3px;line-height:1.5}
 .wg-ev .k{position:absolute;top:1px;left:5px;font-style:normal;font-size:9px;font-weight:800;color:#fff;background:#C98A00;border-radius:4px;padding:0 3px;line-height:1.5}
 .wg-ev .fg{position:absolute;bottom:3px;left:4px;border:0;border-radius:5px;background:#C98A00;color:#fff;font-family:inherit;font-size:9.5px;font-weight:700;padding:1px 6px;line-height:1.5;cursor:pointer;z-index:2}
 .wg-ev .fg:hover{background:#A97400}
-.wg-ev.done{border-right-width:4px}
-.wg-ev.assess{border-style:dashed}
-.wg-ev.cancelled,.wg-ev.no_show{background:#F1F3F5!important;border-color:#D5DBE0!important;border-right-color:#9AA5AF!important;color:#7b8794}
+.wg-ev.sched{border:1px solid var(--dc-bd,#9ADCDC);border-right:5px solid var(--dc,#13A6A6)}
+.wg-ev.done{border:2px solid #14804B;border-right:5px solid var(--dc,#14804B)}
+.wg-ev.assess{border:2px dashed #B8860B;border-right:5px solid var(--dc,#B8860B)}
+.wg-ev.cancelled,.wg-ev.no_show{background:#F1F3F5!important;border:1px solid #C9D2DA!important;border-right:5px solid var(--dc,#9AA5AF)!important;color:#7b8794}
 .wg-ev.cancelled b,.wg-ev.no_show b{text-decoration:line-through}
-.wg-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#58707f;margin:6px 0 10px}
-.wg-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:5px;vertical-align:-2px;border:1px solid #9ADCDC;background:#E6F7F6}
-.wg-legend i.done{background:#E8F6EE;border-color:#A9D9BD}.wg-legend i.assess{background:#FFF6E0;border-color:#F0D58C}.wg-legend i.cancelled{background:#F1F3F5;border-color:#D5DBE0}
+.wg-legend{display:flex;gap:9px 12px;flex-wrap:wrap;align-items:center;font-size:12px;color:#58707f;margin:6px 0 10px}
+.wg-legend span{display:inline-flex;align-items:center;gap:5px}
+.wg-legend b.lg-t{font-weight:800;color:#33505f;font-size:11.5px}
+.wg-legend b.lg-st{flex:0 0 100%;margin-top:2px}
+.wg-legend .lg-sep{display:inline-block;width:1px;height:14px;background:#DCE5EC}
+.wg-legend i{display:inline-block;width:15px;height:12px;border-radius:3px;vertical-align:0;border:1px solid #9ADCDC;border-right:4px solid #13A6A6;background:#E6F7F6}
+.wg-legend i.s-done{background:#fff;border:2px solid #14804B;border-right-width:2px}
+.wg-legend i.s-assess{background:#fff;border:2px dashed #B8860B;border-right-width:2px}
+.wg-legend i.s-cancelled{background:#F1F3F5;border:1px solid #9AA5AF;border-right-width:1px}
 .wg-table{width:100%;border-collapse:collapse;font-size:13px}.wg-table th{background:#102B46;color:#fff;padding:9px 8px;text-align:right;font-size:12px;white-space:nowrap}.wg-table td{padding:9px 8px;border-bottom:1px solid #E3EAF0;vertical-align:middle}.wg-table tr.done td{background:#F3FAF6}.wg-table tr.cancelled td{background:#F6F7F8;color:#7b8794}.wg-table .nowrap{white-space:nowrap}@media(max-width:600px){.calendar-date-nav{display:flex;flex-wrap:wrap;gap:6px;width:100%}.calendar-date-nav .btn{flex:1 1 auto;white-space:nowrap;padding:9px 8px}.calendar-date-nav .wg-seg{flex:1 1 100%}.wg-seg button{flex:1;white-space:nowrap}.wg-table{font-size:12px}}
 .dg-scroll{overflow:auto;max-height:78vh;border:1px solid #E3EAF0;border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch}
 .dg{display:block}.dg .wg-head{position:sticky;top:0;z-index:5}.dg .wg-body{padding-top:0}
@@ -2415,11 +2433,15 @@ async function ensureSupabaseLoaded(){
 .dg.many .wg-dayh b{font-size:6.6px;word-break:normal;line-height:1.05;letter-spacing:-.2px}
 .dg.many .wg-dayh .dab{display:none}
 .dg .wg-times span{font-size:9px;letter-spacing:-.3px}
-.dg .wg-ev{padding:1px 2px;border-radius:4px;border-right-width:2px;margin:0}
+.dg .wg-ev{padding:1px 2px;border-radius:4px;border-right-width:3px;margin:0}
 .dg .wg-ev b{font-size:7.5px;-webkit-line-clamp:2;line-height:1.05;word-break:break-word}
 .dg .wg-ev .t{font-size:7px}
 .dg .wg-ev .t i:nth-child(2),.dg .wg-ev .t i:nth-child(3){display:none}
-.dg .wg-ev .m,.dg .wg-ev .k,.dg .wg-ev .ok,.dg .wg-ev .fg{display:none}
+.dg .wg-ev .m,.dg .wg-ev .k,.dg .wg-ev .fg{display:none}
+.dg .wg-ev .ok{display:none}
+.dg .wg-ev .sd{display:block;position:absolute;top:2px;left:2px;width:6px;height:6px;border-radius:50%;z-index:2}
+.dg .wg-ev .sd.done{background:#14804B}
+.dg .wg-ev .sd.assess{background:#C98A00}
 .dg-bar{padding:7px 10px;font-size:11px}
 .dg .wg-ev:hover{box-shadow:none}
 }
@@ -2484,8 +2506,9 @@ async function ensureSupabaseLoaded(){
   function scheduleLegend(rows){
     const seen=new Map();
     (rows||[]).forEach(a=>{if(a.department_id&&!seen.has(a.department_id))seen.set(a.department_id,deptColor(a.department_id));});
-    const chips=[...seen.entries()].map(([id,c])=>`<span><i style="background:${c}14;border-color:${c}"></i>${esc(deptName(id))}</span>`).join('');
-    return `<div class="wg-legend">${chips}<span><i class="done"></i>مكتمل ✓</span><span><i class="assess"></i>كشف</span><span><i class="cancelled"></i>ملغي / لم يحضر</span></div>`;
+    const chips=[...seen.entries()].map(([id,c])=>`<span><i style="background:${c}26;border-color:${c};border-right:4px solid ${c}"></i>${esc(deptName(id))}</span>`).join('');
+    const states=`<span><i class="s-done"></i>مكتمل ✓</span><span><i class="s-assess"></i>كشف</span><span><i class="s-cancelled"></i>ملغي / لم يحضر</span>`;
+    return `<div class="wg-legend"><b class="lg-t">لون القسم:</b>${chips}<b class="lg-t lg-st">الحالة (لون الإطار):</b>${states}</div>`;
   }
   function wgLayout(events){
     /* توزيع المواعيد المتداخلة جنبًا إلى جنب */
@@ -2531,13 +2554,13 @@ async function ensureSupabaseLoaded(){
       const evs=wgLayout(byDay.get(d)).map(x=>{
         const a=x.a,top=Math.round((x.s-range.lo)*px),h=Math.max(hourPx<60?20:34,Math.round((x.e-x.s)*px)-2);
         const w=100/x.lanes,right=x.lane*w;
-        const cls=a.status==='cancelled'?'cancelled':a.status==='no_show'?'no_show':a.status==='completed'?'done':a.appointment_type==='assessment'?'assess':'';
+        const cls=a.status==='cancelled'?'cancelled':a.status==='no_show'?'no_show':a.status==='completed'?'done':a.appointment_type==='assessment'?'assess':'sched';
         const act=editable?` data-act="details" data-id="${esc(a.id)}" tabindex="0" role="button"`:'';
         const name=a.patients?.full_name||a.patient_name||'—';
         const dc=deptColor(a.department_id);
         const meta=[deptName(a.department_id),a.appointment_type==='assessment'?'كشف':'',a.package_id?'باقة':''].filter(Boolean).join(' · ');
         const title=`${name} — ${hh(x.s)} إلى ${hh(x.e)} — ${statusName(a.status)}${meta?' — '+meta:''}`;
-        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="--dc:${dc};--dc-bg:${dc}14;--dc-bd:${dc}4D;top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b><span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>${h>=54?`<span class="m">${esc(meta)}</span>`:''}${a.status==='completed'?'<i class="ok">✓</i>':''}${a.appointment_type==='assessment'?'<i class="k">كشف</i>':''}</div>`;
+        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="--dc:${dc};--dc-bg:${dc}1F;--dc-bd:${dc}59;top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)">${a.status==='completed'?'<i class="sd done"></i>':a.appointment_type==='assessment'?'<i class="sd assess"></i>':''}<b>${esc(name)}</b><span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>${h>=54?`<span class="m">${esc(meta)}</span>`:''}${a.status==='completed'?'<i class="ok">✓</i>':''}${a.appointment_type==='assessment'?'<i class="k">كشف</i>':''}</div>`;
       }).join('');
       const slots=cellEdit&&doctorId?hours.map(m=>`<button type="button" class="wg-slot" data-slot-doctor="${esc(doctorId)}" data-slot-at="${esc(d+'T'+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'))}" style="top:${Math.round((m-range.lo)*px)}px;height:${hourPx}px" aria-label="إضافة موعد ${hh(m)}" title="اضغط لإضافة موعد ${hh(m)}"></button>`).join(''):'';
       return `<div class="wg-col${d===today?' today':''}" style="height:${H}px;--hp:${hourPx}px">${slots}${evs}</div>`;
@@ -2561,7 +2584,7 @@ async function ensureSupabaseLoaded(){
         const a=x.a,top=Math.round((x.s-range.lo)*px),h=Math.max(compact?24:46,Math.round((x.e-x.s)*px)-2);
         const w=100/x.lanes,right=x.lane*w;
         const dead=['cancelled','no_show'].includes(a.status);
-        const cls=dead?a.status:a.status==='completed'?'done':a.appointment_type==='assessment'?'assess':'';
+        const cls=dead?a.status:a.status==='completed'?'done':a.appointment_type==='assessment'?'assess':'sched';
         const dc=deptColor(a.department_id);
         const act=details?` data-act="details" data-id="${esc(a.id)}" tabindex="0" role="button"`:'';
         const name=a.patients?.full_name||a.patient_name||'—';
@@ -2570,7 +2593,7 @@ async function ensureSupabaseLoaded(){
         const showTime=h>=28,showMeta=h>=(compact?62:56);
         const endMs=a.appointment_end_at?Date.parse(a.appointment_end_at):Date.parse(a.appointment_at)+Number(a.duration_minutes||45)*60000;
         const fillable=dead&&editable&&h>=40&&endMs>Date.now();
-        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="--dc:${dc};--dc-bg:${dc}14;--dc-bd:${dc}4D;top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)"><b>${esc(name)}</b>${showTime?`<span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>`:''}${showMeta?`<span class="m">${esc(dept)}</span>`:''}${h>=94&&a.sanad_rooms?.name?`<span class="m">${esc(a.sanad_rooms.name)}</span>`:''}${a.status==='completed'?'<i class="ok">✓</i>':''}${a.appointment_type==='assessment'?'<i class="k">كشف</i>':''}${fillable?`<button type="button" class="fg" data-act="fill" data-id="${esc(a.id)}" title="ترحيل جلسة محجوزة لملء هذا الفراغ">املأ الفراغ</button>`:''}</div>`;
+        return `<div class="wg-ev ${cls}"${act} title="${esc(title)}" style="--dc:${dc};--dc-bg:${dc}1F;--dc-bd:${dc}59;top:${top}px;height:${h}px;right:${right}%;width:calc(${w}% - 2px)">${a.status==='completed'?'<i class="sd done"></i>':a.appointment_type==='assessment'?'<i class="sd assess"></i>':''}<b>${esc(name)}</b>${showTime?`<span class="t tr"><i>${hh(x.s)}</i><i>–</i><i>${hh(x.e)}</i></span>`:''}${showMeta?`<span class="m">${esc(dept)}</span>`:''}${h>=94&&a.sanad_rooms?.name?`<span class="m">${esc(a.sanad_rooms.name)}</span>`:''}${a.status==='completed'?'<i class="ok">✓</i>':''}${a.appointment_type==='assessment'?'<i class="k">كشف</i>':''}${fillable?`<button type="button" class="fg" data-act="fill" data-id="${esc(a.id)}" title="ترحيل جلسة محجوزة لملء هذا الفراغ">املأ الفراغ</button>`:''}</div>`;
       }).join('');
       const slots=cellEdit&&g.id?hours.map(m=>`<button type="button" class="wg-slot" data-slot-doctor="${esc(g.id)}" data-slot-at="${esc(day+'T'+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'))}" style="top:${Math.round((m-range.lo)*px)}px;height:${hourPx}px" aria-label="إضافة موعد ${hh(m)}" title="اضغط لإضافة موعد ${hh(m)}"></button>`).join(''):'';
       return `<div class="wg-col" style="height:${H}px;--hp:${hourPx}px">${slots}${evs}</div>`;
