@@ -274,7 +274,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
   <div class="login-card"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><h2>تسجيل الدخول</h2><p class="intro">لوحة إدارة مركز سند للعلاج الطبيعي والتأهيل</p>
     <form id="loginForm"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><button id="loginBtn" class="btn" style="width:100%" type="submit">دخول إلى النظام</button><button id="forgotPasswordBtn" class="btn ghost" style="width:100%;margin-top:8px" type="button">نسيت كلمة المرور؟</button><div id="loginMessage" aria-live="polite"></div></form>
     <p class="footnote">استخدم حساب الموظف الذي أنشأه مدير النظام. إذا لم يتم إنشاء حساب دخول في Supabase Auth بعد، فلن يعمل تسجيل الدخول.</p>
-    <p class="footnote">إصدار التطبيق: 2026-12-20 / 20</p>
+    <p class="footnote">إصدار التطبيق: 2026-12-20 / 21</p>
   </div>
 </section>
 <section id="appView" class="hidden">
@@ -283,7 +283,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
-    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 20 (يشمل: كل الدكاترة النشطين في جدول اليوم والأسبوع كأعمدة حتى لو مفيش لهم مواعيد (بيتظبط على شاشة الموبايل)، بحث المريض في نموذج الموعد بقى بيدور في قاعدة البيانات بالاسم والهاتف ورقم الملف، خانه سعر الجلسة ظاهرة ومحفوظة في نموذج الموعد لما تختار «بدون باقة» (كانت بتختفي فيمنع الحفظ)، علامة «باقة» أو «جلسة» على كل صف في شاشة التحصيل مع اسم الباقة وعدد الجلسات المتبقية، جدول اليوم كله على شاشة الموبايل من غير تمرير أفقي، ودمج المكرر في القوائم، وتنبيه الباقة عند جلسة واحدة + زرار «تم» + إغلاق تلقائي عند التجديد أو الانتهاء، خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
+    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 21 (يشمل: قسم الكبار (رجال/سيدات) بياخد حالتين لنفس الدكتور في نفس الساعة والتالتة مرفوضة برسالة واضحة، كل الدكاترة النشطين في جدول اليوم والأسبوع كأعمدة حتى لو مفيش لهم مواعيد (بيتظبط على شاشة الموبايل)، بحث المريض في نموذج الموعد بقى بيدور في قاعدة البيانات بالاسم والهاتف ورقم الملف، خانه سعر الجلسة ظاهرة ومحفوظة في نموذج الموعد لما تختار «بدون باقة» (كانت بتختفي فيمنع الحفظ)، علامة «باقة» أو «جلسة» على كل صف في شاشة التحصيل مع اسم الباقة وعدد الجلسات المتبقية، جدول اليوم كله على شاشة الموبايل من غير تمرير أفقي، ودمج المكرر في القوائم، وتنبيه الباقة عند جلسة واحدة + زرار «تم» + إغلاق تلقائي عند التجديد أو الانتهاء، خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
     <div id="logoutHome" hidden><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
@@ -4010,13 +4010,19 @@ async function ensureSupabaseLoaded(){
         };
         if(!['cancelled','no_show'].includes(payload.status)){
           const fmtT=v=>new Date(v).toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'});
-          let tq=sb.from('sanad_calendar_appointments').select('id,appointment_at,appointment_end_at,patients(full_name)').eq('therapist_id',payload.therapist_id).not('status','in','(cancelled,no_show)').lt('appointment_at',payload.appointment_end_at).gt('appointment_end_at',payload.appointment_at).limit(1);
+          /* قسم الكبار (رجال/سيدات): الدكتور بياخد حالتين في نفس الساعة، وغرفة الكبار سعتها 2. باقي الأقسام حالة واحدة */
+          const adultTwo=['adult_male_pt','adult_female_pt'].includes(payload.department_id);
+          const slotCap=adultTwo?2:1;
+          let tq=sb.from('sanad_calendar_appointments').select('id,appointment_at,appointment_end_at,patients(full_name)').eq('therapist_id',payload.therapist_id).not('status','in','(cancelled,no_show)').lt('appointment_at',payload.appointment_end_at).gt('appointment_end_at',payload.appointment_at).limit(slotCap);
           if(editId)tq=tq.neq('id',editId);
           const therapistClash=await tq;
           if(therapistClash.error)throw new Error('تعذر فحص تعارض مواعيد المعالج: '+dbMsg(therapistClash.error));
-          if(therapistClash.data?.length){
-            const c=therapistClash.data[0];
-            msg(message,`المعالج عنده موعد في نفس الوقت (${fmtT(c.appointment_at)} – ${fmtT(c.appointment_end_at)}) للمريض ${c.patients?.full_name||'—'}. اختر وقتًا آخر أو معالجًا آخر.`);
+          const clashRows=therapistClash.data||[];
+          if(clashRows.length>=slotCap){
+            const c=clashRows[0];
+            msg(message,adultTwo
+              ?`الدكتور عنده حالتان في نفس الوقت بالفعل (${fmtT(c.appointment_at)} – ${fmtT(c.appointment_end_at)}). قسم الكبار بياخد حالتين في الساعة كحد أقصى — اختر وقتًا آخر أو معالجًا آخر.`
+              :`المعالج عنده موعد في نفس الوقت (${fmtT(c.appointment_at)} – ${fmtT(c.appointment_end_at)}) للمريض ${c.patients?.full_name||'—'}. اختر وقتًا آخر أو معالجًا آخر.`);
             return;
           }
           let pq=sb.from('sanad_calendar_appointments').select('id,appointment_at,appointment_end_at').eq('patient_id',payload.patient_id).not('status','in','(cancelled,no_show)').lt('appointment_at',payload.appointment_end_at).gt('appointment_end_at',payload.appointment_at).limit(1);
