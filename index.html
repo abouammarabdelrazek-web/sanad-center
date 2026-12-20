@@ -274,7 +274,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
   <div class="login-card"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><h2>تسجيل الدخول</h2><p class="intro">لوحة إدارة مركز سند للعلاج الطبيعي والتأهيل</p>
     <form id="loginForm"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><button id="loginBtn" class="btn" style="width:100%" type="submit">دخول إلى النظام</button><button id="forgotPasswordBtn" class="btn ghost" style="width:100%;margin-top:8px" type="button">نسيت كلمة المرور؟</button><div id="loginMessage" aria-live="polite"></div></form>
     <p class="footnote">استخدم حساب الموظف الذي أنشأه مدير النظام. إذا لم يتم إنشاء حساب دخول في Supabase Auth بعد، فلن يعمل تسجيل الدخول.</p>
-    <p class="footnote">إصدار التطبيق: 2026-12-20 / 17</p>
+    <p class="footnote">إصدار التطبيق: 2026-12-20 / 18</p>
   </div>
 </section>
 <section id="appView" class="hidden">
@@ -283,7 +283,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
-    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 17 (يشمل: جدول اليوم كله على شاشة الموبايل من غير تمرير أفقي، ودمج المكرر في القوائم، وتنبيه الباقة عند جلسة واحدة + زرار «تم» + إغلاق تلقائي عند التجديد أو الانتهاء، خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
+    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 18 (يشمل: علامة «باقة» أو «جلسة» على كل صف في شاشة التحصيل مع اسم الباقة وعدد الجلسات المتبقية، جدول اليوم كله على شاشة الموبايل من غير تمرير أفقي، ودمج المكرر في القوائم، وتنبيه الباقة عند جلسة واحدة + زرار «تم» + إغلاق تلقائي عند التجديد أو الانتهاء، خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
     <div id="logoutHome" hidden><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
@@ -2358,7 +2358,7 @@ async function ensureSupabaseLoaded(){
 .dg-scroll{overflow-x:hidden;max-height:none}
 .dg.wg{min-width:0!important;width:100%}
 .dg .wg-head,.dg .wg-body{grid-template-columns:24px repeat(var(--dgcols,4),minmax(0,1fr))!important;min-width:0!important}
-.dg .wg-corner{font-size:7px;padding:4px 0}
+.dg .wg-corner{font-size:6.5px;padding:4px 0;white-space:nowrap;word-break:keep-all;letter-spacing:-.3px;overflow:visible}
 .dg .wg-dayh{padding:5px 1px;font-size:8.5px;line-height:1.1}
 .dg .wg-dayh b{font-size:clamp(7px,2.4vw,9px);white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;word-break:normal;hyphens:none;line-height:1.12}
 .dg .wg-dayh small{font-size:7.5px;opacity:.75}
@@ -5041,7 +5041,7 @@ async function ensureSupabaseLoaded(){
     await waDialog({title:'تقرير آخر اليوم',text,recipients:[],hint:'الصورة جاهزة للمشاركة.',images});
   }
   /* ===== التحصيل: شاشة السكرتيرة الواحدة (جلسات + فلوس المرضى + مصروفات) ===== */
-  const collectCss='<style>.col-side small.wrap{white-space:normal;text-align:end;max-width:190px;line-height:1.6}.col-list{display:flex;flex-direction:column;gap:6px}.col-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e3ebe9;border-radius:12px;padding:10px 12px}.col-row.off{background:#f6f7f7;opacity:.72}.col-who{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px}.col-who b{font-size:15px}.col-who small{color:#5b7370;font-size:12px;line-height:1.7}.col-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:left;white-space:nowrap}.col-amt{font-weight:700;font-size:15px}.col-side .btn{padding:7px 12px}.cmoney{background:#0f3f3a;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 10px}.cmoney-row{display:flex;gap:8px;justify-content:space-between;text-align:center}.cmoney-row>div{flex:1;min-width:0}.cmoney-row small{display:block;font-size:11px;opacity:.8;margin-bottom:2px}.cmoney-row b{font-size:17px;white-space:nowrap}.cmoney-methods{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18);font-size:12px;opacity:.95}.ctabs{display:flex;gap:6px;margin:0 0 10px;background:#eef4f3;border-radius:12px;padding:4px}.ctabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 4px;font-size:13px;color:#3d5754;cursor:pointer}.ctabs button.on{background:#fff;color:#0f3f3a;font-weight:700;box-shadow:0 1px 3px rgba(15,63,58,.12)}.csearch{width:100%;padding:11px 12px;border:1px solid #cfdcda;border-radius:11px;margin-bottom:10px;font-size:14px}</style>';
+  const collectCss='<style>.col-side small.wrap{white-space:normal;text-align:end;max-width:190px;line-height:1.6}.col-list{display:flex;flex-direction:column;gap:6px}.col-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e3ebe9;border-radius:12px;padding:10px 12px}.col-row.off{background:#f6f7f7;opacity:.72}.col-who{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px}.col-who b{font-size:15px}.col-who small{color:#5b7370;font-size:12px;line-height:1.7}.col-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:left;white-space:nowrap}.col-amt{font-weight:700;font-size:15px}.col-side .btn{padding:7px 12px}.cmoney{background:#0f3f3a;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 10px}.cmoney-row{display:flex;gap:8px;justify-content:space-between;text-align:center}.cmoney-row>div{flex:1;min-width:0}.cmoney-row small{display:block;font-size:11px;opacity:.8;margin-bottom:2px}.cmoney-row b{font-size:17px;white-space:nowrap}.cmoney-methods{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18);font-size:12px;opacity:.95}.ctabs{display:flex;gap:6px;margin:0 0 10px;background:#eef4f3;border-radius:12px;padding:4px}.ctabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 4px;font-size:13px;color:#3d5754;cursor:pointer}.ctabs button.on{background:#fff;color:#0f3f3a;font-weight:700;box-shadow:0 1px 3px rgba(15,63,58,.12)}.csearch{width:100%;padding:11px 12px;border:1px solid #cfdcda;border-radius:11px;margin-bottom:10px;font-size:14px}.col-name{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}.col-badge{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap;border:1px solid transparent}.col-badge.pkg{background:#E7F1FF;color:#1D4ED8;border-color:#BFD6FF}.col-badge.single{background:#EDF7F1;color:#0F5132;border-color:#CBE6D6}.col-badge.assess{background:#FFF4E5;color:#8A4B00;border-color:#F3D6AC}.col-pkg{color:#1D4ED8;font-size:12px;line-height:1.6}@media(max-width:520px){.col-row{padding:9px 10px;gap:8px}.col-name b{font-size:14px}.col-badge{font-size:10px;padding:2px 7px}.col-side .btn{padding:6px 10px;font-size:12px}.col-amt{font-size:14px}}</style>';
   function collectDue(a){
     if(a.appointment_type==='assessment')return Number(a.assessment_price||0);
     if(a.package_id)return 0;
@@ -5077,6 +5077,12 @@ async function ensureSupabaseLoaded(){
       if(!pk.error)(pk.data||[]).forEach(x=>pkgMeta.set(x.package_id,x));
     }
     const ids=new Set(appts.map(a=>a.id));
+    const pkgIds=[...new Set(appts.filter(a=>collectIsPackage(a)).map(a=>a.package_id))];
+    const pkgInfo=new Map();
+    if(pkgIds.length){
+      const ps=await sb.from('sanad_package_summary').select('package_id,package_name,total_sessions,used_sessions,remaining_sessions,status').in('package_id',pkgIds);
+      if(!ps.error)(ps.data||[]).forEach(x=>pkgInfo.set(x.package_id,x));
+    }
     const allocByReceipt=new Map();
     if(receipts.length){
       const al=await sb.from('patient_account_payment_allocations').select('receipt_id,charge_id,amount').in('receipt_id',receipts.map(x=>x.id)).limit(5000);
@@ -5104,7 +5110,7 @@ async function ensureSupabaseLoaded(){
     const pkgIn=sumOf(pkgPays);
     const rows=appts.map(a=>{
       const due=collectDue(a),collected=Number(a.collected_amount||0);
-      return {a,due,collected,rc:rcByAppt.get(a.id)||null,time:cairoTime(new Date(a.appointment_at)),patient:a.patients?.full_name||'—',doctor:a.therapist_id?staffName(a.therapist_id):'غير محدد',isPackage:collectIsPackage(a)};
+      return {a,due,collected,rc:rcByAppt.get(a.id)||null,time:cairoTime(new Date(a.appointment_at)),patient:a.patients?.full_name||'—',doctor:a.therapist_id?staffName(a.therapist_id):'غير محدد',isPackage:collectIsPackage(a),pkg:a.package_id?(pkgInfo.get(a.package_id)||null):null};
     });
     const inBy={},outBy={};
     receipts.forEach(x=>collectAdd(inBy,x.payment_method,x.amount));
@@ -5121,7 +5127,9 @@ async function ensureSupabaseLoaded(){
     const tabsBar=`<div class="ctabs" role="tablist"><button type="button" data-ctab="sessions" class="${tab==='sessions'?'on':''}">الجلسات (${rows.length})</button><button type="button" data-ctab="money" class="${tab==='money'?'on':''}">فلوس المرضى</button><button type="button" data-ctab="expenses" class="${tab==='expenses'?'on':''}">المصروفات</button></div>`;
     const rowHtml=r=>{
       const a=r.a,off=a.status==='cancelled'||a.status==='no_show';
-      const meta=[r.time,r.doctor,a.appointment_type==='assessment'?'كشف':'جلسة',r.isPackage?'على باقة':''].filter(Boolean).join(' · ');
+      const meta=[r.time,r.doctor].filter(Boolean).join(' · ');
+      const badge=r.isPackage?'<span class="col-badge pkg">باقة</span>':(a.appointment_type==='assessment'?'<span class="col-badge assess">كشف</span>':'<span class="col-badge single">جلسة</span>');
+      const pkgLine=r.isPackage?`<small class="col-pkg">${r.pkg?esc(r.pkg.package_name||'باقة')+' — فاضل '+(r.pkg.remaining_sessions??'—')+' من '+(r.pkg.total_sessions??'—')+' جلسات':'الباقة غير محددة'}</small>`:'';
       let side='';
       if(a.status==='completed'){
         const rcAmt=r.rc?Number(r.rc.amount||0):0;
@@ -5142,9 +5150,9 @@ async function ensureSupabaseLoaded(){
       }else if(off){
         side=`<span class="col-amt muted">${a.status==='cancelled'?'ملغي':'لم يحضر'}</span>`;
       }else{
-        side=`<span class="col-amt">${r.due>0?money(r.due):(r.isPackage?'باقة':'—')}</span><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" type="button" data-collect="${esc(a.id)}">إتمام وتحصيل</button><button class="btn ghost" type="button" data-collect-cancel="${esc(a.id)}">إلغاء</button></div>`;
+        side=`<span class="col-amt">${r.isPackage?'<span class="muted small">بدون تحصيل</span>':(r.due>0?money(r.due):'—')}</span><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" type="button" data-collect="${esc(a.id)}">إتمام وتحصيل</button><button class="btn ghost" type="button" data-collect-cancel="${esc(a.id)}">إلغاء</button></div>`;
       }
-      return `<div class="col-row ${off?'off':''}"><div class="col-who"><b>${esc(r.patient)}</b><small>${esc(meta)}</small></div><div class="col-side">${side}</div></div>`;
+      return `<div class="col-row ${off?'off':''}"><div class="col-who"><div class="col-name"><b>${esc(r.patient)}</b>${badge}</div><small>${esc(meta)}</small>${pkgLine}</div><div class="col-side">${side}</div></div>`;
     };
     let tabBody='';
     if(tab==='sessions'){
@@ -5395,7 +5403,10 @@ async function ensureSupabaseLoaded(){
       return;
     }
     if(isPackage){
-      if(!confirm('جلسة على باقة: '+name+' · '+time+'\nهيتم خصم جلسة واحدة من الباقة بدون تحصيل، والموعد يتقفل كمكتمل.'))return;
+      let pkg=null;
+      try{const ps=await sb.from('sanad_package_summary').select('package_name,total_sessions,used_sessions,remaining_sessions').eq('package_id',a.package_id).maybeSingle();if(!ps.error)pkg=ps.data;}catch(_){}
+      const pkgLine=pkg?('\nالباقة: '+(pkg.package_name||'باقة')+' — فاضل '+(pkg.remaining_sessions??'—')+' من '+(pkg.total_sessions??'—')+' جلسات'):'';
+      if(!confirm('جلسة على باقة: '+name+' · '+time+pkgLine+'\nهيتم خصم جلسة واحدة من الباقة بدون تحصيل، والموعد يتقفل كمكتمل.'))return;
       const r=await callCompleteAppointment(id,0,null,null,null);
       if(r.error){alert('تعذر إتمام الجلسة: '+dbMsg(r.error));return;}
       state.collectFlash='تم إتمام جلسة '+name+' وخصم جلسة واحدة من الباقة.';
@@ -5404,7 +5415,7 @@ async function ensureSupabaseLoaded(){
     const balNotice=balanceNoticeText(await patientBalanceInfo(a.patient_id));
     const v=await askForm({
       title:'إتمام وتحصيل',
-      intro:'المريض: '+name+' · الموعد: '+time+' · المستحق: '+money(price),
+      intro:'المريض: '+name+' · الموعد: '+time+' · النوع: '+(isAssessment?'كشف':'جلسة فردية')+' · المستحق: '+money(price),
       notice:balNotice,
       submitLabel:'تأكيد الإتمام',
       fields:[
