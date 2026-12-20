@@ -274,7 +274,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
   <div class="login-card"><div class="logo"><img src="logo-128.png" alt="شعار مركز سند" width="64" height="64" decoding="async"></div><h2>تسجيل الدخول</h2><p class="intro">لوحة إدارة مركز سند للعلاج الطبيعي والتأهيل</p>
     <form id="loginForm"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><button id="loginBtn" class="btn" style="width:100%" type="submit">دخول إلى النظام</button><button id="forgotPasswordBtn" class="btn ghost" style="width:100%;margin-top:8px" type="button">نسيت كلمة المرور؟</button><div id="loginMessage" aria-live="polite"></div></form>
     <p class="footnote">استخدم حساب الموظف الذي أنشأه مدير النظام. إذا لم يتم إنشاء حساب دخول في Supabase Auth بعد، فلن يعمل تسجيل الدخول.</p>
-    <p class="footnote">إصدار التطبيق: 2026-12-20 / 16</p>
+    <p class="footnote">إصدار التطبيق: 2026-12-20 / 17</p>
   </div>
 </section>
 <section id="appView" class="hidden">
@@ -283,7 +283,7 @@ body{background:linear-gradient(180deg,#F7FAFC 0,#F1F5F8 100%);color:var(--ink)}
     <div id="stats" class="stats"></div>
     <div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="nav-backdrop" id="navBackdrop"></div><section class="panel"><div class="panel-head"><h3 id="sectionTitle">نظرة عامة</h3><div id="sectionActions" class="toolbar"></div></div><div id="sectionBody" class="panel-body"></div></section></div>
     <p class="footnote">تنبيه أمان: واجهة النظام لا تغني عن سياسات RLS في Supabase. اختبر الصلاحيات بحسابات تجريبية قبل إدخال بيانات مرضى حقيقية.</p>
-    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 16 (يشمل: تنبيه الباقة عند جلسة واحدة + زرار «تم» + إغلاق تلقائي عند التجديد أو الانتهاء، خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
+    <p class="footnote" id="appBuildStamp">إصدار التطبيق: 2026-12-20 / 17 (يشمل: جدول اليوم كله على شاشة الموبايل من غير تمرير أفقي، ودمج المكرر في القوائم، وتنبيه الباقة عند جلسة واحدة + زرار «تم» + إغلاق تلقائي عند التجديد أو الانتهاء، خانات جدول المواعيد تتضغط وتتعدل، وزرار التحصيل من رئيسية السكرتيرة، و٣ أزرار للسكرتيرة — جدول وحسابات وباكدج — وكل شاشاتها جوّاهم، المحاسب يفتح المستندات قراءة بس، شاشة «المستندات» لمستندات المرضى والموظفين على تخزين خاص، زرار «املأ الفراغ» على الموعد الملغي والغايب، تعديل وحذف أسعار الدكاترة وحذف ملفات الموظفين، حسابات الدخول والصلاحيات جوه «مين فاتح البرنامج»، سعر الجلسة عند الإلغاء واستحقاق الاعتذار المحسوب، مرتب النسبة من سعر الجلسة، شاشة الاعتذارات، المرتبات، الرسوم والتحليل، الطاقة الاستيعابية)</p>
     <div id="logoutHome" hidden><button id="logoutBtn" class="btn ghost hidden" type="button">تسجيل الخروج</button></div>
   </main>
 </section>
@@ -549,19 +549,19 @@ async function ensureSupabaseLoaded(){
     {key:'admin',label:'الإدارة',ids:['management','operations','patientInsights','capacity','stock','staffAccess','audit','openSessions','backup']},
     {key:'finance',label:'المالية',ids:['dailyFinance','debts','financialClosing','treasury','finances','accountantData','scheduleReview','expenses','suppliers','staffPayroll','deptPnl','deptFinance','exportPage','therapistWork']},
     {key:'departments',label:'الأقسام',ids:['departments'],depts:true},
-    {key:'secretary',label:'السكرتارية',ids:['patients','documents','appointments','collect','dayReport','cancellations','bulkSchedule','smartSchedule','followup','packages','expenses','sharedPatients','alerts','doctors','doctorHours']}
+    {key:'secretary',label:'السكرتارية',ids:['patients','documents','appointments','dayReport','cancellations','bulkSchedule','smartSchedule','followup','sharedPatients','alerts','doctors','doctorHours']}
   ];
   /* دمج البنود المتشابهة في الوظيفة: كل صفحة قديمة ما زالت موجودة بنفس المسار والحسابات، وتظهر كتبويب داخل الصفحة المدمجة (بنفس صلاحيات كل تبويب) */
   const HUBS=[
     {key:'hubReports',icon:'▥',label:'التقارير المالية والإدارية',group:'finance',tabs:['management','finances','accountantData','deptFinance']},
     {key:'hubTreasury',icon:'ج.م',label:'الخزينة والإقفال اليومي',group:'finance',tabs:['dailyFinance','treasury','financialClosing']},
     {key:'hubPayroll',icon:'ج.م',label:'المرتبات والأجور',group:'finance',tabs:['staffPayroll','therapistWork','deptPnl']},
-    {key:'hubCollect',icon:'▣',label:'الباقات والتحصيل',group:'finance',tabs:['packages','debts']},
+    {key:'hubCollect',icon:'▣',label:'التحصيل والباقات',group:'finance',tabs:['collect','packages','debts']},
     {key:'hubStock',icon:'▣',label:'المخزون والموردون',group:'admin',tabs:['stock','suppliers']},
     {key:'hubPatients',icon:'♙',label:'المرضى والمتابعة',group:'secretary',tabs:['patients','sharedPatients','followup','patientInsights']},
     {key:'hubDoctors',icon:'⚕',label:'الأطباء وجداولهم',group:'secretary',tabs:['doctors','doctorHours','bulkSchedule']}
   ];
-  const TAB_LABELS={};
+  const TAB_LABELS={packages:'الباقات',debts:'المديونيات',collect:'التحصيل'};
   /* ===== السكرتيرة: ٣ أزرار بس — جدول / حسابات / باكدج. كل شاشاتها مجموعة تحتهم، والصلاحيات زي ما هي ===== */
   const SEC_GROUPS=[
     {key:'secSchedule',icon:'▦',label:'جدول',title:'الجدول والمواعيد',
@@ -639,7 +639,7 @@ async function ensureSupabaseLoaded(){
     const h=hubOf(state.page),tabs=h?hubVisibleTabs(h):[];
     if(!h||tabs.length<2){old?.remove();return;}
     state.hubLast=state.hubLast||{};state.hubLast[h.key]=state.page;
-    const names=Object.fromEntries(menu.map(m=>[m[0],m[2]]));
+    const names=Object.assign(Object.fromEntries(menu.map(m=>[m[0],m[2]])),TAB_LABELS);
     const html=tabs.map(t=>`<button class="hubtab ${t===state.page?'active':''}" type="button" data-hubtab="${t}">${esc(names[t]||t)}</button>`).join('');
     let el=old;if(!el){el=document.createElement('div');el.id='hubTabs';el.className='hubtabs';$('sectionBody').parentNode.insertBefore(el,$('sectionBody'));}
     el.innerHTML=html;
@@ -1510,7 +1510,9 @@ async function ensureSupabaseLoaded(){
       $('bulkWhatsappLinks').innerHTML=links.map((x,i)=>`<div class="manager-card"><b>${esc(x.patient.full_name)}</b><p class="small">${esc(x.message)}</p><a class="btn secondary" target="_blank" rel="noopener" href="${esc(waOpenUrl(x.normalized,x.message))}">فتح واتساب وإرسال</a></div>`).join('')||'<div class="notice">المرضى المحددون ليس لديهم رقم هاتف صالح.</div>';
     });
     const notifications=await sb.from('sanad_operational_notifications').select('id,title,notification_type,status,created_at').eq('status','open').order('created_at',{ascending:false}).limit(20);
-    $('operationsNotifications').innerHTML=notifications.error?'تعذر تحميل التنبيهات: '+esc(dbMsg(notifications.error)):(notifications.data||[]).map(n=>`<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line)">• ${esc(n.title)} — ${esc(n.notification_type)}</div>`).join('')||'لا توجد تنبيهات مفتوحة حاليًا.';
+    const openCount=notifications.error?null:(notifications.data||[]).length;
+    $('operationsNotifications').innerHTML=notifications.error?`<div class="small">تعذر تحميل التنبيهات: ${esc(dbMsg(notifications.error))}</div>`:`<div class="small" style="margin:6px 0">${openCount?'في '+openCount+' تنبيه مفتوح دلوقتي.':'لا توجد تنبيهات مفتوحة حاليًا.'} التفاصيل كلها في شاشة «التنبيهات».</div><button class="btn secondary" type="button" id="openAlertsFromOps">افتح شاشة التنبيهات</button>`;
+    $('openAlertsFromOps')?.addEventListener('click',()=>showPage('alerts'));
     $('openOpsAudit')?.addEventListener('click',()=>showPage('audit'));
   }
 
@@ -2351,6 +2353,28 @@ async function ensureSupabaseLoaded(){
 .wg-seg{display:inline-flex;border:1px solid #CFE0E5;border-radius:10px;overflow:hidden}
 .wg-seg button{border:0;background:#fff;padding:8px 14px;color:#0B6578;font-weight:600}
 .wg-seg button.on{background:#102B46;color:#fff}
+@media(max-width:520px){
+.dg-shell{margin:0 -13px;border-radius:0;border-left:0;border-right:0}
+.dg-scroll{overflow-x:hidden;max-height:none}
+.dg.wg{min-width:0!important;width:100%}
+.dg .wg-head,.dg .wg-body{grid-template-columns:24px repeat(var(--dgcols,4),minmax(0,1fr))!important;min-width:0!important}
+.dg .wg-corner{font-size:7px;padding:4px 0}
+.dg .wg-dayh{padding:5px 1px;font-size:8.5px;line-height:1.1}
+.dg .wg-dayh b{font-size:clamp(7px,2.4vw,9px);white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;word-break:normal;hyphens:none;line-height:1.12}
+.dg .wg-dayh small{font-size:7.5px;opacity:.75}
+.dg .wg-dayh .dab{display:none}
+.dg .wg-dayh .dtl{display:none}
+.dg .wg-dayh .dab{display:inline}
+.dg .wg-dayh .cw{display:none}
+.dg .wg-times span{font-size:9px;letter-spacing:-.3px}
+.dg .wg-ev{padding:1px 2px;border-radius:4px;border-right-width:2px;margin:0}
+.dg .wg-ev b{font-size:7.5px;-webkit-line-clamp:2;line-height:1.05;word-break:break-word}
+.dg .wg-ev .t{font-size:7px}
+.dg .wg-ev .t i:nth-child(2),.dg .wg-ev .t i:nth-child(3){display:none}
+.dg .wg-ev .m,.dg .wg-ev .k,.dg .wg-ev .ok,.dg .wg-ev .fg{display:none}
+.dg-bar{padding:7px 10px;font-size:11px}
+.dg .wg-ev:hover{box-shadow:none}
+}
 @media print{.wg-scroll{overflow:visible;border:1px solid #888}.wg{min-width:0}.wg-head{background:#102B46!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.wg-ev,.wg-dayh.today,.wg-col,.wg-times{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 `;
   (function(){const st=document.createElement('style');st.id='wgStyle';st.textContent=WG_CSS;document.head.appendChild(st);})();
@@ -2479,7 +2503,9 @@ async function ensureSupabaseLoaded(){
     const hh=wgClock;
     const hours=[];for(let m=range.lo;m<=range.hi;m+=60)hours.push(m);
     const live=rows=>(rows||[]).filter(a=>!['cancelled','no_show'].includes(a.status));
-    const head=groups.map(g=>{const cnt=live(g.rows).length;return `<div class="wg-dayh" title="${esc(g.name)}"><b>${esc(g.name)}</b><small>${cnt?cnt+' موعد':'—'}</small></div>`;}).join('');
+    const head=groups.map(g=>{const cnt=live(g.rows).length;const nm=String(g.name||'');const mt=nm.match(/^(دكتور|دكتورة)\s+(.+)$/);
+      const nmHtml=mt?`<span class="dtl">${esc(mt[1])} </span><span class="dab">د. </span>${esc(mt[2])}`:esc(nm);
+      return `<div class="wg-dayh" title="${esc(g.name)}"><b>${nmHtml}</b><small>${cnt?cnt+'<span class="cw"> موعد</span>':'—'}</small></div>`;}).join('');
     const cols=groups.map(g=>{
       const evs=wgLayout(g.rows.map(a=>{const s0=wgMinutes(a.appointment_at);const dur=Math.max(5,Number(a.duration_minutes||45));return {a,s:s0,e:Math.min(24*60,s0+dur)};})).map(x=>{
         const a=x.a,top=Math.round((x.s-range.lo)*px),h=Math.max(compact?24:46,Math.round((x.e-x.s)*px)-2);
@@ -2499,9 +2525,11 @@ async function ensureSupabaseLoaded(){
       const slots=cellEdit&&g.id?hours.map(m=>`<button type="button" class="wg-slot" data-slot-doctor="${esc(g.id)}" data-slot-at="${esc(day+'T'+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'))}" style="top:${Math.round((m-range.lo)*px)}px;height:${hourPx}px" aria-label="إضافة موعد ${hh(m)}" title="اضغط لإضافة موعد ${hh(m)}"></button>`).join(''):'';
       return `<div class="wg-col" style="height:${H}px;--hp:${hourPx}px">${slots}${evs}</div>`;
     }).join('');
-    const times=hours.map(m=>`<span dir="ltr" style="top:${Math.round((m-range.lo)*px)}px">${hh(m)}</span>`).join('');
+    const narrow=typeof window!=='undefined'&&window.matchMedia&&window.matchMedia('(max-width:520px)').matches;
+    const hhShort=m=>{const h=Math.floor(m/60),h12=h%12||12;return h12+(h<12?'ص':'م');};
+    const times=hours.map(m=>`<span dir="ltr" style="top:${Math.round((m-range.lo)*px)}px">${narrow?hhShort(m):hh(m)}</span>`).join('');
     const tw=compact?54:66,cw=compact?126:158;
-    const tpl=`grid-template-columns:${tw}px repeat(${groups.length},minmax(${cw}px,1fr));min-width:${tw+groups.length*cw}px`;
+    const tpl=`grid-template-columns:${tw}px repeat(${groups.length},minmax(${cw}px,1fr));min-width:${tw+groups.length*cw}px;--dgcols:${groups.length}`;
     const dt=new Date(String(day)+'T12:00:00Z');
     const dayLabel=Number.isNaN(dt.getTime())?'':dt.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
     const total=groups.reduce((n,g)=>n+live(g.rows).length,0);
